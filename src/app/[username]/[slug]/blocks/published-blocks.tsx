@@ -117,7 +117,7 @@ function styleClass(styles: Record<string, unknown> | undefined): string {
     styles.underline === true && "underline",
     styles.strike === true && "line-through",
     styles.code === true &&
-      "rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]",
+      "rounded-xs bg-muted px-1 py-0.5 font-mono text-[0.9em]",
     colorClass("fg", styles.textColor),
     colorClass("bg", styles.backgroundColor),
   );

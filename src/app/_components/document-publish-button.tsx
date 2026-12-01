@@ -93,7 +93,7 @@ export function DocumentPublishButton() {
       >
         {widthSizer}
         <span className="absolute right-0 top-1/2 inline-flex h-8 -translate-y-1/2 items-center gap-1 px-2 py-1">
-          <Skeleton className="size-3.5 shrink-0 rounded" />
+          <Skeleton className="size-3.5 shrink-0 rounded-xs" />
           <span className="relative inline-grid">
             <span className="invisible col-start-1 row-start-1 whitespace-nowrap text-sm font-medium">
               Published
@@ -126,7 +126,7 @@ export function DocumentPublishButton() {
             type="button"
             variant="ghost"
             className={cn(
-              "pointer-events-auto absolute right-0 top-1/2 h-8 -translate-y-1/2 gap-1 rounded-md px-2 py-1 text-sm font-medium shadow-none",
+              "pointer-events-auto absolute right-0 top-1/2 h-8 -translate-y-1/2 gap-1 px-2 py-1 text-sm font-medium shadow-none",
               "whitespace-nowrap",
               "opacity-100 transition-[color,background-color,opacity] duration-200 ease-out",
               "hover:bg-accent hover:text-accent-foreground",

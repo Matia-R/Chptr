@@ -16,7 +16,7 @@ import { focusMobileDrawerInput } from "./utils";
 
 /** Size/touch overrides only — surface styles come from `Input` / `formControlClassName`. */
 export const MOBILE_DRAWER_FIELD_INPUT_CLASS = cn(
-  "h-10 w-full rounded-lg px-3 text-base",
+  "h-10 w-full px-3 text-base",
 );
 
 export type MobileDrawerFieldViewProps = {

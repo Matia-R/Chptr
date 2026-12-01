@@ -27,7 +27,7 @@ const PasswordInput = React.forwardRef<
                 aria-controls={inputId}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
+                className="absolute right-3 top-1/2 -translate-y-1/2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-xs"
             >
                 {showPassword ? (
                     <EyeOff className="h-4 w-4 text-muted-foreground" />

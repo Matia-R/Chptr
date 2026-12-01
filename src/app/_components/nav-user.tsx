@@ -176,7 +176,7 @@ export function NavUser({
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg bg-sidebar"
+            className="w-[--radix-dropdown-menu-trigger-width] min-w-56 bg-sidebar"
             side="right"
             align="end"
             sideOffset={4}

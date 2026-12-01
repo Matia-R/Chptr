@@ -5,6 +5,17 @@ export default {
 	darkMode: ["class"],
 	content: ["./src/**/*.{ts,tsx}"],
 	theme: {
+		// Replaces Tailwind's scale so off-scale radii (2xl, 3xl) don't exist. See DESIGN.md.
+		borderRadius: {
+			none: '0',
+			xs: 'var(--radius-xs)',
+			sm: 'var(--radius-sm)',
+			DEFAULT: 'var(--radius-xs)',
+			md: 'var(--radius-md)',
+			lg: 'var(--radius-lg)',
+			xl: 'var(--radius-xl)',
+			full: '9999px'
+		},
 		extend: {
 			fontFamily: {
 				sans: [
@@ -19,11 +30,6 @@ export default {
 					'var(--font-noto-serif)',
 					...fontFamily.serif
 				]
-			},
-			borderRadius: {
-				lg: 'var(--radius)',
-				md: 'calc(var(--radius) - 2px)',
-				sm: 'calc(var(--radius) - 4px)'
 			},
 			keyframes: {
 				'toast-in': {

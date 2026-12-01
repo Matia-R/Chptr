@@ -20,7 +20,7 @@ import { DOCUMENT_FONTS, type DocumentFontId } from "~/lib/document-fonts";
 import { cn } from "~/lib/utils";
 
 const triggerClassName = cn(
-  "h-8 shrink-0 rounded-md px-2 py-1 font-sans text-sm font-medium leading-none shadow-none",
+  "h-8 shrink-0 px-2 py-1 font-sans text-sm font-medium leading-none shadow-none",
   "opacity-100 transition-[color,background-color,opacity] duration-200 ease-out",
   "hover:bg-accent hover:text-accent-foreground",
   "data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
@@ -72,7 +72,7 @@ function DocumentFontOptions({
             disabled={!ready}
             onClick={() => onSelect(font.id)}
             className={cn(
-              "flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left outline-none transition-colors",
+              "flex w-full cursor-pointer items-center gap-3 rounded-sm px-3 py-2 text-left outline-none transition-colors",
               "hover:bg-sidebar-accent focus-visible:bg-sidebar-accent active:bg-sidebar-accent",
               "disabled:pointer-events-none",
               selected && "bg-sidebar-accent",
@@ -143,13 +143,12 @@ export function DocumentFontButton() {
         side="bottom"
         sideOffset={8}
         collisionPadding={8}
-        className="w-[min(18.75rem,calc(100vw-1rem))] border-sidebar-border bg-sidebar px-6 py-3 text-sidebar-foreground shadow-lg"
+        className="w-[min(18.75rem,calc(100vw-1rem))] border-sidebar-border bg-sidebar p-2 text-sidebar-foreground shadow-lg"
       >
         <DocumentFontOptions
           fontId={fontId}
           ready={ready}
           onSelect={selectFont}
-          className="-mx-3"
         />
       </PopoverContent>
     </Popover>
