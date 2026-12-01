@@ -15,7 +15,7 @@ const Command = React.forwardRef<
   <CommandPrimitive
     ref={ref}
     className={cn(
-      "flex h-full w-full flex-col overflow-hidden rounded-md text-sidebar-foreground",
+      "flex h-full w-full flex-col overflow-hidden rounded-[inherit] text-sidebar-foreground",
       className,
     )}
     {...props}
@@ -32,7 +32,7 @@ const CommandDialog = ({ children, ...props }: DialogProps) => {
             "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:pt-2.5",
             "[&_[cmdk-group-heading]]:text-sm [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground",
             "[&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-1",
-            "[&_[cmdk-group]]:px-1.5",
+            "[&_[cmdk-group]]:px-2",
             "[&_[cmdk-group-items]]:flex [&_[cmdk-group-items]]:flex-col [&_[cmdk-group-items]]:gap-1",
             "[&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5",
             "[&_[cmdk-input]]:h-12",
@@ -51,7 +51,7 @@ const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
-  <div className="flex items-center px-3" cmdk-input-wrapper="">
+  <div className="flex items-center px-5" cmdk-input-wrapper="">
     <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
     <CommandPrimitive.Input
       ref={ref}
@@ -72,7 +72,7 @@ const CommandList = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <CommandPrimitive.List
     ref={ref}
-    className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden pb-1.5", className)}
+    className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden pb-2", className)}
     {...props}
   />
 ));

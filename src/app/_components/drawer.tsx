@@ -123,7 +123,7 @@ const DrawerContent = React.forwardRef<
                   "fixed inset-y-0 h-full w-[91vw] max-w-[91vw] border-sidebar-border",
                   side === "left" ? "left-0 border-r" : "right-0 border-l",
                 )
-              : "fixed inset-x-0 bottom-0 mt-24 h-auto max-h-[calc(100dvh-1rem)] rounded-t-[10px] border-x border-t border-sidebar-border",
+              : "fixed inset-x-0 bottom-0 mt-24 h-auto max-h-[calc(100dvh-1rem)] rounded-t-xl border-x border-t border-sidebar-border",
             className,
           )}
           {...props}

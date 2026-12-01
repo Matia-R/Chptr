@@ -171,8 +171,8 @@ export function OnboardingArticlePreview({
     >
       <div className="absolute inset-x-6 top-1/2 -translate-y-[42%] xl:inset-x-8">
         <div className="relative isolate">
-          <div className="absolute inset-x-0 top-0 -z-10 h-[calc(100%+100dvh)] rounded-t-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)]" />
-          <div className="overflow-hidden rounded-t-2xl border-x border-t border-border bg-background pt-4 md:[&_.document-type>section]:pt-10">
+          <div className="absolute inset-x-0 top-0 -z-10 h-[calc(100%+100dvh)] rounded-t-xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)]" />
+          <div className="overflow-hidden rounded-t-xl border-x border-t border-border bg-background pt-4 md:[&_.document-type>section]:pt-10">
             {article}
           </div>
           <div className="absolute inset-x-0 top-[calc(100%-1px)] h-dvh border-x border-border bg-background" />

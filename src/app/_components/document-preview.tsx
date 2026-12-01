@@ -155,7 +155,7 @@ export function DocumentPreviewButton() {
         aria-haspopup="dialog"
         onClick={toggle}
         className={cn(
-          "h-8 shrink-0 gap-1 rounded-md px-2 py-1 text-sm font-medium shadow-none",
+          "h-8 shrink-0 gap-1 px-2 py-1 text-sm font-medium shadow-none",
           "whitespace-nowrap",
           "opacity-100 transition-[color,background-color,opacity] duration-200 ease-out",
           "hover:bg-accent hover:text-accent-foreground",
@@ -190,7 +190,7 @@ function PreviewDisplayToggle({
     <div
       role="group"
       aria-label="Preview display"
-      className="inline-flex items-center rounded-lg bg-muted p-0.5"
+      className="inline-flex items-center rounded-md bg-muted p-0.5"
     >
       {options.map(({ id, icon: Icon, label }) => {
         const selected = value === id;
@@ -201,7 +201,7 @@ function PreviewDisplayToggle({
             aria-pressed={selected}
             onClick={() => onChange(id)}
             className={cn(
-              "relative inline-flex h-8 items-center gap-1 rounded-md px-2 py-1 text-sm font-medium transition-colors duration-200 [&_svg]:size-3.5",
+              "relative inline-flex h-8 items-center gap-1 rounded-sm px-2 py-1 text-sm font-medium transition-colors duration-200 [&_svg]:size-3.5",
               selected
                 ? "text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -210,7 +210,7 @@ function PreviewDisplayToggle({
             {selected ? (
               <motion.span
                 layoutId="preview-display-highlight"
-                className="absolute inset-0 z-0 rounded-md bg-background shadow-sm"
+                className="absolute inset-0 z-0 rounded-sm bg-background shadow-sm"
                 transition={{
                   type: "tween",
                   duration: 0.22,
@@ -281,7 +281,7 @@ function PreviewSurface({
           <div className="flex min-h-0 flex-1 justify-center">
             <div
               className={cn(
-                "flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-background shadow-md",
+                "flex min-h-0 w-full flex-col overflow-hidden rounded-lg border border-border bg-background shadow-md",
                 display === "mobile" ? "max-w-[390px]" : "max-w-6xl",
               )}
             >

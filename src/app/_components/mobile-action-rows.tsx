@@ -27,7 +27,7 @@ export function MobileActionGroup({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-[10px]",
+        "overflow-hidden rounded-lg",
         "border border-sidebar-border/70 bg-sidebar-accent/45 dark:border-white/10 dark:bg-[hsl(0_0%_22%_/_.95)]",
         className,
       )}

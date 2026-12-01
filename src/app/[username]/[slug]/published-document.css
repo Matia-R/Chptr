@@ -11,7 +11,7 @@
 .published-document .published-code {
   background: hsl(var(--code-block-background));
   color: hsl(var(--code-block-foreground));
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .published-document .tok-l-f9826c { color: #f9826c; }

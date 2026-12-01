@@ -91,7 +91,7 @@ export function AlertView({
   return (
     <div
       contentEditable={false}
-      className={cn("my-4 w-full rounded-lg p-4", alert.box)}
+      className={cn("my-4 w-full rounded-md p-4", alert.box)}
       data-alert-type={type ?? "warning"}
     >
       <div className="mb-2 flex items-center gap-2" contentEditable={false}>

@@ -59,7 +59,7 @@ const MOBILE_UTILITY_SURFACE_CLASSNAME = cn(
 );
 
 const MOBILE_UTILITY_CONTROL_CLASSNAME = cn(
-  "h-12 rounded-[10px]",
+  "h-12 rounded-lg",
   MOBILE_UTILITY_SURFACE_CLASSNAME,
 );
 

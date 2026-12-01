@@ -90,7 +90,7 @@ export function DocumentBreadcrumb() {
   }, [isOffline]);
 
   const sharedStyles =
-    "min-w-0 max-w-full py-1 px-2 rounded-sm text-sm text-foreground font-semibold outline-none";
+    "min-w-0 max-w-full py-1 px-2 rounded-md text-sm text-foreground font-semibold outline-none";
   const titleWidth =
     "inline-flex min-w-0 max-w-full overflow-hidden sm:max-w-[75%] md:max-w-[50%] lg:max-w-[40%]";
 
@@ -102,7 +102,7 @@ export function DocumentBreadcrumb() {
             <div
               className={cn(
                 sharedStyles,
-                "h-4 w-24 max-w-full animate-pulse bg-accent",
+                "h-4 w-24 max-w-full animate-pulse rounded-xs bg-accent",
               )}
             />
           </BreadcrumbItem>
@@ -192,7 +192,7 @@ export function DocumentBreadcrumb() {
                 sideOffset={8}
                 alignOffset={-8}
                 className={cn(
-                  "w-[min(100vw-2rem,28rem)] max-w-[min(100vw-2rem,28rem)] border-border bg-sidebar p-2 shadow-lg",
+                  "w-[min(100vw-2rem,28rem)] max-w-[min(100vw-2rem,28rem)] border-border bg-sidebar p-1.5 shadow-lg",
                   "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2",
                 )}
                 onOpenAutoFocus={(e) => e.preventDefault()}
@@ -201,7 +201,7 @@ export function DocumentBreadcrumb() {
                   handleCancel();
                 }}
               >
-                <div className="flex items-center gap-2 rounded-md border border-sidebar-border bg-background pr-1 shadow-sm">
+                <div className="flex items-center gap-2 rounded-sm border border-sidebar-border bg-background pr-1 shadow-sm">
                   <Input
                     ref={titleInputRef}
                     type="text"
@@ -227,7 +227,7 @@ export function DocumentBreadcrumb() {
                       e.preventDefault();
                     }}
                     onClick={handleCancel}
-                    className="shrink-0 rounded-sm p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                    className="shrink-0 rounded-xs p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
                     aria-label="Cancel rename"
                   >
                     <X className="h-4 w-4" />

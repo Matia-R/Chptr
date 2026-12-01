@@ -23,7 +23,7 @@ export const renderCursor = (user: CollaborationUser): HTMLElement => {
     labelElement.classList.add("bn-collaboration-cursor__label");
     labelElement.setAttribute(
         "style",
-        `background-color: ${user.color}; color: #ffffff; padding: 3px 7px; font-size: 11px; font-weight: 600; border-radius: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 1px 1px rgba(0, 0, 0, 0.15); position: absolute; left: -2.5px; top: -1.85em; white-space: nowrap; z-index: 10; pointer-events: none; user-select: none;`
+        `background-color: ${user.color}; color: #ffffff; padding: 3px 7px; font-size: 11px; font-weight: 600; border-radius: var(--radius-xs); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 1px 1px rgba(0, 0, 0, 0.15); position: absolute; left: -2.5px; top: -1.85em; white-space: nowrap; z-index: 10; pointer-events: none; user-select: none;`
     );
     labelElement.textContent = user.name;
 

@@ -22,7 +22,7 @@ export type AccountSettingsSurface = "dialog" | "drawer";
 
 /** Mobile uses taller touch targets; surface styling comes from `Input`. */
 function inputClassName(surface: AccountSettingsSurface) {
-  return surface === "drawer" ? "h-10 rounded-lg text-base" : undefined;
+  return surface === "drawer" ? "h-10 text-base" : undefined;
 }
 
 function SettingsField({

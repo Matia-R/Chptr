@@ -172,7 +172,7 @@ function AccountSettingsDialogNav({
             type="button"
             onClick={() => onSectionChange(id)}
             className={cn(
-              "flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors",
+              "flex items-center gap-2 rounded-sm px-2.5 py-2 text-left text-sm transition-colors",
               "outline-none focus-visible:ring-1 focus-visible:ring-ring",
               isActive
                 ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
