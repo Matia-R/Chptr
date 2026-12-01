@@ -25,6 +25,7 @@ import {
   PopoverContent,
 } from "~/app/_components/popover";
 import { DocumentEditorTitle } from "./document-editor-title";
+import { EditorFormattingToolbar } from "./formatting-toolbar";
 import { useDocumentEditorStore } from "./document-editor-store";
 import { useDocumentFont } from "~/hooks/use-document-font";
 import { documentFontStyle } from "~/lib/document-fonts";
@@ -200,7 +201,9 @@ export default function Editor({
           editable={editable}
           theme={currentTheme as "light" | "dark"}
           shadCNComponents={shadCNComponents}
+          formattingToolbar={false}
         >
+          <EditorFormattingToolbar />
           <SuggestionMenuController
             triggerCharacter="@"
             getItems={async () => []} // placeholder

@@ -18,7 +18,7 @@ Chptr is a writing tool. The document is the focal point; the interface around i
 - Soft, not playful: avoid pill shapes and bouncy oversizing.
 - Refined, not corporate: avoid dense, sharp-cornered "admin panel" chrome.
 
-Keep the sidebar and editor toolbar compact. When in doubt, choose the quieter option.
+Keep persistent UI such as the sidebar compact, and give transient UI such as the editor toolbar room to breathe (see "Density" below). When in doubt, choose the quieter option.
 
 ## Radius scale
 
@@ -51,7 +51,7 @@ Plain CSS (BlockNote overrides, published-article CSS, inline styles) uses `var(
 | Main editor surface | lg | `sidebar.tsx` (`SidebarInset`), `header.tsx` top corners |
 | Bottom drawer | xl (top corners) | `drawer.tsx` |
 | Mobile grouped rows | lg | `mobile-action-rows.tsx` |
-| BlockNote toolbar | lg, buttons md | `editor/style.css` (`.bn-rounded-*` mapping) |
+| Editor formatting toolbar | lg, controls sm | `editor/style.css` (`.bn-formatting-toolbar`) |
 | BlockNote slash menu, block menus, selects | lg, items sm | `editor/style.css` (`[role="menu"]`, `[role="listbox"]`) |
 
 ## Nested radii and spacing
@@ -68,7 +68,7 @@ outer radius = inner radius + inset
 | Title rename popover, lg (12) | 6px (`p-1.5`) | Field, sm (6) |
 | Font picker, lg (12) | 8px (`p-2`) | Option, sm (6) — tall two-line rows read better with a little more room |
 | Command palette, xl (16) | 8px (`px-2`) | Item, md (8) |
-| Editor toolbar, lg (12) | 4px (`p-1`) | Button, md (8) |
+| Editor toolbar, lg (12) | 6px | Control, sm (6) |
 | Preview segmented control, md (8) | 2px (`p-0.5`) | Segment, sm (6) |
 
 This is a guideline. Content-heavy popovers (publish) and dialogs use 20–24px padding; at that distance the inner corners no longer read against the outer edge, so use whatever token fits the inner element's own role.
@@ -79,6 +79,28 @@ Spacing defaults:
 - Popover content padding: 16–24px. Dialog content padding: 24px.
 - Gaps between related controls: 8px. Gaps between distinct sections: 24px.
 - Inside forms, use `formSpacing` tokens instead (see the form-spacing rule).
+
+## Density: persistent and transient UI
+
+Decide how much room a surface gets by how long it stays on screen.
+
+- **Persistent UI** (sidebar, app header, navigation) is always taking space from the document, so keep it compact: 28–36px rows and controls, tight insets.
+- **Transient UI** (floating toolbars, popovers, menus, dialogs) appears only when asked for, so it can be comfortable: larger hit areas, more generous insets, and visible breathing room around the selected state.
+
+This is a guideline for new work and future refinements, not a reason to restyle existing components. In both cases, compact never means cramped, and comfortable never means oversized.
+
+## Floating toolbars
+
+The editor's formatting toolbar is transient UI. It should feel comfortable and refined, not squeezed into the smallest footprint.
+
+- **Controls:** 36 × 36px icon buttons, `rounded-sm`. Text controls such as the block type selector share the 36px height and size their width to the label.
+- **Icons:** 16px. Size them with the control's `font-size` when the icon set uses `1em` (BlockNote's react-icons do), so every glyph scales together. Text-style glyphs (B, I, U, S) are already heavy, so don't enlarge them past the line-based icons to "balance" them.
+- **Container:** `rounded-lg`, 6px padding (concentric with `rounded-sm` controls), 2px gap between controls. About 48–50px tall overall.
+- **Grouping:** separate functional groups with a 1 × 16px rule in `bg-border`, with about 6px either side (2px gap plus 4px margin). Use separators only where they help scanning, never between every control. In the formatting toolbar: block type | text style | alignment | colour | indentation and link. Link joins indentation because a separator in front of a single trailing control made the bar feel segmented.
+- **States:** hover, open and toggled-on share one understated background (`accent` inside the editor, `sidebar-accent` elsewhere). Disabled controls drop to 50% opacity; they don't change colour.
+- Don't add pills, extra shadows or new colours to make a toolbar stand out.
+
+For BlockNote, add or reorder groups in `editor/formatting-toolbar.tsx`, which renders BlockNote's own default items, so tooltips, shortcuts and behaviour stay upstream. Keep sizing in `editor/style.css` scoped to `.bn-formatting-toolbar` so the link toolbar and menus are unaffected.
 
 ## Responsibility of shared components
 
