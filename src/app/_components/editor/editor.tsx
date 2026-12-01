@@ -26,6 +26,7 @@ import {
 } from "~/app/_components/popover";
 import { DocumentEditorTitle } from "./document-editor-title";
 import { EditorFormattingToolbar } from "./formatting-toolbar";
+import { EditorSlashMenu } from "./slash-menu";
 import { useDocumentEditorStore } from "./document-editor-store";
 import { useDocumentFont } from "~/hooks/use-document-font";
 import { documentFontStyle } from "~/lib/document-fonts";
@@ -202,8 +203,10 @@ export default function Editor({
           theme={currentTheme as "light" | "dark"}
           shadCNComponents={shadCNComponents}
           formattingToolbar={false}
+          slashMenu={false}
         >
           <EditorFormattingToolbar />
+          <EditorSlashMenu />
           <SuggestionMenuController
             triggerCharacter="@"
             getItems={async () => []} // placeholder

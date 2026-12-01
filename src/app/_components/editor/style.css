@@ -1899,11 +1899,6 @@
   max-height: inherit;
 }
 
-.bn-shadcn .bn-suggestion-menu-item[aria-selected="true"],
-.bn-shadcn .bn-suggestion-menu-item:hover {
-  background-color: hsl(var(--accent));
-}
-
 .bn-shadcn .bn-grid-suggestion-menu {
   background: var(--bn-colors-menu-background);
   border-radius: var(--bn-border-radius-large);
@@ -2286,7 +2281,8 @@
 /* Light mode: the toolbar and editor menus use the app's menu palette (bg-sidebar,
    sidebar-accent for hover / on / highlighted, sidebar-border) instead of BlockNote's neutral greys. */
 .bn-shadcn:not(.dark) .bn-toolbar.bn-formatting-toolbar,
-.bn-shadcn:not(.dark) .bn-bg-popover {
+.bn-shadcn:not(.dark) .bn-bg-popover,
+.bn-shadcn:not(.dark) .bn-suggestion-menu {
   --background: var(--sidebar-background);
   --popover: var(--sidebar-background);
   --accent: var(--sidebar-accent);
@@ -2297,6 +2293,10 @@
 
 .bn-container .bn-toolbar.bn-formatting-toolbar {
   background-color: hsl(var(--background)) !important;
+}
+
+.bn-shadcn .bn-suggestion-menu {
+  border-width: 1px;
 }
 
 /* Floating toolbar (see DESIGN.md): 36px controls with 16px icons, 6px inset so control

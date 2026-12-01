@@ -52,7 +52,8 @@ Plain CSS (BlockNote overrides, published-article CSS, inline styles) uses `var(
 | Bottom drawer | xl (top corners) | `drawer.tsx` |
 | Mobile grouped rows | lg | `mobile-action-rows.tsx` |
 | Editor formatting toolbar | lg, controls sm | `editor/style.css` (`.bn-formatting-toolbar`) |
-| BlockNote slash menu, block menus, selects | lg, items sm | `editor/style.css` (`[role="menu"]`, `[role="listbox"]`) |
+| Editor slash menu | lg, items sm | `editor/slash-menu.tsx` |
+| BlockNote block menus, selects | lg, items sm | `editor/style.css` (`[role="menu"]`, `[role="listbox"]`) |
 
 ## Nested radii and spacing
 
@@ -67,6 +68,7 @@ outer radius = inner radius + inset
 | Dropdown / editor menu, lg (12) | 6px (`p-1.5`) | Item, sm (6) |
 | Title rename popover, lg (12) | 6px (`p-1.5`) | Field, sm (6) |
 | Font picker, lg (12) | 8px (`p-2`) | Option, sm (6) — tall two-line rows read better with a little more room |
+| Slash menu, lg (12) | 8px (`p-2`) | Item, sm (6) — same reason as the font picker |
 | Command palette, xl (16) | 8px (`px-2`) | Item, md (8) |
 | Editor toolbar, lg (12) | 6px | Control, sm (6) |
 | Preview segmented control, md (8) | 2px (`p-0.5`) | Segment, sm (6) |
@@ -101,6 +103,17 @@ The editor's formatting toolbar is transient UI. It should feel comfortable and 
 - Don't add pills, extra shadows or new colours to make a toolbar stand out.
 
 For BlockNote, add or reorder groups in `editor/formatting-toolbar.tsx`, which renders BlockNote's own default items, so tooltips, shortcuts and behaviour stay upstream. Keep sizing in `editor/style.css` scoped to `.bn-formatting-toolbar` so the link toolbar and menus are unaffected.
+
+## Menus with many options
+
+Long menus (the slash menu, the command palette) are scanned more than read. Keep them dense, and let typography do the work.
+
+- **Hierarchy:** group heading 12px medium, muted · item name 14px medium · description 12px regular, muted · shortcut 11px regular, muted. Icons are 16px in the foreground colour and stand alone, with no tiles, borders or backgrounds.
+- **Spacing:** 8–10px item padding, 12px from icon to text, 2px between name and description, 2px between items, and about 12px above each group heading. Descriptions truncate to one line so rows keep a steady height (about 54px with a description).
+- **Shortcuts:** plain, right-aligned, muted text that never wraps. No pills or key caps. Always format with `formatShortcut` from `~/lib/keyboard-shortcuts`, which writes the platform's own notation (`⌥⌘1` and `⇧⌘6` on macOS, `Ctrl+Alt+1` elsewhere). Don't hard-code `⌘`.
+- **Selection:** only one item looks selected. The keyboard selection uses the `sidebar-accent` background. If hover can't move the selection (BlockNote's suggestion menus), hover gets a fainter half-strength tint, and only after the pointer actually moves, so a resting cursor never looks like a second selection. Scroll the selection into view with the container's padding intact (`scroll-py-*`).
+
+The slash menu lives in `editor/slash-menu.tsx` as a custom `suggestionMenuComponent`. BlockNote still owns the items, filtering, positioning, keyboard handling and execution, so only change the markup there.
 
 ## Responsibility of shared components
 
