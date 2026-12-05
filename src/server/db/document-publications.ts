@@ -365,6 +365,8 @@ export type PublicAuthorWriting = {
 
 export type PublicAuthorPageData = {
   profile: PublishedAuthorProfileRow;
+  /** Profile id for the owner check. Not rendered on the public page. */
+  profileId: string;
   handle: string;
   writing: PublicAuthorWriting[];
 };
@@ -429,6 +431,7 @@ export const getPublicAuthorPage = cache(
 
     return {
       profile,
+      profileId: profile.id,
       handle,
       writing: (writingResult.data ?? []) as PublicAuthorWriting[],
     };
