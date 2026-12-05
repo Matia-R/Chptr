@@ -356,6 +356,88 @@ export const getCachedPublicationRedirectByUsernameSlug = cache(
   },
 );
 
+export type PublicAuthorWriting = {
+  title: string;
+  slug: string;
+  published_at: string;
+  owner_username: string;
+};
+
+export type PublicAuthorPageData = {
+  profile: PublishedAuthorProfileRow;
+  /** Profile id for the owner check. Not rendered on the public page. */
+  profileId: string;
+  handle: string;
+  writing: PublicAuthorWriting[];
+};
+
+/** Drops the cached public author archive at `/{handle}`. */
+export function revalidatePublicAuthorPath(ownerUsername: string): void {
+  const handle = normalizePublicationUsername(ownerUsername);
+  if (!isValidOwnerPathSegment(handle)) return;
+  revalidatePath(`/${handle}`);
+}
+
+/**
+ * Public `/{handle}` archive: profile fields for the byline, plus published
+ * article titles and dates. Drafts and trashed documents have no publication
+ * row, so they never appear. `cache()` shares one lookup between metadata and
+ * the page. `imatch` is an exact, case-insensitive match — `ilike` would treat
+ * `_` in a handle as a wildcard.
+ */
+export const getPublicAuthorPage = cache(
+  async (ownerUsername: string): Promise<PublicAuthorPageData | null> => {
+    const requested = normalizePublicationUsername(ownerUsername);
+    if (!isValidOwnerPathSegment(requested)) return null;
+
+    const supabase = await createClient();
+    const profileResult = await supabase
+      .from("profiles")
+      .select(
+        "id, username, author_name, first_name, last_name, avatar_url, default_avatar_background_color",
+      )
+      .filter("username", "imatch", `^${requested}$`)
+      .maybeSingle();
+
+    if (profileResult.error) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: profileResult.error.message,
+      });
+    }
+
+    const profile = profileResult.data as
+      | (PublishedAuthorProfileRow & { id: string })
+      | null;
+    if (!profile) return null;
+
+    const handle = publicationOwnerPathSegment({ username: profile.username });
+    if (handle !== requested) return null;
+
+    const writingResult = await supabase
+      .from("document_publications")
+      .select("title, slug, published_at, owner_username")
+      .eq("owner_username", handle)
+      .eq("creator_id", profile.id)
+      .order("published_at", { ascending: false })
+      .order("slug", { ascending: true });
+
+    if (writingResult.error) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: writingResult.error.message,
+      });
+    }
+
+    return {
+      profile,
+      profileId: profile.id,
+      handle,
+      writing: (writingResult.data ?? []) as PublicAuthorWriting[],
+    };
+  },
+);
+
 export async function getPublicationByDocumentId(
   documentId: string,
   auth: AuthContext,
@@ -659,6 +741,7 @@ export async function publishDocument(
         creatorId: doc.creator_id,
       });
       revalidatePath(`/${priorPub.owner_username}/${priorPub.slug}`);
+      revalidatePublicAuthorPath(priorPub.owner_username);
 
       const { error: liveRedirectDeleteError } = await supabase
         .from("document_publication_redirects")
@@ -676,6 +759,7 @@ export async function publishDocument(
 
     const path = `/${updated.owner_username}/${updated.slug}`;
     revalidatePath(path);
+    revalidatePublicAuthorPath(updated.owner_username);
 
     return {
       success: true as const,
@@ -736,6 +820,7 @@ export async function publishDocument(
 
   const path = `/${ownerUsername}/${finalSlug}`;
   revalidatePath(path);
+  revalidatePublicAuthorPath(ownerUsername);
 
   return {
     success: true as const,
@@ -859,6 +944,7 @@ export async function updatePublicationSlug(
   revalidatePath(`/${existing.owner_username}/${existing.slug}`);
   const publicPath = `/${existing.owner_username}/${finalSlug}`;
   revalidatePath(publicPath);
+  revalidatePublicAuthorPath(existing.owner_username);
 
   return { success: true as const, slug: finalSlug, publicPath };
 }
@@ -936,6 +1022,7 @@ export async function unpublishDocument(documentId: string, auth: AuthContext) {
 
   if (existing) {
     revalidatePath(`/${existing.owner_username}/${existing.slug}`);
+    revalidatePublicAuthorPath(existing.owner_username);
   }
   for (const row of redirects) {
     revalidatePath(`/${row.from_owner_username}/${row.from_slug}`);
@@ -1057,5 +1144,7 @@ export async function syncPublicationOwnerUsernameForCreator(
     });
     revalidatePath(`/${move.fromOwnerUsername}/${move.fromSlug}`);
     revalidatePath(`/${move.toOwnerUsername}/${move.toSlug}`);
+    revalidatePublicAuthorPath(move.fromOwnerUsername);
+    revalidatePublicAuthorPath(move.toOwnerUsername);
   }
 }

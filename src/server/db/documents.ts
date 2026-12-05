@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient, throwOnDocumentQueryError, type AuthContext } from './shared'
 import { getAuthenticatedUser } from './auth'
 import { notifyPartykitDocumentTrashed } from '~/server/partykit/notify-trashed'
+import { revalidatePublicAuthorPath } from './document-publications'
 
 type DocumentSchema = {
   id: string
@@ -97,6 +98,7 @@ function revalidateTrashedPublicationPaths(result: TrashDocumentResult | null) {
   const publication = result?.publication
   if (publication) {
     revalidatePath(`/${publication.owner_username}/${publication.slug}`)
+    revalidatePublicAuthorPath(publication.owner_username)
   }
   for (const row of result?.redirects ?? []) {
     revalidatePath(`/${row.from_owner_username}/${row.from_slug}`)

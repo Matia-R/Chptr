@@ -1,19 +1,13 @@
+import Link from "next/link";
+
 import { UserAvatar } from "~/app/_components/user-avatar";
 import {
   authorDisplayLabel,
   authorInitials,
+  formatPublishedDate,
   type PublishedAuthorProfileRow,
 } from "~/lib/published-author";
 import { cn } from "~/lib/utils";
-
-function formatPublishedDate(iso: string): string {
-  const d = new Date(iso);
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(d);
-}
 
 export type PublishedDocumentTitleSectionProps = {
   title: string;
@@ -28,6 +22,11 @@ export type PublishedDocumentTitleSectionProps = {
   avatarClassName?: string;
   /** Optional. Omitted on published pages; otherwise derived from the byline. */
   initials?: string;
+  /**
+   * Public author archive. Set on published articles so the name and avatar
+   * link there. Omitted in previews.
+   */
+  authorHref?: string;
 };
 
 export function PublishedDocumentTitleSection({
@@ -39,9 +38,22 @@ export function PublishedDocumentTitleSection({
   authorNameClassName,
   avatarClassName,
   initials,
+  authorHref,
 }: PublishedDocumentTitleSectionProps) {
   const authorLabel = authorDisplayLabel(authorProfile, ownerUsername);
   const dateLabel = formatPublishedDate(publishedAt);
+  const avatar = (
+    <UserAvatar
+      name={authorLabel}
+      avatar_url={authorProfile?.avatar_url ?? null}
+      default_avatar_background_color={
+        authorProfile?.default_avatar_background_color ?? null
+      }
+      alt={authorHref ? "" : authorLabel}
+      initials={initials ?? authorInitials(authorLabel)}
+      className={cn("h-12 w-12 rounded-full", avatarClassName)}
+    />
+  );
 
   return (
     <section
@@ -56,25 +68,39 @@ export function PublishedDocumentTitleSection({
         {title}
       </h1>
       <div className="mb-10 flex items-center gap-3 border-b pb-4 font-sans">
-        <UserAvatar
-          name={authorLabel}
-          avatar_url={authorProfile?.avatar_url ?? null}
-          default_avatar_background_color={
-            authorProfile?.default_avatar_background_color ?? null
-          }
-          alt={authorLabel}
-          initials={initials ?? authorInitials(authorLabel)}
-          className={cn("h-12 w-12 rounded-full", avatarClassName)}
-        />
-        <div className="min-w-0 text-left">
-          <p
-            className={cn(
-              "text-sm font-medium text-foreground",
-              authorNameClassName,
-            )}
+        {authorHref ? (
+          <Link
+            href={authorHref}
+            tabIndex={-1}
+            aria-hidden
+            className="shrink-0 rounded-full transition-opacity hover:opacity-80"
           >
-            {authorLabel}
-          </p>
+            {avatar}
+          </Link>
+        ) : (
+          avatar
+        )}
+        <div className="min-w-0 text-left">
+          {authorHref ? (
+            <Link
+              href={authorHref}
+              className={cn(
+                "text-sm font-medium text-foreground underline-offset-4 hover:underline",
+                authorNameClassName,
+              )}
+            >
+              {authorLabel}
+            </Link>
+          ) : (
+            <p
+              className={cn(
+                "text-sm font-medium text-foreground",
+                authorNameClassName,
+              )}
+            >
+              {authorLabel}
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             <time dateTime={publishedAt}>{dateLabel}</time>
           </p>

@@ -24,6 +24,7 @@ export function PublishedDocumentView({
   authorNameClassName,
   avatarClassName,
   initials,
+  authorHref,
 }: {
   title: string;
   authorProfile: PublishedAuthorProfileRow | null;
@@ -45,6 +46,11 @@ export function PublishedDocumentView({
   avatarClassName?: string;
   /** Optional. Omitted on published pages. */
   initials?: string;
+  /**
+   * Public author archive. Set on published articles so the name and avatar
+   * link there. Omitted in previews.
+   */
+  authorHref?: string;
 }) {
   const fontId = resolveDocumentFontId(font);
 
@@ -86,6 +92,7 @@ export function PublishedDocumentView({
           authorNameClassName={authorNameClassName}
           avatarClassName={avatarClassName}
           initials={initials}
+          authorHref={authorHref}
         />
 
         <main className="mx-auto max-w-3xl px-4 pb-24">

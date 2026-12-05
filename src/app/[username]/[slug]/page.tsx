@@ -81,6 +81,7 @@ export default async function PublishedDocumentPage({ params }: PageProps) {
       ownerUsername={publication.owner_username}
       publishedAt={publication.published_at}
       font={publication.font}
+      authorHref={`/${publication.owner_username}`}
     >
       {article}
     </PublishedDocumentView>
