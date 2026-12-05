@@ -96,3 +96,13 @@ export function authorDisplayLabel(
 ): string {
   return authorDisplayName(profile) ?? ownerUsername;
 }
+
+/** Public byline date, e.g. "Mar 4, 2026". */
+export function formatPublishedDate(iso: string): string {
+  const d = new Date(iso);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(d);
+}

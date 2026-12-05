@@ -26,6 +26,7 @@ export {
 export {
   authorDisplayLabel,
   getPublicationByUsernameSlug,
+  getPublicAuthorPage,
   getPublicationWithAuthorByUsernameSlug,
   getCachedPublicationRedirectByUsernameSlug,
   getPublicationRedirectByUsernameSlug,

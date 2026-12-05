@@ -14,7 +14,10 @@ import {
   isValidOwnerPathSegment,
   publicationOwnerPathSegment,
 } from "~/lib/slug";
-import { syncPublicationOwnerUsernameForCreator } from "./document-publications";
+import {
+  revalidatePublicAuthorPath,
+  syncPublicationOwnerUsernameForCreator,
+} from "./document-publications";
 import { createClient, type AuthContext } from "./shared";
 
 export type UserProfile = {
@@ -122,9 +125,13 @@ export async function updateUserProfile(
     });
   }
 
+  revalidatePublicAuthorPath(
+    publicationOwnerPathSegment({ username: current?.username }),
+  );
   const nextSegment = publicationOwnerPathSegment({
     username: data.username,
   });
+  revalidatePublicAuthorPath(nextSegment);
 
   // Sync whenever the next handle is valid, not only when it just changed.
   // A failed redirect write can then be retried by saving the profile again.
@@ -254,6 +261,9 @@ export async function completeOnboarding(
       message: "Failed to finish onboarding",
     });
   }
+  revalidatePublicAuthorPath(
+    publicationOwnerPathSegment({ username: profile.username }),
+  );
   return profile;
 }
 
@@ -292,6 +302,9 @@ export async function acceptSuggestedAvatar(
     });
   }
 
+  revalidatePublicAuthorPath(
+    publicationOwnerPathSegment({ username: data.username }),
+  );
   return data;
 }
 
@@ -374,6 +387,9 @@ export async function updateUserAvatar(
   }
 
   await pruneOldAvatars(auth, path);
+  revalidatePublicAuthorPath(
+    publicationOwnerPathSegment({ username: data.username }),
+  );
 
   return data;
 }
