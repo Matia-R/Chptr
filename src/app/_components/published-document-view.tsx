@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { resolveDocumentFontId } from "~/lib/document-fonts";
@@ -74,7 +75,16 @@ export function PublishedDocumentView({
             )}
           >
             <p className="min-w-0 truncate text-left text-sm text-muted-foreground">
-              <span className="text-foreground/90">{ownerUsername}</span>
+              {authorHref ? (
+                <Link
+                  href={authorHref}
+                  className="text-foreground/90 underline-offset-4 hover:underline"
+                >
+                  @{ownerUsername}
+                </Link>
+              ) : (
+                <span className="text-foreground/90">@{ownerUsername}</span>
+              )}
               <span className="mx-1.5 text-border">/</span>
               <span>{title}</span>
             </p>
