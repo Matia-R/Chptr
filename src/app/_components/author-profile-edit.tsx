@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, Pencil } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 import type { ReactNode } from "react";
 
@@ -87,6 +87,12 @@ const PROFILE_FIELD_VIEWS = ["author_name", "username"] as const;
  * when the profile arrives. Extra notices can still extend it.
  */
 const EDIT_PROFILE_DIALOG_MIN_HEIGHT = "min-h-[29.375rem]";
+
+/** Handle encoded in the author page URL, independent of later profile refetches. */
+function routeOwnerHandle(pathname: string): string {
+  const segment = pathname.split("/").filter(Boolean)[0] ?? "";
+  return publicationOwnerPathSegment({ username: segment });
+}
 
 /** Focused profile editor for the signed-in author. */
 export function AuthorProfileEditModals() {
@@ -178,19 +184,15 @@ function EditProfileForm({
 }) {
   const isOffline = useBrowserOffline();
   const router = useRouter();
+  const pathname = usePathname();
   const close = useAccountSettingsStore((state) => state.close);
-  const savedHandle = React.useRef({
-    current: "",
-    readNext: (): string => "",
-  });
+  const routeHandle = React.useRef(routeOwnerHandle(pathname));
 
   const editor = useAccountSettingsForm({
     profile,
-    onSaved: () => {
-      const next = publicationOwnerPathSegment({
-        username: savedHandle.current.readNext(),
-      });
-      if (next && next !== savedHandle.current.current) {
+    onSaved: ({ username }) => {
+      const next = publicationOwnerPathSegment({ username });
+      if (next && next !== routeHandle.current) {
         close();
         router.push(`/${next}`);
         return;
@@ -198,11 +200,6 @@ function EditProfileForm({
       router.refresh();
     },
   });
-
-  savedHandle.current = {
-    current: publicationOwnerPathSegment({ username: profile.username }),
-    readNext: () => editor.form.getValues("username"),
-  };
 
   React.useEffect(() => {
     onSavingChange(editor.isSaving);

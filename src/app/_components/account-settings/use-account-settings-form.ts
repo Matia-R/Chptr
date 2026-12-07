@@ -58,7 +58,8 @@ export function useAccountSettingsForm({
   onSaved,
 }: {
   profile: AccountSettingsProfile;
-  onSaved?: () => void;
+  /** Called with the username that was committed, after the success state. */
+  onSaved?: (saved: { username: string }) => void;
 }) {
   const { toast } = useToast();
   const utils = api.useUtils();
@@ -156,7 +157,13 @@ export function useAccountSettingsForm({
 
     await feedback.settle("saved");
 
-    if (onSaved) feedback.runAfterResult(onSaved, SAVE_FEEDBACK_SETTLE_MS);
+    if (onSaved) {
+      const username = savedProfile.username;
+      feedback.runAfterResult(
+        () => onSaved({ username }),
+        SAVE_FEEDBACK_SETTLE_MS,
+      );
+    }
   });
 
   const dirty = form.formState.isDirty || avatar.isDirty;
