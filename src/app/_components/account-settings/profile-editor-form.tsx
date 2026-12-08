@@ -9,9 +9,9 @@ import { cn } from "~/lib/utils";
 
 import { ProfileFields } from "./account-settings-fields";
 import { OfflineProfileNotice } from "./offline-notices";
-import {
+import type {
   useAccountSettingsForm,
-  type AccountSettingsProfile,
+  AccountSettingsProfile,
 } from "./use-account-settings-form";
 
 export const PROFILE_EDITOR_FORM_ID = "account-settings-profile-form";

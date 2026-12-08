@@ -90,7 +90,7 @@ const EDIT_PROFILE_DIALOG_MIN_HEIGHT = "min-h-[29.375rem]";
 
 /** Handle encoded in the author page URL, independent of later profile refetches. */
 function routeOwnerHandle(pathname: string): string {
-  const segment = pathname.split("/").filter(Boolean)[0] ?? "";
+  const segment = pathname.split("/").find((part) => part.length > 0) ?? "";
   return publicationOwnerPathSegment({ username: segment });
 }
 
