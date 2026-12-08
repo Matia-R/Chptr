@@ -414,10 +414,11 @@ export const getPublicAuthorPage = cache(
     const handle = publicationOwnerPathSegment({ username: profile.username });
     if (handle !== requested) return null;
 
+    // By creator, not the current handle. A handle sync can leave some rows on
+    // the previous owner_username; each article link uses that stored value.
     const writingResult = await supabase
       .from("document_publications")
       .select("title, slug, published_at, owner_username")
-      .eq("owner_username", handle)
       .eq("creator_id", profile.id)
       .order("published_at", { ascending: false })
       .order("slug", { ascending: true });
