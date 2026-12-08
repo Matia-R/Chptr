@@ -80,10 +80,10 @@ export function PublishedDocumentView({
                   href={authorHref}
                   className="text-foreground/90 underline-offset-4 hover:underline"
                 >
-                  @{ownerUsername}
+                  {ownerUsername}
                 </Link>
               ) : (
-                <span className="text-foreground/90">@{ownerUsername}</span>
+                <span className="text-foreground/90">{ownerUsername}</span>
               )}
               <span className="mx-1.5 text-border">/</span>
               <span>{title}</span>
