@@ -1,5 +1,10 @@
 const MAX_SLUG_LEN = 80;
 
+/** A run of typed whitespace becomes one hyphen, as in the published URL field. */
+export function spacesToHyphens(value: string): string {
+  return value.replace(/\s+/g, "-");
+}
+
 /**
  * Convert a display title to a URL slug (lowercase, hyphenated).
  */

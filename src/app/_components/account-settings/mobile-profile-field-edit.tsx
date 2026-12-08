@@ -18,6 +18,7 @@ import type { AccountProfileField } from "~/hooks/use-account-settings";
 import { signupProfileSchema } from "~/lib/account-schema";
 import { authorDisplayName } from "~/lib/published-author";
 import { publicHandleUrl } from "~/lib/public-url";
+import { spacesToHyphens } from "~/lib/slug";
 import { api } from "~/trpc/react";
 
 import type { AccountSettingsProfile } from "./use-account-settings-form";
@@ -222,7 +223,10 @@ export function MobileProfileFieldEdit({
         spellCheck={field === "username" ? false : undefined}
         value={draft}
         disabled={feedback.inFlight || feedback.state === "saving"}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          const next = event.target.value;
+          setDraft(field === "username" ? spacesToHyphens(next) : next);
+        }}
         className={MOBILE_DRAWER_FIELD_INPUT_CLASS}
         aria-invalid={Boolean(schemaError) || availability.isTaken}
         aria-describedby={describedBy || undefined}

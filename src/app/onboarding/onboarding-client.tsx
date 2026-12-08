@@ -50,6 +50,7 @@ import {
   type OnboardingStep,
 } from "~/lib/onboarding";
 import { PUBLIC_SITE_HOST } from "~/lib/public-url";
+import { spacesToHyphens } from "~/lib/slug";
 import { cn, randomUUID } from "~/lib/utils";
 import { api } from "~/trpc/react";
 import { createClient } from "~/utils/supabase/client";
@@ -604,8 +605,9 @@ function HandleStep({
                     prefix={`${PUBLIC_SITE_HOST}/`}
                     {...field}
                     onChange={(event) => {
-                      field.onChange(event);
-                      onEdit(event.target.value);
+                      const next = spacesToHyphens(event.target.value);
+                      field.onChange(next);
+                      onEdit(next);
                     }}
                   />
                 </FormControl>
