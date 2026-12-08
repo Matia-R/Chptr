@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { resolveDocumentFontId } from "~/lib/document-fonts";
@@ -24,6 +25,7 @@ export function PublishedDocumentView({
   authorNameClassName,
   avatarClassName,
   initials,
+  authorHref,
 }: {
   title: string;
   authorProfile: PublishedAuthorProfileRow | null;
@@ -45,6 +47,11 @@ export function PublishedDocumentView({
   avatarClassName?: string;
   /** Optional. Omitted on published pages. */
   initials?: string;
+  /**
+   * Public author archive. Set on published articles so the name and avatar
+   * link there. Omitted in previews.
+   */
+  authorHref?: string;
 }) {
   const fontId = resolveDocumentFontId(font);
 
@@ -68,7 +75,16 @@ export function PublishedDocumentView({
             )}
           >
             <p className="min-w-0 truncate text-left text-sm text-muted-foreground">
-              <span className="text-foreground/90">{ownerUsername}</span>
+              {authorHref ? (
+                <Link
+                  href={authorHref}
+                  className="text-foreground/90 underline-offset-4 hover:underline"
+                >
+                  {ownerUsername}
+                </Link>
+              ) : (
+                <span className="text-foreground/90">{ownerUsername}</span>
+              )}
               <span className="mx-1.5 text-border">/</span>
               <span>{title}</span>
             </p>
@@ -86,6 +102,7 @@ export function PublishedDocumentView({
           authorNameClassName={authorNameClassName}
           avatarClassName={avatarClassName}
           initials={initials}
+          authorHref={authorHref}
         />
 
         <main className="mx-auto max-w-3xl px-4 pb-24">

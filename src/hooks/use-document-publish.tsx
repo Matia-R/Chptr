@@ -32,7 +32,7 @@ import { useToast } from "~/hooks/use-toast";
 import { useNewDocumentFlag } from "~/hooks/use-new-document-flag";
 import { PUBLIC_SITE_HOST } from "~/lib/public-url";
 import { formControlClassName } from "~/lib/form-control-styles";
-import { slugifyTitle } from "~/lib/slug";
+import { slugifyTitle, spacesToHyphens } from "~/lib/slug";
 import { cn } from "~/lib/utils";
 import { api, type RouterOutputs } from "~/trpc/react";
 
@@ -516,7 +516,7 @@ export function useDocumentPublish(): DocumentPublishValue | null {
               aria-label={options?.ariaLabel}
               value={shownValue}
               onChange={(e) => {
-                const next = e.target.value.replace(/\s+/g, "-");
+                const next = spacesToHyphens(e.target.value);
                 if (isControlled) {
                   options.onChange?.(next);
                 } else {

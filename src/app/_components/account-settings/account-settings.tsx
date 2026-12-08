@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import {
-  AtSign,
   ChevronRight,
   Lock,
   LogOut,
@@ -19,21 +18,18 @@ import {
   AppModalFrame,
   appModalHeaderClassName,
 } from "~/app/_components/app-modal";
-import { Button } from "~/app/_components/button";
 import { DialogTitle } from "~/app/_components/dialog";
 import {
   MobileActionButtonRow,
   MobileActionGroup,
 } from "~/app/_components/mobile-action-rows";
 import {
-  MobileDrawerNavHeader,
   MobileDrawerScreenHeader,
   MobileDrawerViewStack,
   MobileMenuDrawer,
   useMobileDrawerStage,
 } from "~/app/_components/mobile-drawer";
 import { PanelHeader } from "~/app/_components/panel-header";
-import { SaveFeedbackLabel } from "~/app/_components/save-feedback-label";
 import { Skeleton } from "~/app/_components/skeleton";
 import {
   useAccountSettingsStore,
@@ -49,22 +45,24 @@ import { formSpacing } from "~/lib/form-spacing";
 import { cn } from "~/lib/utils";
 import { createClient } from "~/utils/supabase/client";
 
-import { ProfileFields } from "./account-settings-fields";
-import { AvatarField } from "./avatar-field";
 import {
   ChangePasswordSection,
   MobileChangePassword,
 } from "./change-password-form";
 import { MobileProfileFieldEdit } from "./mobile-profile-field-edit";
+import { MobileProfileHome } from "./mobile-profile-home";
+import {
+  PROFILE_EDITOR_FORM_ID,
+  ProfileEditorForm,
+  SettingsSaveButton,
+  settingsDialogFooterClassName,
+} from "./profile-editor-form";
 import {
   useAccountSettingsForm,
   type AccountSettingsProfile,
 } from "./use-account-settings-form";
 import { useChangePassword } from "./use-change-password";
-import {
-  OfflinePasswordUnavailable,
-  OfflineProfileNotice,
-} from "./offline-notices";
+import { OfflinePasswordUnavailable } from "./offline-notices";
 
 /** Field editors and password open the keyboard; the profile list does not. */
 const KEYBOARD_VIEWS: readonly AccountSettingsView[] = [
@@ -95,16 +93,12 @@ const DIALOG_SECTIONS: readonly {
   { id: "password", label: "Password", icon: Lock },
 ];
 
-const PROFILE_FORM_ID = "account-settings-profile-form";
 const PASSWORD_FORM_ID = "account-settings-password-form";
 
 /** 5% taller than the shared app modal (`h-[min(85vh,32.1rem)]`). */
 const DIALOG_SHELL_HEIGHT = "h-[min(89.25vh,33.705rem)]";
 /** +1% so the extra offline notice line fits without clipping. */
 const DIALOG_SHELL_HEIGHT_OFFLINE = "h-[min(90.1425vh,34.042rem)]";
-
-const DIALOG_FOOTER_CLASS =
-  "flex shrink-0 items-center justify-end gap-2 px-6 py-4";
 
 function LoadingFields({ rows }: { rows: number }) {
   return (
@@ -210,8 +204,8 @@ function AccountSettingsDialogBody({
 
   const active =
     section === "profile"
-      ? {
-          formId: PROFILE_FORM_ID,
+        ? {
+          formId: PROFILE_EDITOR_FORM_ID,
           saveDisabled: profileForm.saveDisabled,
           isBusy: profileForm.isBusy,
           saveState: profileForm.saveState,
@@ -245,26 +239,15 @@ function AccountSettingsDialogBody({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-3">
           {/* Keep both mounted so in-progress edits survive section switches. */}
           <div hidden={section !== "profile"}>
-            <form id={PROFILE_FORM_ID} onSubmit={profileForm.submit}>
-              <DialogSection
-                title="Profile"
-                description="Your photo, name, and the handle used in your public document URLs."
-                notice={isOffline ? <OfflineProfileNotice /> : null}
-              >
-                <ProfileFields
-                  form={profileForm.form}
-                  surface="dialog"
-                  avatar={profileForm.avatar}
-                  defaultAvatarColor={profile.default_avatar_background_color}
-                  isSaving={profileForm.isSaving}
-                  disabled={isOffline}
-                  usernameAvailabilityStatus={
-                    profileForm.usernameAvailabilityStatus
-                  }
-                  usernameSuggestion={profileForm.usernameSuggestion}
-                />
-              </DialogSection>
-            </form>
+            <ProfileEditorForm
+              editor={profileForm}
+              profile={profile}
+              heading={{
+                title: "Profile",
+                description:
+                  "Your photo, name, and the handle used in your public document URLs.",
+              }}
+            />
           </div>
           <div hidden={section !== "password"}>
             {isOffline ? (
@@ -292,27 +275,16 @@ function AccountSettingsDialogBody({
       </div>
 
       {isOffline && section === "password" ? null : (
-        <div className={DIALOG_FOOTER_CLASS}>
-          <Button
-            type="submit"
-            form={active.formId}
-            size="sm"
-            className={cn(
-              "active:scale-[0.98]",
-              // Animate only during save feedback — not when section switches
-              // flip enabled/disabled or the idle label.
-              active.isBusy &&
-                "transition-[transform,background-color,color,opacity] duration-200 ease-out disabled:opacity-100",
-            )}
+        <div className={settingsDialogFooterClassName}>
+          <SettingsSaveButton
+            formId={active.formId}
+            idleLabel={active.idleLabel}
+            savingLabel={active.savingLabel}
+            savedLabel={active.savedLabel}
+            saveState={active.saveState}
             disabled={isOffline || active.saveDisabled}
-          >
-            <SaveFeedbackLabel
-              state={active.saveState}
-              idleLabel={active.idleLabel}
-              savingLabel={active.savingLabel}
-              savedLabel={active.savedLabel}
-            />
-          </Button>
+            isBusy={active.isBusy}
+          />
         </div>
       )}
     </>
@@ -498,55 +470,20 @@ function AccountSettingsDrawerBody({
   );
 
   const renderProfileView = () => (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
+    <MobileProfileHome
+      profile={profile}
+      avatar={avatar}
+      submit={() => {
         void submit();
       }}
-    >
-      <MobileDrawerNavHeader
-        title="Profile"
-        backLabel="Back"
-        doneLabel={<SaveFeedbackLabel state={saveState} />}
-        disabled={isSaving}
-        // Save is only for avatar changes on this screen.
-        doneDisabled={isOffline || saveDisabled || isBusy || !avatar.isDirty}
-        doneClassName={isBusy ? "disabled:opacity-100" : undefined}
-        onBack={stage.returnToMainView}
-        onDone={() => {
-          void submit();
-        }}
-      />
-      <div className="flex flex-col gap-6 px-4 pb-8 pt-2">
-        {isOffline ? <OfflineProfileNotice /> : null}
-        <AvatarField
-          draft={avatar}
-          name={authorDisplayName(profile) ?? ""}
-          defaultAvatarColor={profile.default_avatar_background_color}
-          disabled={isOffline || isSaving}
-        />
-        <MobileActionGroup>
-          <MobileActionButtonRow
-            icon={User}
-            label="Author name"
-            trailing={<RowTrailing value={profile.author_name ?? undefined} />}
-            disabled={isOffline}
-            onClick={() => openSubView("author_name")}
-          />
-          <MobileActionButtonRow
-            icon={AtSign}
-            label="Handle"
-            trailing={
-              <RowTrailing
-                value={profile.username ? `@${profile.username}` : undefined}
-              />
-            }
-            disabled={isOffline}
-            onClick={() => openSubView("username")}
-          />
-        </MobileActionGroup>
-      </div>
-    </form>
+      isSaving={isSaving}
+      isBusy={isBusy}
+      saveDisabled={saveDisabled}
+      saveState={saveState}
+      onBack={stage.returnToMainView}
+      onEditAuthorName={() => openSubView("author_name")}
+      onEditHandle={() => openSubView("username")}
+    />
   );
 
   return (

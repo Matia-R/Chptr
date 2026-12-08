@@ -7,6 +7,7 @@ import { Label } from "~/app/_components/label";
 import { PasswordInput } from "~/app/_components/password-input";
 import { MIN_PASSWORD_LENGTH } from "~/lib/account-schema";
 import { publicHandleUrl } from "~/lib/public-url";
+import { spacesToHyphens } from "~/lib/slug";
 import { formSpacing } from "~/lib/form-spacing";
 import { cn } from "~/lib/utils";
 
@@ -88,6 +89,7 @@ export function ProfileFields({
 
   const authorName = form.watch("author_name");
   const username = form.watch("username");
+  const usernameField = form.register("username");
 
   return (
     <div className={formSpacing.section}>
@@ -155,7 +157,12 @@ export function ProfileFields({
             autoCapitalize="none"
             spellCheck={false}
             className={cn(className, fieldsDisabled && "cursor-auto")}
-            {...form.register("username")}
+            {...usernameField}
+            onChange={(event) => {
+              const next = spacesToHyphens(event.target.value);
+              if (next !== event.target.value) event.target.value = next;
+              void usernameField.onChange(event);
+            }}
             readOnly={fieldsDisabled}
           />
         </SettingsField>
