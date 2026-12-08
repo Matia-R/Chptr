@@ -87,7 +87,7 @@ export function MobileProfileHome({
             icon={User}
             label="Author name"
             trailing={<RowTrailing value={profile.author_name ?? undefined} />}
-            disabled={isOffline}
+            disabled={isOffline || isBusy}
             onClick={onEditAuthorName}
           />
           <MobileActionButtonRow
@@ -98,7 +98,7 @@ export function MobileProfileHome({
                 value={profile.username ? `@${profile.username}` : undefined}
               />
             }
-            disabled={isOffline}
+            disabled={isOffline || isBusy}
             onClick={onEditHandle}
           />
         </MobileActionGroup>
