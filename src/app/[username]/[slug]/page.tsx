@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 
 import { PublishedDocumentView } from "~/app/_components/published-document-view";
 
+import { publicationOwnerPathSegment } from "~/lib/slug";
+
 import { renderPublishedArticle } from "./blocks/render-article";
 import {
   authorDisplayLabel,
@@ -73,6 +75,9 @@ export default async function PublishedDocumentPage({ params }: PageProps) {
 
   const { publication, authorProfile } = data;
   const article = await renderPublishedArticle(publication.blocks_json);
+  const authorHandle = publicationOwnerPathSegment({
+    username: authorProfile?.username,
+  });
 
   return (
     <PublishedDocumentView
@@ -81,7 +86,7 @@ export default async function PublishedDocumentPage({ params }: PageProps) {
       ownerUsername={publication.owner_username}
       publishedAt={publication.published_at}
       font={publication.font}
-      authorHref={`/${publication.owner_username}`}
+      authorHref={authorHandle ? `/${authorHandle}` : undefined}
     >
       {article}
     </PublishedDocumentView>
