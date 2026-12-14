@@ -2,10 +2,10 @@
 
 import {
   FormattingToolbar,
-  FormattingToolbarController,
   getFormattingToolbarItems,
   type FormattingToolbarProps,
 } from "@blocknote/react";
+import { EditorFormattingToolbarController } from "./formatting-toolbar-controller";
 
 /** Keys of BlockNote's default items that open a new functional group. */
 const GROUP_STARTS = new Set([
@@ -39,6 +39,8 @@ function GroupedFormattingToolbar(props: FormattingToolbarProps) {
 
 export function EditorFormattingToolbar() {
   return (
-    <FormattingToolbarController formattingToolbar={GroupedFormattingToolbar} />
+    <EditorFormattingToolbarController
+      formattingToolbar={GroupedFormattingToolbar}
+    />
   );
 }
