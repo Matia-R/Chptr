@@ -8,12 +8,12 @@ export type DrawerKeyboardStyle = CSSProperties & {
 
 export type MobileDrawerKeyboardOptions = {
   /**
-   * When the keyboard is open, stretch the sheet to the visual viewport so
-   * its background reaches the keyboard. The underlay then continues that
-   * color behind the keyboard and Safari's URL field. Short field sheets
-   * leave this off and stay content-sized.
+   * Drop the shell's top margin. Short field sheets can keep `mt-24` — they
+   * still fit above the keyboard. A tall sheet does not: iOS keeps that
+   * margin on screen by lifting the bottom edge, which opens a gap above
+   * the keyboard and Safari's URL field.
    */
-  fillToKeyboard?: boolean;
+  clearTopMargin?: boolean;
 };
 
 /**
@@ -24,7 +24,7 @@ export function useMobileDrawerKeyboardOffset(
   open: boolean,
   options: MobileDrawerKeyboardOptions = {},
 ) {
-  const fillToKeyboard = options.fillToKeyboard === true;
+  const clearTopMargin = options.clearTopMargin === true;
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const [visualViewportHeight, setVisualViewportHeight] = useState<
     number | null
@@ -62,20 +62,12 @@ export function useMobileDrawerKeyboardOffset(
     };
   }, [open]);
 
-  const filledHeight =
-    fillToKeyboard && keyboardOffset > 0 && visualViewportHeight
-      ? `${Math.round(visualViewportHeight) - 16}px`
-      : undefined;
-
   const drawerStyle: DrawerKeyboardStyle = {
     bottom: `${keyboardOffset}px`,
     maxHeight: visualViewportHeight
       ? `calc(${visualViewportHeight}px - 16px)`
       : "calc(100dvh - 16px)",
-    // `mt-24` on a tall sheet fights the keyboard offset on iOS and leaves a
-    // gap above the keyboard. Filling drops that margin so the surface meets
-    // the underlay.
-    ...(filledHeight ? { height: filledHeight, marginTop: 0 } : {}),
+    ...(clearTopMargin ? { marginTop: 0 } : {}),
     "--mobile-keyboard-offset": `${keyboardOffset}px`,
   };
 

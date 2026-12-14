@@ -26,11 +26,16 @@ export type MobileMenuDrawerProps = {
    */
   dismissible?: boolean;
   /**
-   * Stretch the sheet to the keyboard while it is open so the drawer color
-   * continues behind Safari's URL field. The keyboard underlay covers the
-   * rest. Field editors leave this off.
+   * Remove the shell's top margin so a tall sheet stays seated on the
+   * keyboard. Field editors leave this off.
    */
-  fillToKeyboard?: boolean;
+  clearTopMargin?: boolean;
+  /**
+   * Extra drawer-colored strip below the keyboard offset, in px. Covers the
+   * gap a tall sheet can leave above Safari's URL field. Field editors leave
+   * this at 0; their content already ends on the keyboard.
+   */
+  surfaceExtension?: number;
 };
 
 /**
@@ -47,11 +52,13 @@ export function MobileMenuDrawer({
   header,
   className,
   dismissible = true,
-  fillToKeyboard = false,
+  clearTopMargin = false,
+  surfaceExtension = 0,
 }: MobileMenuDrawerProps) {
   const { keyboardOffset, drawerStyle } = useMobileDrawerKeyboardOffset(open, {
-    fillToKeyboard,
+    clearTopMargin,
   });
+  const underlayHeight = keyboardOffset + (open ? surfaceExtension : 0);
 
   return (
     <Drawer
@@ -63,8 +70,8 @@ export function MobileMenuDrawer({
       {trigger ? <DrawerTrigger asChild>{trigger}</DrawerTrigger> : null}
 
       <DrawerContent
-        bottomUnderlay={keyboardOffset > 0}
-        bottomUnderlayHeight={keyboardOffset}
+        bottomUnderlay={underlayHeight > 0}
+        bottomUnderlayHeight={underlayHeight}
         header={header}
         style={drawerStyle}
         className={cn(MOBILE_DRAWER_SHELL_CLASS, className)}
