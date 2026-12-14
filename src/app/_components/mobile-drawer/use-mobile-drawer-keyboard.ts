@@ -4,7 +4,19 @@ import { useEffect, useState, type CSSProperties } from "react";
 
 export type DrawerKeyboardStyle = CSSProperties & {
   "--mobile-keyboard-offset"?: string;
+  "--mobile-drawer-max-height"?: string;
 };
+
+/**
+ * iOS 26 Safari tints the strip behind its URL field from the fixed element at
+ * the bottom edge, but only when that element is under 90% of the visible
+ * height (WebKit `LocalFrameView::fixedContainerEdges`). Taller, it counts as
+ * viewport-sized and Safari keeps an older tint, which shows as a white band
+ * between the sheet and the keyboard. The keyboard shrinks the visible height,
+ * so a sheet that fits with the keyboard closed can cross the line once it
+ * opens. Stay well under it.
+ */
+export const MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO = 0.8;
 
 /**
  * Keeps a bottom drawer pinned above the software keyboard, and caps its height
@@ -48,12 +60,24 @@ export function useMobileDrawerKeyboardOffset(open: boolean) {
     };
   }, [open]);
 
+  let maxHeight = "calc(100dvh - 16px)";
+  if (visualViewportHeight) {
+    maxHeight =
+      keyboardOffset > 0
+        ? `${Math.floor(
+            Math.min(
+              visualViewportHeight - 16,
+              visualViewportHeight * MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO,
+            ),
+          )}px`
+        : `calc(${visualViewportHeight}px - 16px)`;
+  }
+
   const drawerStyle: DrawerKeyboardStyle = {
     bottom: `${keyboardOffset}px`,
-    maxHeight: visualViewportHeight
-      ? `calc(${visualViewportHeight}px - 16px)`
-      : "calc(100dvh - 16px)",
+    maxHeight,
     "--mobile-keyboard-offset": `${keyboardOffset}px`,
+    "--mobile-drawer-max-height": maxHeight,
   };
 
   return { keyboardOffset, drawerStyle };
