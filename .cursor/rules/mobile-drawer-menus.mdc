@@ -84,4 +84,4 @@ focusMobileDrawerInput(inputRef.current);
 - Multi-level + fields: `account-settings/account-settings.tsx`, `mobile-profile-field-edit.tsx`
 - Main → keyboard field: `document-actions.tsx` + `editor/document-publish-panels.tsx`
 - Standalone field: `document-breadcrumb.tsx` → `MobileFormDrawer`
-- Search / command palette: `command-menu.tsx` → `MobileMenuDrawer` (desktop stays `CommandDialog`)
+- Search / command palette: `command-menu.tsx` → `MobileMenuDrawer` with `fillToKeyboard` so the sheet surface continues behind the keyboard and Safari's URL field, same as field editors (desktop stays `CommandDialog`)
