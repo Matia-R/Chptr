@@ -32,6 +32,7 @@ import {
 } from "~/app/_components/account-settings/use-account-settings-form";
 import {
   useAccountSettingsStore,
+  type AccountProfileField,
   type AccountSettingsView,
 } from "~/hooks/use-account-settings";
 import { useBrowserOffline } from "~/hooks/use-browser-offline";
@@ -47,14 +48,24 @@ import { api } from "~/trpc/react";
  */
 export function AuthorProfileEditSurface({
   children,
+  extra,
 }: {
   children: ReactNode;
+  /** Sits inside the same hover target, below the avatar and name. */
+  extra?: ReactNode;
 }) {
   const openAccountSettings = useAccountSettingsStore((state) => state.open);
 
   return (
     <div className="group relative -mx-5 -my-4 px-5 py-4">
-      {children}
+      <div className="relative">
+        {children}
+        <Pencil
+          aria-hidden
+          className="pointer-events-none absolute right-0 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100"
+        />
+      </div>
+      {extra}
       <button
         type="button"
         aria-label="Edit profile"
@@ -71,22 +82,18 @@ export function AuthorProfileEditSurface({
         }}
         className="absolute inset-0 cursor-pointer rounded-md transition-colors duration-150 hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       />
-      <Pencil
-        aria-hidden
-        className="pointer-events-none absolute right-5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100"
-      />
     </div>
   );
 }
 
-const PROFILE_FIELD_VIEWS = ["author_name", "username"] as const;
+const PROFILE_FIELD_VIEWS = ["author_name", "username", "bio"] as const;
 
 /**
- * Resting profile form: header, photo, name, handle, and save footer.
+ * Resting profile form: header, photo, name, handle, bio, and save footer.
  * Loading and the error state use the same floor so the shell does not grow
- * when the profile arrives. Extra notices can still extend it.
+ * when the profile arrives. Short viewports scroll inside the shell.
  */
-const EDIT_PROFILE_DIALOG_MIN_HEIGHT = "min-h-[29.375rem]";
+const EDIT_PROFILE_DIALOG_MIN_HEIGHT = "min-h-[min(38rem,90vh)]";
 
 /** Handle encoded in the author page URL, independent of later profile refetches. */
 function routeOwnerHandle(pathname: string): string {
@@ -131,8 +138,8 @@ function EditProfileDialog() {
     <AppModalFrame
       open={isOpen}
       onOpenChange={handleOpenChange}
-      srDescription="Edit your profile photo, name, and handle."
-      className={`h-auto max-h-[min(90vh,40rem)] max-w-[31.25rem] ${EDIT_PROFILE_DIALOG_MIN_HEIGHT}`}
+      srDescription="Edit your profile photo, name, handle, and bio."
+      className={`h-auto max-h-[min(90vh,42rem)] max-w-[31.25rem] ${EDIT_PROFILE_DIALOG_MIN_HEIGHT}`}
       onEscapeKeyDown={preventDismissWhileSaving}
       onPointerDownOutside={preventDismissWhileSaving}
       onInteractOutside={preventDismissWhileSaving}
@@ -170,9 +177,7 @@ function EditProfileDialogBody({
     );
   }
 
-  return (
-    <EditProfileForm profile={profile} onSavingChange={onSavingChange} />
-  );
+  return <EditProfileForm profile={profile} onSavingChange={onSavingChange} />;
 }
 
 function EditProfileForm({
@@ -192,8 +197,8 @@ function EditProfileForm({
     profile,
     onSaved: ({ username }) => {
       const next = publicationOwnerPathSegment({ username });
+      close();
       if (next && next !== routeHandle.current) {
-        close();
         router.push(`/${next}`);
         return;
       }
@@ -252,10 +257,7 @@ function EditProfileDrawer() {
       dismissible={!isSaving}
     >
       {profile ? (
-        <EditProfileDrawerForm
-          profile={profile}
-          onSavingChange={setIsSaving}
-        />
+        <EditProfileDrawerForm profile={profile} onSavingChange={setIsSaving} />
       ) : (
         <>
           <MobileDrawerNavHeader
@@ -281,6 +283,7 @@ function EditProfileDrawerForm({
   const view = useAccountSettingsStore((state) => state.view);
   const setView = useAccountSettingsStore((state) => state.setView);
   const setOpen = useAccountSettingsStore((state) => state.setOpen);
+  const close = useAccountSettingsStore((state) => state.close);
   const router = useRouter();
   const utils = api.useUtils();
   const openedHandle = React.useRef(
@@ -299,6 +302,7 @@ function EditProfileDrawerForm({
   const editor = useAccountSettingsForm({
     profile,
     onSaved: () => {
+      close();
       router.refresh();
     },
   });
@@ -310,7 +314,7 @@ function EditProfileDrawerForm({
     return () => onSavingChange(false);
   }, [dismissLocked, onSavingChange]);
 
-  const openField = (field: "author_name" | "username") => {
+  const openField = (field: AccountProfileField) => {
     stage.measureMainStage();
     stage.goToView(field, 1);
   };
@@ -320,25 +324,32 @@ function EditProfileDrawerForm({
     const next = publicationOwnerPathSegment({
       username: cached?.username,
     });
+    close();
     if (next && next !== openedHandle.current) {
-      setOpen(false);
       router.push(`/${next}`);
       return;
     }
-    stage.returnToView("profile");
     router.refresh();
   };
 
   return (
     <MobileDrawerViewStack
-      view={view === "author_name" || view === "username" ? view : "profile"}
+      view={
+        view === "author_name" || view === "username" || view === "bio"
+          ? view
+          : "profile"
+      }
       direction={stage.direction}
       stageMinHeight={stage.stageMinHeight}
       stageIsMeasured={stage.stageIsMeasured}
       stageRef={stage.stageRef}
       getMotionRef={stage.getMotionRef}
       renderView={(currentView) => {
-        if (currentView === "author_name" || currentView === "username") {
+        if (
+          currentView === "author_name" ||
+          currentView === "username" ||
+          currentView === "bio"
+        ) {
           return (
             <MobileProfileFieldEdit
               field={currentView}
@@ -364,6 +375,7 @@ function EditProfileDrawerForm({
             onBack={() => setOpen(false)}
             onEditAuthorName={() => openField("author_name")}
             onEditHandle={() => openField("username")}
+            onEditBio={() => openField("bio")}
           />
         );
       }}

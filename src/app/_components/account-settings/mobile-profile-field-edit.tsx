@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { Input } from "~/app/_components/input";
+import { Textarea } from "~/app/_components/textarea";
 import {
   MOBILE_DRAWER_FIELD_INPUT_CLASS,
   MobileDrawerFieldView,
@@ -15,7 +16,13 @@ import {
 } from "~/hooks/use-save-feedback";
 import { useToast } from "~/hooks/use-toast";
 import type { AccountProfileField } from "~/hooks/use-account-settings";
-import { signupProfileSchema } from "~/lib/account-schema";
+import {
+  AUTHOR_BIO_FIELD_COPY,
+  AUTHOR_BIO_MAX_LENGTH,
+  authorBioSchema,
+  normalizeAuthorBio,
+  signupProfileSchema,
+} from "~/lib/account-schema";
 import { authorDisplayName } from "~/lib/published-author";
 import { publicHandleUrl } from "~/lib/public-url";
 import { spacesToHyphens } from "~/lib/slug";
@@ -43,6 +50,11 @@ const FIELD_COPY: Record<
     helperText: `Published articles live at ${publicHandleUrl("your-handle")}.`,
     autoComplete: "username",
   },
+  bio: {
+    title: AUTHOR_BIO_FIELD_COPY.label,
+    helperText: AUTHOR_BIO_FIELD_COPY.helper,
+    autoComplete: "off",
+  },
 };
 
 function errorMessage(error: unknown) {
@@ -64,7 +76,16 @@ function profileFieldValue(
       }) ?? ""
     );
   }
-  return profile[field] ?? "";
+  if (field === "bio") return normalizeAuthorBio(profile.bio) ?? "";
+  return profile.username ?? "";
+}
+
+function parseProfileField(field: AccountProfileField, draft: string) {
+  if (field === "bio") return authorBioSchema.safeParse(draft);
+  const value = draft.trim();
+  return field === "author_name"
+    ? signupProfileSchema.shape.author_name.safeParse(value)
+    : signupProfileSchema.shape.username.safeParse(value);
 }
 
 /** Single-field profile editor for the mobile account drawer. */
@@ -104,11 +125,9 @@ export function MobileProfileFieldEdit({
   }, [initialValue, field]);
 
   const trimmed = draft.trim();
-  const dirty = trimmed !== initialValue.trim();
-  const parsed =
-    field === "author_name"
-      ? signupProfileSchema.shape.author_name.safeParse(trimmed)
-      : signupProfileSchema.shape.username.safeParse(trimmed);
+  const dirty =
+    field === "bio" ? draft !== initialValue : trimmed !== initialValue.trim();
+  const parsed = parseProfileField(field, draft);
   const fieldInvalid = !parsed.success;
   const isBusy =
     feedback.inFlight ||
@@ -148,6 +167,7 @@ export function MobileProfileFieldEdit({
             ? trimmed
             : profileFieldValue(profile, "author_name"),
         username: field === "username" ? trimmed : (profile.username ?? ""),
+        ...(field === "bio" ? { bio: draft } : {}),
       });
       await utils.user.getCurrentUserProfile.invalidate();
       await utils.document.getPublicationByDocumentId.invalidate();
@@ -198,23 +218,47 @@ export function MobileProfileFieldEdit({
     .filter(Boolean)
     .join(" ");
 
-  return (
-    <MobileDrawerFieldView
-      title={copy.title}
-      helperText={description ? undefined : copy.helperText}
-      helperTextId={description ? undefined : helperTextId}
-      description={description}
-      descriptionId={description ? descriptionId : undefined}
-      doneLabel={<SaveFeedbackLabel state={feedback.state} />}
-      disabled={feedback.inFlight || feedback.state === "saving"}
-      doneDisabled={saveDisabled}
-      doneClassName={isBusy ? "disabled:opacity-100" : undefined}
-      dismissKeyboardOnDone={false}
-      onBack={onBack}
-      onDone={() => {
-        void save();
-      }}
-    >
+  const fieldControl =
+    field === "bio" ? (
+      <div className="flex flex-col gap-1.5">
+        <p className="text-sm font-normal text-muted-foreground">(optional)</p>
+        <Textarea
+          id={inputId}
+          rows={3}
+          maxLength={AUTHOR_BIO_MAX_LENGTH}
+          placeholder={AUTHOR_BIO_FIELD_COPY.placeholder}
+          autoComplete="off"
+          value={draft}
+          disabled={feedback.inFlight || feedback.state === "saving"}
+          onChange={(event) => {
+            setDraft(event.target.value.slice(0, AUTHOR_BIO_MAX_LENGTH));
+          }}
+          className="min-h-[4.75rem] w-full resize-none text-base"
+          aria-invalid={Boolean(schemaError)}
+          aria-describedby={`${helperTextId} account-settings-bio-count`}
+        />
+        <div className="flex items-start justify-between gap-3">
+          {schemaError ? (
+            <p
+              id={helperTextId}
+              className="text-[0.8rem] font-medium text-destructive"
+            >
+              {schemaError}
+            </p>
+          ) : (
+            <p id={helperTextId} className="text-xs text-muted-foreground">
+              {copy.helperText}
+            </p>
+          )}
+          <p
+            id="account-settings-bio-count"
+            className="shrink-0 text-xs tabular-nums text-muted-foreground"
+          >
+            {draft.length}/{AUTHOR_BIO_MAX_LENGTH}
+          </p>
+        </div>
+      </div>
+    ) : (
       <Input
         id={inputId}
         autoComplete={copy.autoComplete}
@@ -231,6 +275,28 @@ export function MobileProfileFieldEdit({
         aria-invalid={Boolean(schemaError) || availability.isTaken}
         aria-describedby={describedBy || undefined}
       />
+    );
+
+  return (
+    <MobileDrawerFieldView
+      title={copy.title}
+      helperText={field === "bio" || description ? undefined : copy.helperText}
+      helperTextId={field === "bio" || description ? undefined : helperTextId}
+      description={field === "bio" ? undefined : description}
+      descriptionId={
+        field === "bio" || !description ? undefined : descriptionId
+      }
+      doneLabel={<SaveFeedbackLabel state={feedback.state} />}
+      disabled={feedback.inFlight || feedback.state === "saving"}
+      doneDisabled={saveDisabled}
+      doneClassName={isBusy ? "disabled:opacity-100" : undefined}
+      dismissKeyboardOnDone={false}
+      onBack={onBack}
+      onDone={() => {
+        void save();
+      }}
+    >
+      {fieldControl}
     </MobileDrawerFieldView>
   );
 }

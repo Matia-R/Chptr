@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { AUTHOR_NAME_MAX_LENGTH, isReservedHandle } from "~/lib/author-handle";
+import { AUTHOR_NAME_MAX_LENGTH, isReservedHandle } from "./author-handle.ts";
 
 /** Shared by the account settings form and the tRPC user router. */
 
@@ -31,6 +31,30 @@ export const usernameSchema = z
 export const authorNameSchema = z.string().trim().max(AUTHOR_NAME_MAX_LENGTH, {
   message: "Author name must be at most 100 characters",
 });
+
+/** Public author-page introduction. Empty is allowed. */
+export const AUTHOR_BIO_MAX_LENGTH = 200;
+
+export const AUTHOR_BIO_FIELD_COPY = {
+  label: "Bio",
+  placeholder: "A little about yourself...",
+  helper: "A short introduction displayed on your public author page.",
+} as const;
+
+export const authorBioSchema = z.string().max(AUTHOR_BIO_MAX_LENGTH, {
+  message: "Bio must be at most 200 characters",
+});
+
+/**
+ * Blank bios are stored as no bio. Length is enforced separately so a value
+ * over the limit is rejected rather than clipped.
+ */
+export function normalizeAuthorBio(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : null;
+}
 
 export const profileSchema = z.object({
   author_name: authorNameSchema,
@@ -104,7 +128,17 @@ export const changePasswordSchema = z
   });
 
 /** Profile fields only — password changes use `changePasswordSchema` separately. */
-export const accountSettingsSchema = signupProfileSchema;
+export const accountSettingsSchema = signupProfileSchema.extend({
+  bio: authorBioSchema,
+});
+
+/**
+ * Profile update. Bio is optional so a name or handle save can leave it
+ * untouched. Onboarding does not collect a bio.
+ */
+export const updateProfileSchema = signupProfileSchema.extend({
+  bio: authorBioSchema.optional(),
+});
 
 export type ProfileValues = z.infer<typeof profileSchema>;
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;

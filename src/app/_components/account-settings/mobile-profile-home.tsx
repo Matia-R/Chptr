@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, ChevronRight, User } from "lucide-react";
+import { AlignLeft, AtSign, ChevronRight, User } from "lucide-react";
 
 import {
   MobileActionButtonRow,
@@ -10,6 +10,7 @@ import { MobileDrawerNavHeader } from "~/app/_components/mobile-drawer";
 import { SaveFeedbackLabel } from "~/app/_components/save-feedback-label";
 import type { SaveFeedbackState } from "~/hooks/use-save-feedback";
 import { useBrowserOffline } from "~/hooks/use-browser-offline";
+import { normalizeAuthorBio } from "~/lib/account-schema";
 import { authorDisplayName } from "~/lib/published-author";
 
 import { AvatarField } from "./avatar-field";
@@ -30,7 +31,7 @@ function RowTrailing({ value }: { value?: string }) {
   );
 }
 
-/** Photo, author name, and handle screen inside the mobile profile drawer. */
+/** Photo, author name, handle, and bio screen inside the mobile profile drawer. */
 export function MobileProfileHome({
   profile,
   avatar,
@@ -42,6 +43,7 @@ export function MobileProfileHome({
   onBack,
   onEditAuthorName,
   onEditHandle,
+  onEditBio,
 }: {
   profile: AccountSettingsProfile;
   avatar: AvatarDraft;
@@ -53,6 +55,7 @@ export function MobileProfileHome({
   onBack: () => void;
   onEditAuthorName: () => void;
   onEditHandle: () => void;
+  onEditBio: () => void;
 }) {
   const isOffline = useBrowserOffline();
 
@@ -100,6 +103,17 @@ export function MobileProfileHome({
             }
             disabled={isOffline || isBusy}
             onClick={onEditHandle}
+          />
+          <MobileActionButtonRow
+            icon={AlignLeft}
+            label="Bio"
+            trailing={
+              <RowTrailing
+                value={normalizeAuthorBio(profile.bio) ?? undefined}
+              />
+            }
+            disabled={isOffline || isBusy}
+            onClick={onEditBio}
           />
         </MobileActionGroup>
       </div>

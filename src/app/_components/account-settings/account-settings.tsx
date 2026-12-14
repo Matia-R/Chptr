@@ -68,12 +68,14 @@ import { OfflinePasswordUnavailable } from "./offline-notices";
 const KEYBOARD_VIEWS: readonly AccountSettingsView[] = [
   "author_name",
   "username",
+  "bio",
   "password",
 ];
 
 const PROFILE_FIELDS: readonly AccountProfileField[] = [
   "author_name",
   "username",
+  "bio",
 ];
 
 function isProfileField(
@@ -95,10 +97,10 @@ const DIALOG_SECTIONS: readonly {
 
 const PASSWORD_FORM_ID = "account-settings-password-form";
 
-/** 5% taller than the shared app modal (`h-[min(85vh,32.1rem)]`). */
-const DIALOG_SHELL_HEIGHT = "h-[min(89.25vh,33.705rem)]";
+/** Tall enough for photo, name, handle, and bio; short screens scroll. */
+const DIALOG_SHELL_HEIGHT = "h-[min(90vh,42rem)]";
 /** +1% so the extra offline notice line fits without clipping. */
-const DIALOG_SHELL_HEIGHT_OFFLINE = "h-[min(90.1425vh,34.042rem)]";
+const DIALOG_SHELL_HEIGHT_OFFLINE = "h-[min(91vh,42.42rem)]";
 
 function LoadingFields({ rows }: { rows: number }) {
   return (
@@ -204,7 +206,7 @@ function AccountSettingsDialogBody({
 
   const active =
     section === "profile"
-        ? {
+      ? {
           formId: PROFILE_EDITOR_FORM_ID,
           saveDisabled: profileForm.saveDisabled,
           isBusy: profileForm.isBusy,
@@ -245,7 +247,7 @@ function AccountSettingsDialogBody({
               heading={{
                 title: "Profile",
                 description:
-                  "Your photo, name, and the handle used in your public document URLs.",
+                  "Your photo, name, the handle used in your public document URLs, and an optional bio.",
               }}
             />
           </div>
@@ -483,6 +485,7 @@ function AccountSettingsDrawerBody({
       onBack={stage.returnToMainView}
       onEditAuthorName={() => openSubView("author_name")}
       onEditHandle={() => openSubView("username")}
+      onEditBio={() => openSubView("bio")}
     />
   );
 
