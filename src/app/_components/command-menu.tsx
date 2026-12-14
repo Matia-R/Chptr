@@ -1,7 +1,15 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+} from "react";
+import type { RefObject } from "react";
+import {
+  Command,
   CommandInput,
   CommandList,
   CommandEmpty,
@@ -25,7 +33,52 @@ import {
   broadcastDocumentCreated,
 } from "~/hooks/use-document-meta-sync";
 import { useTheme } from "next-themes";
-import { randomUUID } from "~/lib/utils";
+import { cn, randomUUID } from "~/lib/utils";
+import { useIsMobile } from "~/hooks/use-mobile";
+import {
+  focusMobileDrawerInput,
+  MobileDrawerScreenHeader,
+  MobileMenuDrawer,
+  runWithMobileDrawerOpenSync,
+} from "~/app/_components/mobile-drawer";
+
+/**
+ * Sheet body cap. Content shorter than this shrinks the drawer; longer
+ * results scroll. The keyboard offset (set by `MobileMenuDrawer`) keeps the
+ * sheet in the visual viewport. 2.75rem leaves room for the drawer handle.
+ */
+const MOBILE_COMMAND_BODY_MAX_HEIGHT =
+  "min(38rem, calc(100dvh - 16px - var(--mobile-keyboard-offset, 0px) - 2.75rem))";
+
+const MOBILE_COMMAND_CLASS = cn(
+  "h-auto min-h-0 flex-1",
+  "[&_[cmdk-group-heading]]:px-4 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:pt-2.5",
+  "[&_[cmdk-group-heading]]:text-sm [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground",
+  "[&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-1",
+  "[&_[cmdk-group]]:px-2",
+  "[&_[cmdk-group-items]]:flex [&_[cmdk-group-items]]:flex-col [&_[cmdk-group-items]]:gap-1",
+  "[&_[cmdk-input-wrapper]]:shrink-0 [&_[cmdk-input-wrapper]]:border-b [&_[cmdk-input-wrapper]]:border-sidebar-border [&_[cmdk-input-wrapper]]:px-4",
+  "[&_[cmdk-input]]:h-12 [&_[cmdk-input]]:text-base",
+  "[&_[cmdk-item]]:h-12 [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:text-base",
+  "[&_[cmdk-item]_svg]:size-5",
+);
+
+function CommandMenuInputFocus({
+  open,
+  inputRef,
+}: {
+  open: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
+}) {
+  // Layout effect, not useEffect: iOS only opens the keyboard when focus runs
+  // in the same turn as the tap. Open via `runWithMobileDrawerOpenSync`.
+  useLayoutEffect(() => {
+    if (!open) return;
+    focusMobileDrawerInput(inputRef.current);
+  }, [open, inputRef]);
+
+  return null;
+}
 
 export function CommandMenu() {
   const [search, setSearch] = useState("");
@@ -40,6 +93,8 @@ export function CommandMenu() {
   const isOffline = useBrowserOffline();
   const { toggle: togglePreview, available: previewAvailable } =
     useOpenDocumentPreview();
+  const isMobile = useIsMobile();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Instant document creation - navigate immediately with a new UUID
   const handleCreateDocument = useCallback(() => {
@@ -56,7 +111,9 @@ export function CommandMenu() {
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setOpen(true);
+        runWithMobileDrawerOpenSync(() => {
+          setOpen(true);
+        });
         // Highlight the search text in the sidebar
         const searchButton = document.querySelector("[data-search-button]");
         if (searchButton) {
@@ -74,15 +131,30 @@ export function CommandMenu() {
   const allDocs = documents?.documents ?? [];
   const displayedDocs = search ? allDocs : allDocs.slice(0, 5);
 
-  return (
-    <CommandDialog open={isOpen} onOpenChange={setOpen}>
-      <DialogTitle className="sr-only">Command Menu</DialogTitle>
+  const openDocument = (id: string) => {
+    prefetchDocumentState(id);
+    router.push(`/documents/${id}`);
+    closeAll();
+  };
+
+  const results = (
+    <>
       <CommandInput
+        ref={inputRef}
         value={search}
         onValueChange={setSearch}
         placeholder="Search or type a command..."
+        data-command-menu-input=""
+        className={isMobile ? "text-base" : undefined}
+        autoCapitalize={isMobile ? "none" : undefined}
+        autoCorrect={isMobile ? "off" : undefined}
+        spellCheck={isMobile ? false : undefined}
       />
-      <CommandList>
+      <CommandList
+        className={
+          isMobile ? "max-h-none min-h-0 flex-1 overscroll-contain" : undefined
+        }
+      >
         <CommandEmpty>No results found.</CommandEmpty>
         <CommandGroup heading="Documents">
           {displayedDocs.map((doc) => (
@@ -90,11 +162,7 @@ export function CommandMenu() {
               key={doc.id}
               value={doc.name + "_" + doc.id}
               onMouseEnter={() => prefetchDocumentState(doc.id)}
-              onSelect={() => {
-                prefetchDocumentState(doc.id);
-                router.push(`/documents/${doc.id}`);
-                closeAll();
-              }}
+              onSelect={() => openDocument(doc.id)}
             >
               <FileText aria-hidden />
               <span className="min-w-0 flex-1 truncate">{doc.name}</span>
@@ -120,7 +188,7 @@ export function CommandMenu() {
             >
               <BookOpen aria-hidden />
               Preview
-              <CommandShortcut>⌘⇧P</CommandShortcut>
+              {isMobile ? null : <CommandShortcut>⌘⇧P</CommandShortcut>}
             </CommandItem>
           ) : null}
           <CommandItem
@@ -138,6 +206,35 @@ export function CommandMenu() {
           </CommandItem>
         </CommandGroup>
       </CommandList>
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <MobileMenuDrawer open={isOpen} onOpenChange={setOpen}>
+        <div
+          data-command-menu="mobile"
+          className="flex min-h-0 flex-col overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          style={{ maxHeight: MOBILE_COMMAND_BODY_MAX_HEIGHT }}
+        >
+          <MobileDrawerScreenHeader
+            className="shrink-0"
+            title="Search"
+            description="Search documents or run a command"
+          />
+          <Command className={MOBILE_COMMAND_CLASS}>
+            {results}
+            <CommandMenuInputFocus open={isOpen} inputRef={inputRef} />
+          </Command>
+        </div>
+      </MobileMenuDrawer>
+    );
+  }
+
+  return (
+    <CommandDialog open={isOpen} onOpenChange={setOpen}>
+      <DialogTitle className="sr-only">Command Menu</DialogTitle>
+      {results}
     </CommandDialog>
   );
 }

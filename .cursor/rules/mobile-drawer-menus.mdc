@@ -1,6 +1,6 @@
 ---
 description: Mobile drill-down drawer menus — use the shared kit; do not reinvent sizing/keyboard behavior
-globs: src/app/_components/mobile-drawer/**/*.{ts,tsx},src/app/_components/account-settings/**/*.{ts,tsx},src/app/_components/document-actions.tsx,src/app/_components/document-breadcrumb.tsx,src/app/_components/editor/document-publish-panels.tsx
+globs: src/app/_components/mobile-drawer/**/*.{ts,tsx},src/app/_components/account-settings/**/*.{ts,tsx},src/app/_components/command-menu.tsx,src/app/_components/document-actions.tsx,src/app/_components/document-breadcrumb.tsx,src/app/_components/editor/document-publish-panels.tsx
 alwaysApply: false
 ---
 
@@ -84,3 +84,4 @@ focusMobileDrawerInput(inputRef.current);
 - Multi-level + fields: `account-settings/account-settings.tsx`, `mobile-profile-field-edit.tsx`
 - Main → keyboard field: `document-actions.tsx` + `editor/document-publish-panels.tsx`
 - Standalone field: `document-breadcrumb.tsx` → `MobileFormDrawer`
+- Search / command palette: `command-menu.tsx` → `MobileMenuDrawer` (desktop stays `CommandDialog`)

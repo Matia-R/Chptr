@@ -35,6 +35,7 @@ import {
 } from "~/app/_components/dropdown-menu";
 import { NavUser } from "./nav-user";
 import { HoverTooltip } from "~/app/_components/tooltip";
+import { runWithMobileDrawerOpenSync } from "~/app/_components/mobile-drawer";
 import { useCommandMenuStore } from "~/hooks/use-command-menu";
 import { useUserProfile } from "~/hooks/use-user-profile";
 import { authorDisplayName } from "~/lib/published-author";
@@ -210,9 +211,16 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   }, [dismissMobileNav, isOffline, router, utils]);
 
   const openSearch = React.useCallback(() => {
-    dismissMobileNav();
+    if (isMobile) {
+      // Mount and focus the search field in this tap so iOS opens the keyboard.
+      runWithMobileDrawerOpenSync(() => {
+        setOpenMobile(false);
+        setOpen(true);
+      });
+      return;
+    }
     setOpen(true);
-  }, [dismissMobileNav, setOpen]);
+  }, [isMobile, setOpen, setOpenMobile]);
 
   const renderAccount = (triggerClassName?: string) =>
     footerLoading ? (
