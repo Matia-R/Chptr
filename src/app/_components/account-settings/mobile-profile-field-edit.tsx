@@ -24,8 +24,10 @@ import {
   signupProfileSchema,
 } from "~/lib/account-schema";
 import { authorDisplayName } from "~/lib/published-author";
+import { formSpacing } from "~/lib/form-spacing";
 import { publicHandleUrl } from "~/lib/public-url";
 import { spacesToHyphens } from "~/lib/slug";
+import { cn } from "~/lib/utils";
 import { api } from "~/trpc/react";
 
 import type { AccountSettingsProfile } from "./use-account-settings-form";
@@ -94,12 +96,18 @@ export function MobileProfileFieldEdit({
   profile,
   onBack,
   onSaved,
+  onSaveCommitted,
   onSavingChange,
 }: {
   field: AccountProfileField;
   profile: AccountSettingsProfile;
   onBack: () => void;
   onSaved: () => void;
+  /**
+   * Fires when the save has succeeded, before the Saved pause. The parent
+   * owns the follow-up so it still runs if this screen unmounts.
+   */
+  onSaveCommitted?: () => void;
   onSavingChange?: (saving: boolean) => void;
 }) {
   const copy = FIELD_COPY[field];
@@ -173,6 +181,10 @@ export function MobileProfileFieldEdit({
       await utils.document.getPublicationByDocumentId.invalidate();
       await utils.document.getPublicationOwnerPathSegment.invalidate();
       await feedback.settle("saved");
+      if (onSaveCommitted) {
+        onSaveCommitted();
+        return;
+      }
       feedback.runAfterResult(() => {
         leave(onSaved);
       }, SAVE_FEEDBACK_SETTLE_MS);
@@ -220,7 +232,7 @@ export function MobileProfileFieldEdit({
 
   const fieldControl =
     field === "bio" ? (
-      <div className="flex flex-col gap-1.5">
+      <div className={cn("flex flex-col", formSpacing.tightGap)}>
         <p className="text-sm font-normal text-muted-foreground">(optional)</p>
         <Textarea
           id={inputId}
@@ -237,7 +249,12 @@ export function MobileProfileFieldEdit({
           aria-invalid={Boolean(schemaError)}
           aria-describedby={`${helperTextId} account-settings-bio-count`}
         />
-        <div className="flex items-start justify-between gap-3">
+        <div
+          className={cn(
+            "flex items-start justify-between",
+            formSpacing.stackGap,
+          )}
+        >
           {schemaError ? (
             <p
               id={helperTextId}

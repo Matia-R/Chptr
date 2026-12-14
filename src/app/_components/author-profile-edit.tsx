@@ -14,6 +14,7 @@ import {
   MobileDrawerNavHeader,
   MobileDrawerViewStack,
   MobileMenuDrawer,
+  useMobileDrawerLeave,
   useMobileDrawerStage,
 } from "~/app/_components/mobile-drawer";
 import { PanelHeader } from "~/app/_components/panel-header";
@@ -36,6 +37,7 @@ import {
   type AccountSettingsView,
 } from "~/hooks/use-account-settings";
 import { useBrowserOffline } from "~/hooks/use-browser-offline";
+import { SAVE_FEEDBACK_SETTLE_MS } from "~/hooks/use-save-feedback";
 import { useIsMobile } from "~/hooks/use-mobile";
 import { useUserProfile } from "~/hooks/use-user-profile";
 import { publicationOwnerPathSegment } from "~/lib/slug";
@@ -324,12 +326,47 @@ function EditProfileDrawerForm({
     const next = publicationOwnerPathSegment({
       username: cached?.username,
     });
-    close();
-    if (next && next !== openedHandle.current) {
+    const handleChanged = Boolean(next && next !== openedHandle.current);
+
+    if (handleChanged) {
+      close();
       router.push(`/${next}`);
       return;
     }
+
+    if (editor.avatar.isDirty) {
+      stage.returnToView("profile");
+      router.refresh();
+      return;
+    }
+
+    close();
     router.refresh();
+  };
+
+  const afterFieldSaveRef = React.useRef(afterFieldSave);
+  afterFieldSaveRef.current = afterFieldSave;
+  const leave = useMobileDrawerLeave();
+  const followUpTimer = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (followUpTimer.current != null) {
+        window.clearTimeout(followUpTimer.current);
+      }
+    };
+  }, []);
+
+  const scheduleAfterFieldSave = () => {
+    if (followUpTimer.current != null) {
+      window.clearTimeout(followUpTimer.current);
+    }
+    followUpTimer.current = window.setTimeout(() => {
+      followUpTimer.current = null;
+      leave(() => {
+        afterFieldSaveRef.current();
+      });
+    }, SAVE_FEEDBACK_SETTLE_MS);
   };
 
   return (
@@ -355,7 +392,8 @@ function EditProfileDrawerForm({
               field={currentView}
               profile={profile}
               onBack={() => stage.returnToView("profile")}
-              onSaved={afterFieldSave}
+              onSaved={() => undefined}
+              onSaveCommitted={scheduleAfterFieldSave}
               onSavingChange={setChildSaving}
             />
           );

@@ -48,6 +48,8 @@ export function AuthorBio({ text }: { text: string | null }) {
   const contentRef = useRef<HTMLDivElement>(null);
   const openRef = useRef(Boolean(text));
   const editorWasOpen = useRef(false);
+  /** Epoch ms when a close-triggered update may apply. Survives effect restarts. */
+  const closeReadyAt = useRef<number | null>(null);
   const motionOnRef = useRef(false);
   const reduceRef = useRef(reduceMotion);
   reduceRef.current = reduceMotion;
@@ -97,13 +99,20 @@ export function AuthorBio({ text }: { text: string | null }) {
   useEffect(() => {
     if (dialogOpen) {
       editorWasOpen.current = true;
+      closeReadyAt.current = null;
       return;
     }
 
-    const delay = editorWasOpen.current ? editorCloseDelay() : 0;
-    editorWasOpen.current = false;
+    if (editorWasOpen.current) {
+      closeReadyAt.current = Date.now() + editorCloseDelay();
+      editorWasOpen.current = false;
+    }
+
+    const readyAt = closeReadyAt.current;
+    const delay = readyAt == null ? 0 : Math.max(0, readyAt - Date.now());
 
     const id = window.setTimeout(() => {
+      closeReadyAt.current = null;
       const nextOpen = Boolean(text);
       setSlideIn(!openRef.current && nextOpen && !reduceRef.current);
       if (text) setVisibleText(text);

@@ -173,7 +173,7 @@ export function ProfileFields({
           />
         </SettingsField>
         <div className={formSpacing.tight}>
-          <div className="flex items-baseline gap-1.5">
+          <div className={cn("flex items-baseline", formSpacing.tightGap)}>
             <Label
               htmlFor="account-settings-bio"
               className={cn(errors.bio?.message && "text-destructive")}
@@ -198,7 +198,12 @@ export function ProfileFields({
             {...form.register("bio")}
             readOnly={fieldsDisabled}
           />
-          <div className="flex items-start justify-between gap-3">
+          <div
+            className={cn(
+              "flex items-start justify-between",
+              formSpacing.stackGap,
+            )}
+          >
             {errors.bio?.message ? (
               <p
                 id="account-settings-bio-helper"
