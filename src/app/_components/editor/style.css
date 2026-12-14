@@ -2278,6 +2278,12 @@
   font-family: var(--font-inter), "Inter", sans-serif;
 }
 
+/* BlockNote freezes the toolbar as HTML while fading out. Keep any leftover
+   open menu/select/popover content invisible so enter animations cannot replay. */
+[data-formatting-toolbar-closing] :is([role="menu"], [role="listbox"], [role="dialog"]) {
+  display: none !important;
+}
+
 /* Light mode: the toolbar and editor menus use the app's menu palette (bg-sidebar,
    sidebar-accent for hover / on / highlighted, sidebar-border) instead of BlockNote's neutral greys. */
 .bn-shadcn:not(.dark) .bn-toolbar.bn-formatting-toolbar,
