@@ -14,6 +14,11 @@ export type MobileMenuDrawerProps = {
   children: ReactNode;
   /** Optional trigger; omit when the drawer is opened from external state. */
   trigger?: ReactNode;
+  /**
+   * Visible header under the handle. Omit when the screen has no heading
+   * (a search field is the heading, for example).
+   */
+  header?: ReactNode;
   className?: string;
   /**
    * When false, blocks swipe-to-dismiss and outside taps (Vaul `dismissible`).
@@ -33,6 +38,7 @@ export function MobileMenuDrawer({
   onOpenChange,
   children,
   trigger,
+  header,
   className,
   dismissible = true,
 }: MobileMenuDrawerProps) {
@@ -50,6 +56,7 @@ export function MobileMenuDrawer({
       <DrawerContent
         bottomUnderlay={keyboardOffset > 0}
         bottomUnderlayHeight={keyboardOffset}
+        header={header}
         style={drawerStyle}
         className={cn(MOBILE_DRAWER_SHELL_CLASS, className)}
       >

@@ -58,7 +58,7 @@ const MOBILE_COMMAND_CLASS = cn(
   "[&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-1",
   "[&_[cmdk-group]]:px-2",
   "[&_[cmdk-group-items]]:flex [&_[cmdk-group-items]]:flex-col [&_[cmdk-group-items]]:gap-1",
-  "[&_[cmdk-input-wrapper]]:shrink-0 [&_[cmdk-input-wrapper]]:border-b [&_[cmdk-input-wrapper]]:border-sidebar-border [&_[cmdk-input-wrapper]]:px-4",
+  "[&_[cmdk-input-wrapper]]:shrink-0 [&_[cmdk-input-wrapper]]:border-b [&_[cmdk-input-wrapper]]:border-sidebar-border [&_[cmdk-input-wrapper]]:px-4 [&_[cmdk-input-wrapper]]:pt-3",
   "[&_[cmdk-input]]:h-12 [&_[cmdk-input]]:text-base",
   "[&_[cmdk-item]]:h-12 [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:text-base",
   "[&_[cmdk-item]_svg]:size-5",
@@ -272,13 +272,14 @@ export function CommandMenu() {
           if (!next) setSearch("");
           setOpen(next);
         }}
-      >
-        <MobileCommandDrawerBody open={isOpen}>
+        header={
           <MobileDrawerScreenHeader
-            className="shrink-0"
-            title="Search"
+            label="Search"
             description="Search documents or run a command"
           />
+        }
+      >
+        <MobileCommandDrawerBody open={isOpen}>
           <Command className={MOBILE_COMMAND_CLASS}>
             {results}
             <CommandMenuInputFocus open={isOpen} inputRef={inputRef} />

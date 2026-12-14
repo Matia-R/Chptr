@@ -78,6 +78,11 @@ const DrawerContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> & {
     overlayClassName?: string;
     showHandle?: boolean;
+    /**
+     * Visible header under the handle. Omit for a headerless drawer.
+     * Position (`side`) and the handle stay independent of this slot.
+     */
+    header?: React.ReactNode;
     bottomUnderlay?: boolean;
     bottomUnderlayHeight?: number;
     /** Visual placement — pair with Drawer `direction` (`left` / `bottom`). */
@@ -89,6 +94,7 @@ const DrawerContent = React.forwardRef<
       className,
       overlayClassName,
       showHandle,
+      header,
       bottomUnderlay = false,
       bottomUnderlayHeight,
       side = "bottom",
@@ -131,6 +137,8 @@ const DrawerContent = React.forwardRef<
           {resolvedShowHandle ? (
             <div className="mx-auto mt-4 h-2 w-[100px] shrink-0 rounded-full bg-sidebar-border" />
           ) : null}
+
+          {header}
 
           {children}
         </DrawerPrimitive.Content>

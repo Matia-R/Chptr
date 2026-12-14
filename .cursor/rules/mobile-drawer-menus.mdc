@@ -12,7 +12,7 @@ Build mobile drill-down menus with `~/app/_components/mobile-drawer`. Defaults a
 
 1. **Shell** — `MobileMenuDrawer` (keyboard offset + content-sized shell). Do not hand-wire `useMobileDrawerKeyboardOffset` + `MOBILE_DRAWER_SHELL_CLASS` unless you have a special case.
 2. **Stage** — `useMobileDrawerStage` + `MobileDrawerViewStack`. Pass `mainView`, `keyboardView` (string or stable array of input screens), and `measureDeps` when main content changes.
-3. **Root list** — `MobileDrawerScreenHeader` + `MobileActionGroup` / `MobileActionButtonRow`.
+3. **Root list** — `MobileDrawerScreenHeader` (omit `title`, or omit `MobileMenuDrawer`'s `header`, when the screen has no visible heading) + `MobileActionGroup` / `MobileActionButtonRow`.
 4. **Intermediate list** (optional, e.g. Profile) — `MobileDrawerNavHeader` + rows. Stage auto-grows/shrinks from measured content.
 5. **Field / keyboard screen** — `MobileDrawerFieldView` + inputs using `MOBILE_DRAWER_FIELD_INPUT_CLASS`.
 
