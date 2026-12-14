@@ -45,18 +45,11 @@ import {
 /**
  * Upper bound while the sheet is first measured. After that the body keeps
  * the opened height; search results only change what scrolls inside it.
- * The shell already sits on the keyboard. 2.75rem leaves room for the handle.
- * Do not subtract the keyboard offset again — that shortens this sheet above
- * Safari's URL field, which short field editors never do.
+ * The keyboard offset (set by `MobileMenuDrawer`) keeps the sheet in the
+ * visual viewport. 2.75rem leaves room for the drawer handle.
  */
 const MOBILE_COMMAND_BODY_MAX_HEIGHT =
-  "min(38rem, calc(100dvh - 16px - 2.75rem))";
-
-/**
- * How far the drawer color continues below the sheet. Tall enough to cover
- * the gap `mt-24` leaves above the iOS keyboard (~6rem) and Safari's URL field.
- */
-const MOBILE_COMMAND_SURFACE_EXTENSION_PX = 192;
+  "min(38rem, calc(100dvh - 16px - var(--mobile-keyboard-offset, 0px) - 2.75rem))";
 
 const MOBILE_COMMAND_CLASS = cn(
   "h-auto min-h-0 flex-1",
@@ -279,9 +272,7 @@ export function CommandMenu() {
           if (!next) setSearch("");
           setOpen(next);
         }}
-        clearTopMargin
-        surfaceExtension={MOBILE_COMMAND_SURFACE_EXTENSION_PX}
-        className="shadow-[0_12rem_0_0_hsl(var(--sidebar-background))]"
+        fillToKeyboard
         header={
           <MobileDrawerScreenHeader
             label="Search"
