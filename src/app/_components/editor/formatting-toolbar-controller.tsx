@@ -89,8 +89,8 @@ export function EditorFormattingToolbarController(props: {
   );
 
   const { isMounted, ref, style, getFloatingProps } = useUIElementPositioning(
-    state?.show || false,
-    state?.referencePos || null,
+    state?.show ?? false,
+    state?.referencePos ?? null,
     3000,
     {
       placement,
@@ -141,7 +141,7 @@ export function EditorFormattingToolbarController(props: {
     );
   }
 
-  const Component = props.formattingToolbar || FormattingToolbar;
+  const Component = props.formattingToolbar ?? FormattingToolbar;
 
   return (
     <div ref={combinedRef} style={style} {...getFloatingProps()}>
