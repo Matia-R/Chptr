@@ -25,12 +25,6 @@ export type MobileMenuDrawerProps = {
    * Default true.
    */
   dismissible?: boolean;
-  /**
-   * Stretch the sheet to the keyboard while it is open so the drawer color
-   * continues behind Safari's URL field. The keyboard underlay covers the
-   * rest. Field editors leave this off.
-   */
-  fillToKeyboard?: boolean;
 };
 
 /**
@@ -47,11 +41,8 @@ export function MobileMenuDrawer({
   header,
   className,
   dismissible = true,
-  fillToKeyboard = false,
 }: MobileMenuDrawerProps) {
-  const { keyboardOffset, drawerStyle } = useMobileDrawerKeyboardOffset(open, {
-    fillToKeyboard,
-  });
+  const { keyboardOffset, drawerStyle } = useMobileDrawerKeyboardOffset(open);
 
   return (
     <Drawer

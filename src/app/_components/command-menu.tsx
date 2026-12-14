@@ -272,7 +272,6 @@ export function CommandMenu() {
           if (!next) setSearch("");
           setOpen(next);
         }}
-        fillToKeyboard
         header={
           <MobileDrawerScreenHeader
             label="Search"
