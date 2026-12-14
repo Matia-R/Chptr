@@ -8,10 +8,11 @@ export type AccountSettingsView =
   | "profile"
   | "author_name"
   | "username"
+  | "bio"
   | "password";
 
 /** Profile text fields that edit on their own mobile screen. */
-export type AccountProfileField = "author_name" | "username";
+export type AccountProfileField = "author_name" | "username" | "bio";
 
 interface AccountSettingsState {
   isOpen: boolean;

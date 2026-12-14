@@ -4,6 +4,10 @@ import {
   friendlyHandleError,
   type HandleAvailability,
 } from "~/lib/author-handle";
+import {
+  AUTHOR_BIO_MAX_LENGTH,
+  normalizeAuthorBio,
+} from "~/lib/account-schema";
 import { AVATAR_BUCKET } from "~/lib/avatar-schema";
 import {
   assertCompletedProfileUpdate,
@@ -29,6 +33,8 @@ export type UserProfile = {
   last_name: string | null;
   default_avatar_background_color: string;
   username: string | null;
+  /** Public author-page introduction. Null when the author has no bio. */
+  bio: string | null;
   /** Set only by `complete_author_onboarding`. Null until identity is confirmed. */
   onboarding_completed_at: string | null;
 };
@@ -36,6 +42,8 @@ export type UserProfile = {
 export type UpdateUserProfileInput = {
   author_name: string | null;
   username: string | null;
+  /** Omit to leave the saved bio unchanged. Blank clears it. */
+  bio?: string | null;
 };
 
 /** Postgres unique-violation, raised by the case-insensitive username index. */
@@ -101,6 +109,19 @@ export async function updateUserProfile(
     });
   }
 
+  const bioProvided = input.bio !== undefined;
+  let bio: string | null | undefined;
+  if (bioProvided) {
+    const raw = input.bio ?? "";
+    if (raw.length > AUTHOR_BIO_MAX_LENGTH) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Bio must be at most 200 characters.",
+      });
+    }
+    bio = normalizeAuthorBio(raw);
+  }
+
   const { data, error } = await auth.supabase
     .from("profiles")
     .upsert({
@@ -108,6 +129,7 @@ export async function updateUserProfile(
       author_name: input.author_name,
       username: input.username,
       updated_at: new Date().toISOString(),
+      ...(bioProvided ? { bio } : {}),
     })
     .select("*")
     .single<UserProfile>();
@@ -116,7 +138,9 @@ export async function updateUserProfile(
     if (error.code === UNIQUE_VIOLATION || error.code === "23514") {
       throw new TRPCError({
         code: error.code === UNIQUE_VIOLATION ? "CONFLICT" : "BAD_REQUEST",
-        message: friendlyHandleError(error.message),
+        message: /bio/i.test(error.message)
+          ? "Bio must be at most 200 characters."
+          : friendlyHandleError(error.message),
       });
     }
     throw new TRPCError({

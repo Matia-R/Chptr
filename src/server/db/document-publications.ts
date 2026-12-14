@@ -394,7 +394,7 @@ export const getPublicAuthorPage = cache(
     const profileResult = await supabase
       .from("profiles")
       .select(
-        "id, username, author_name, first_name, last_name, avatar_url, default_avatar_background_color",
+        "id, username, author_name, first_name, last_name, avatar_url, default_avatar_background_color, bio",
       )
       .filter("username", "imatch", `^${requested}$`)
       .maybeSingle();

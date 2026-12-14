@@ -5,7 +5,12 @@ import * as React from "react";
 import { Input } from "~/app/_components/input";
 import { Label } from "~/app/_components/label";
 import { PasswordInput } from "~/app/_components/password-input";
-import { MIN_PASSWORD_LENGTH } from "~/lib/account-schema";
+import { Textarea } from "~/app/_components/textarea";
+import {
+  AUTHOR_BIO_FIELD_COPY,
+  AUTHOR_BIO_MAX_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from "~/lib/account-schema";
 import { publicHandleUrl } from "~/lib/public-url";
 import { spacesToHyphens } from "~/lib/slug";
 import { formSpacing } from "~/lib/form-spacing";
@@ -89,6 +94,7 @@ export function ProfileFields({
 
   const authorName = form.watch("author_name");
   const username = form.watch("username");
+  const bio = form.watch("bio") ?? "";
   const usernameField = form.register("username");
 
   return (
@@ -166,6 +172,61 @@ export function ProfileFields({
             readOnly={fieldsDisabled}
           />
         </SettingsField>
+        <div className={formSpacing.tight}>
+          <div className={cn("flex items-baseline", formSpacing.tightGap)}>
+            <Label
+              htmlFor="account-settings-bio"
+              className={cn(errors.bio?.message && "text-destructive")}
+            >
+              {AUTHOR_BIO_FIELD_COPY.label}
+            </Label>
+            <span className="text-sm font-normal text-muted-foreground">
+              (optional)
+            </span>
+          </div>
+          <Textarea
+            id="account-settings-bio"
+            rows={3}
+            maxLength={AUTHOR_BIO_MAX_LENGTH}
+            placeholder={AUTHOR_BIO_FIELD_COPY.placeholder}
+            aria-describedby="account-settings-bio-helper account-settings-bio-count"
+            className={cn(
+              "min-h-[4.75rem] resize-none",
+              className,
+              fieldsDisabled && "cursor-auto",
+            )}
+            {...form.register("bio")}
+            readOnly={fieldsDisabled}
+          />
+          <div
+            className={cn(
+              "flex items-start justify-between",
+              formSpacing.stackGap,
+            )}
+          >
+            {errors.bio?.message ? (
+              <p
+                id="account-settings-bio-helper"
+                className="text-[0.8rem] font-medium text-destructive"
+              >
+                {errors.bio.message}
+              </p>
+            ) : (
+              <p
+                id="account-settings-bio-helper"
+                className="text-[0.8rem] text-muted-foreground"
+              >
+                {AUTHOR_BIO_FIELD_COPY.helper}
+              </p>
+            )}
+            <p
+              id="account-settings-bio-count"
+              className="shrink-0 text-[0.8rem] tabular-nums text-muted-foreground"
+            >
+              {bio.length}/{AUTHOR_BIO_MAX_LENGTH}
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
 import Link from "next/link";
 
+import { AuthorBio } from "~/app/_components/author-bio";
 import { AuthorProfileEditSurface } from "~/app/_components/author-profile-edit";
 import { UserAvatar } from "~/app/_components/user-avatar";
-import { formatPublishedDate } from "~/lib/published-author";
+import { authorBioText, formatPublishedDate } from "~/lib/published-author";
 
 export type PublicAuthorWritingItem = {
   title: string;
@@ -19,6 +20,7 @@ export function PublicAuthorView({
   handle,
   avatarUrl,
   avatarColor,
+  bio,
   writing,
   canEdit = false,
 }: {
@@ -26,10 +28,13 @@ export function PublicAuthorView({
   handle: string;
   avatarUrl: string | null;
   avatarColor: string | null;
+  bio?: string | null;
   writing: PublicAuthorWritingItem[];
   /** Signed-in viewer is this author. */
   canEdit?: boolean;
 }) {
+  const bioNode = <AuthorBio text={authorBioText(bio)} />;
+
   const identity = (
     <div className="flex items-center gap-4">
       <UserAvatar
@@ -54,15 +59,18 @@ export function PublicAuthorView({
     <div className="flex min-h-screen flex-col bg-background font-sans text-foreground">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-12 md:pt-24">
         {canEdit ? (
-          <AuthorProfileEditSurface>{identity}</AuthorProfileEditSurface>
+          <AuthorProfileEditSurface extra={bioNode}>
+            {identity}
+          </AuthorProfileEditSurface>
         ) : (
-          identity
+          <>
+            {identity}
+            {bioNode}
+          </>
         )}
 
         <section className="mt-10 md:mt-12">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            Writing
-          </h2>
+          <h2 className="text-sm font-medium text-muted-foreground">Writing</h2>
           {writing.length === 0 ? (
             <p className="mt-4 text-sm text-muted-foreground">
               No published writing yet.

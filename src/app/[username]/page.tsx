@@ -83,6 +83,7 @@ export default async function PublicAuthorPage({ params }: PageProps) {
         handle={author.handle}
         avatarUrl={author.profile.avatar_url}
         avatarColor={author.profile.default_avatar_background_color}
+        bio={author.profile.bio}
         canEdit={canEdit}
         writing={author.writing.map((piece) => ({
           title: piece.title,

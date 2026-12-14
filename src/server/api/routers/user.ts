@@ -17,7 +17,7 @@ import {
   updateUserAvatar,
   updateUserProfile,
 } from "~/server/db";
-import { signupProfileSchema } from "~/lib/account-schema";
+import { signupProfileSchema, updateProfileSchema } from "~/lib/account-schema";
 import { avatarPathSchema } from "~/lib/avatar-schema";
 
 /** Username checks are cheap but spam-prone. */
@@ -140,13 +140,14 @@ export const userRouter = createTRPCRouter({
       return { handle };
     }),
   updateProfile: onboardedProcedure
-    .input(signupProfileSchema)
+    .input(updateProfileSchema)
     .mutation(async ({ ctx, input }) => {
       return await updateUserProfile(
         { supabase: ctx.supabase, userId: ctx.user.id },
         {
           author_name: input.author_name,
           username: input.username,
+          ...(input.bio !== undefined ? { bio: input.bio } : {}),
         },
       );
     }),

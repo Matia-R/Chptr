@@ -9,7 +9,15 @@ export type PublishedAuthorProfileRow = {
   last_name?: string | null;
   avatar_url: string | null;
   default_avatar_background_color: string | null;
+  /** Omitted on surfaces that do not show the author bio. */
+  bio?: string | null;
 };
+
+/** Public bio, or null when the author left it blank. */
+export function authorBioText(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : null;
+}
 
 /** Public byline: author name (real or pen), else legacy first + last, else handle. */
 export function authorDisplayName(

@@ -10,6 +10,7 @@ import {
 import { useToast } from "~/hooks/use-toast";
 import {
   accountSettingsSchema,
+  normalizeAuthorBio,
   type AccountSettingsValues,
 } from "~/lib/account-schema";
 import { authorDisplayName } from "~/lib/published-author";
@@ -27,6 +28,7 @@ export type AccountSettingsProfile = {
   first_name?: string | null;
   last_name?: string | null;
   username: string | null;
+  bio?: string | null;
   avatar_url: string | null;
   default_avatar_background_color: string | null;
 };
@@ -40,6 +42,7 @@ function toFormValues(profile: AccountSettingsProfile): AccountSettingsValues {
         last_name: profile.last_name,
       }) ?? "",
     username: profile.username ?? "",
+    bio: normalizeAuthorBio(profile.bio) ?? "",
   };
 }
 
@@ -91,7 +94,8 @@ export function useAccountSettingsForm({
     const defaults = form.formState.defaultValues;
     const profileChanged =
       values.author_name !== (defaults?.author_name ?? "") ||
-      values.username !== (defaults?.username ?? "");
+      values.username !== (defaults?.username ?? "") ||
+      values.bio !== (defaults?.bio ?? "");
     const avatarChanged = avatar.isDirty;
 
     if (!profileChanged && !avatarChanged) return;
@@ -101,6 +105,7 @@ export function useAccountSettingsForm({
     let savedProfile = {
       author_name: values.author_name,
       username: values.username,
+      bio: values.bio,
     };
     let avatarSaved = false;
 
@@ -128,6 +133,7 @@ export function useAccountSettingsForm({
         savedProfile = {
           author_name: updated.author_name ?? "",
           username: updated.username ?? "",
+          bio: normalizeAuthorBio(updated.bio) ?? "",
         };
       } catch (error) {
         toast({
