@@ -7,7 +7,7 @@ import {
   useRef,
   useLayoutEffect,
 } from "react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import {
   Command,
   CommandInput,
@@ -43,9 +43,10 @@ import {
 } from "~/app/_components/mobile-drawer";
 
 /**
- * Sheet body cap. Content shorter than this shrinks the drawer; longer
- * results scroll. The keyboard offset (set by `MobileMenuDrawer`) keeps the
- * sheet in the visual viewport. 2.75rem leaves room for the drawer handle.
+ * Upper bound while the sheet is first measured. After that the body keeps
+ * the opened height; search results only change what scrolls inside it.
+ * The keyboard offset (set by `MobileMenuDrawer`) keeps the sheet in the
+ * visual viewport. 2.75rem leaves room for the drawer handle.
  */
 const MOBILE_COMMAND_BODY_MAX_HEIGHT =
   "min(38rem, calc(100dvh - 16px - var(--mobile-keyboard-offset, 0px) - 2.75rem))";
@@ -62,6 +63,60 @@ const MOBILE_COMMAND_CLASS = cn(
   "[&_[cmdk-item]]:h-12 [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:text-base",
   "[&_[cmdk-item]_svg]:size-5",
 );
+
+function MobileCommandDrawerBody({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
+  const [seenOpen, setSeenOpen] = useState(open);
+
+  if (open !== seenOpen) {
+    setSeenOpen(open);
+    // Drop the previous lock before this open paints, so the first layout
+    // is the populated list and we can store that height.
+    if (open) setLockedHeight(null);
+  }
+
+  useLayoutEffect(() => {
+    if (!open || lockedHeight != null) return;
+    const node = ref.current;
+    if (!node) return;
+
+    const lock = () => {
+      const next = Math.round(node.getBoundingClientRect().height);
+      if (next <= 0) return false;
+      setLockedHeight(next);
+      return true;
+    };
+
+    if (lock()) return;
+
+    const observer = new ResizeObserver(() => {
+      lock();
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [open, lockedHeight]);
+
+  return (
+    <div
+      ref={ref}
+      data-command-menu="mobile"
+      className="flex min-h-0 flex-col overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+      style={{
+        maxHeight: MOBILE_COMMAND_BODY_MAX_HEIGHT,
+        height: lockedHeight ?? undefined,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
 
 function CommandMenuInputFocus({
   open,
@@ -211,12 +266,14 @@ export function CommandMenu() {
 
   if (isMobile) {
     return (
-      <MobileMenuDrawer open={isOpen} onOpenChange={setOpen}>
-        <div
-          data-command-menu="mobile"
-          className="flex min-h-0 flex-col overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))]"
-          style={{ maxHeight: MOBILE_COMMAND_BODY_MAX_HEIGHT }}
-        >
+      <MobileMenuDrawer
+        open={isOpen}
+        onOpenChange={(next) => {
+          if (!next) setSearch("");
+          setOpen(next);
+        }}
+      >
+        <MobileCommandDrawerBody open={isOpen}>
           <MobileDrawerScreenHeader
             className="shrink-0"
             title="Search"
@@ -226,7 +283,7 @@ export function CommandMenu() {
             {results}
             <CommandMenuInputFocus open={isOpen} inputRef={inputRef} />
           </Command>
-        </div>
+        </MobileCommandDrawerBody>
       </MobileMenuDrawer>
     );
   }
