@@ -19,24 +19,23 @@ const Drawer = ({
   /** Tint iOS status-bar chrome to match the scrim (mobile). Default true. */
   chromeSampler?: boolean;
 }) => {
+  // Acquire once while open; release only in cleanup. Do not also call
+  // setOverlayOpen from onOpenChange — Vaul can fire that while another drawer
+  // is opening (nav → search), and a bare close used to clear the shared chrome.
   React.useEffect(() => {
-    if (typeof open !== "boolean") return;
+    if (typeof open !== "boolean" || !open) return;
 
-    setOverlayOpen(open, { chromeSampler });
-
+    setOverlayOpen(true, { chromeSampler });
     return () => {
-      if (open) {
-        setOverlayOpen(false);
-      }
+      setOverlayOpen(false, { chromeSampler });
     };
   }, [open, chromeSampler]);
 
   const handleOpenChange = React.useCallback(
     (next: boolean) => {
-      setOverlayOpen(next, { chromeSampler });
       onOpenChange?.(next);
     },
-    [chromeSampler, onOpenChange],
+    [onOpenChange],
   );
 
   return (

@@ -53,7 +53,10 @@ function forEachThemeColorMeta(
     const meta = document.createElement("meta");
     meta.name = "theme-color";
     document.head.appendChild(meta);
-    apply(meta, document.documentElement.classList.contains("dark") ? "dark" : "light");
+    apply(
+      meta,
+      document.documentElement.classList.contains("dark") ? "dark" : "light",
+    );
     return;
   }
 
@@ -153,25 +156,48 @@ export type SetOverlayOpenOptions = {
   chromeSampler?: boolean;
 };
 
+/**
+ * How many open drawers currently claim the scrim / Safari chrome. Closing the
+ * mobile nav while opening search must not clear these — a single boolean was
+ * wiping the command sheet's chrome and left Safari sampling the page behind
+ * the keyboard until the next layout settle.
+ */
+let overlayLocks = 0;
+let chromeSamplerLocks = 0;
+
+function syncOverlayDom() {
+  const html = document.documentElement;
+
+  if (overlayLocks > 0) {
+    html.dataset.drawerOverlay = "";
+  } else {
+    delete html.dataset.drawerOverlay;
+  }
+
+  if (chromeSamplerLocks > 0) {
+    html.dataset.drawerChromeSampler = "";
+  } else {
+    delete html.dataset.drawerChromeSampler;
+  }
+
+  refreshOverlayChrome();
+}
+
 export function setOverlayOpen(
   open: boolean,
   options: SetOverlayOpenOptions = {},
 ) {
-  const html = document.documentElement;
   const chromeSampler = options.chromeSampler !== false;
 
   if (open) {
-    html.dataset.drawerOverlay = "";
+    overlayLocks += 1;
+    if (chromeSampler) chromeSamplerLocks += 1;
+  } else {
+    overlayLocks = Math.max(0, overlayLocks - 1);
     if (chromeSampler) {
-      html.dataset.drawerChromeSampler = "";
-    } else {
-      delete html.dataset.drawerChromeSampler;
+      chromeSamplerLocks = Math.max(0, chromeSamplerLocks - 1);
     }
-    refreshOverlayChrome();
-    return;
   }
 
-  delete html.dataset.drawerOverlay;
-  delete html.dataset.drawerChromeSampler;
-  refreshOverlayChrome();
+  syncOverlayDom();
 }

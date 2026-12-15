@@ -36,7 +36,7 @@ Standalone single-field edit (no stack): `MobileFormDrawer`.
   - Drill into a `keyboardView` via `stage.goToView` (flushSync + `MobileDrawerFieldView` layout-effect focus), or
   - Open a controlled field drawer with `runWithMobileDrawerOpenSync(() => setOpen(true))` then `focusMobileDrawerInput(ref.current)` (see `document-breadcrumb.tsx`).
   Do **not** rely on `useEffect`, `requestAnimationFrame`, or animation-complete handlers to open the keyboard.
-- **Height while typing (iOS 26 Safari)**: Safari tints the strip behind its URL field and keyboard bar from the fixed element at the bottom edge, but only if that element is under 90% of the visible height. A taller sheet counts as viewport-sized, and a white band shows between it and the keyboard. `MobileMenuDrawer` caps the shell at `MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO` while the keyboard is open. Size tall bodies from `var(--mobile-drawer-max-height)`, never `100dvh` minus the keyboard offset, and do not override the shell's `maxHeight`.
+- **Nav → search handoff**: open the command sheet before closing the mobile nav in the same `runWithMobileDrawerOpenSync` turn. Overlay chrome is ref-counted in `setOverlayOpen` so closing the nav cannot clear the search sheet's Safari bottom tint.
 
 ## Do not
 

@@ -212,10 +212,12 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 
   const openSearch = React.useCallback(() => {
     if (isMobile) {
-      // Mount and focus the search field in this tap so iOS opens the keyboard.
+      // Mount and focus search in this tap so iOS opens the keyboard. Open the
+      // command sheet before closing the nav so both drawers overlap for one
+      // commit — the shared overlay chrome stays claimed across the handoff.
       runWithMobileDrawerOpenSync(() => {
-        setOpenMobile(false);
         setOpen(true);
+        setOpenMobile(false);
       });
       return;
     }
