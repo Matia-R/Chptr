@@ -182,7 +182,7 @@ function freezeAppScrollRoot() {
     typeof (root as HTMLElement).addEventListener !== "function" ||
     typeof (root as HTMLElement).removeEventListener !== "function"
   ) {
-    return () => {};
+    return () => undefined;
   }
 
   const scrollRoot = root as HTMLElement;
