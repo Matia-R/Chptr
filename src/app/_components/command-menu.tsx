@@ -64,9 +64,6 @@ const MOBILE_COMMAND_CLASS = cn(
   "[&_[cmdk-item]_svg]:size-5",
 );
 
-/** Software keyboard is open enough to settle sheet height. */
-const MOBILE_COMMAND_KEYBOARD_OPEN_PX = 120;
-
 function MobileCommandDrawerBody({
   open,
   children,
@@ -90,19 +87,11 @@ function MobileCommandDrawerBody({
     const node = ref.current;
     if (!node) return;
 
-    const keyboardInset = () => {
-      const viewport = window.visualViewport;
-      if (!viewport) return 0;
-      return Math.max(
-        0,
-        window.innerHeight - viewport.height - viewport.offsetTop,
-      );
-    };
-
     const lock = () => {
-      // Search always opens the keyboard. Locking before it settles freezes a
-      // tall pre-keyboard height and snaps when max-height catches up.
-      if (keyboardInset() < MOBILE_COMMAND_KEYBOARD_OPEN_PX) return false;
+      // `MobileMenuDrawer` with `safariChromeLip` already caps to a
+      // keyboard-aware max-height on the first frame, so locking now keeps
+      // filtered/empty results from shrinking the sheet without the tall→short
+      // snap of locking a full-viewport height first.
       const next = Math.round(node.getBoundingClientRect().height);
       if (next <= 0) return false;
       setLockedHeight(next);
@@ -111,21 +100,12 @@ function MobileCommandDrawerBody({
 
     if (lock()) return;
 
-    const viewport = window.visualViewport;
-    const onViewport = () => {
-      lock();
-    };
-    viewport?.addEventListener("resize", onViewport);
-    viewport?.addEventListener("scroll", onViewport);
-
     const observer = new ResizeObserver(() => {
       lock();
     });
     observer.observe(node);
 
     return () => {
-      viewport?.removeEventListener("resize", onViewport);
-      viewport?.removeEventListener("scroll", onViewport);
       observer.disconnect();
     };
   }, [open, lockedHeight]);
@@ -137,7 +117,11 @@ function MobileCommandDrawerBody({
       className="flex min-h-0 flex-col overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       style={{
         maxHeight: MOBILE_COMMAND_BODY_MAX_HEIGHT,
-        height: lockedHeight ?? undefined,
+        // minHeight keeps the opened floor if inner content collapses; height
+        // makes the sheet take that space so the Vaul shell does not shrink.
+        ...(lockedHeight != null
+          ? { height: lockedHeight, minHeight: lockedHeight }
+          : {}),
       }}
     >
       {children}
