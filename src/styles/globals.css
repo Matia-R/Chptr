@@ -170,12 +170,29 @@ body {
  * at the viewport edge. Enabled only while a drawer sets data-drawer-chrome-sampler
  * (see Drawer chromeSampler prop) — not for mobile nav / other overlays.
  */
+/*
+ * Match `bg-sidebar` (not the dimmed scrim). iOS 26 samples the page/edge
+ * color for the strip behind the keyboard URL field; using the scrim color
+ * here left tall sheets (search) with a page-tinted band while short field
+ * drawers looked fine. The fixed top sampler strip still paints status-bar
+ * chrome separately.
+ */
 html[data-drawer-chrome-sampler] {
-  background-color: #333333;
+  background-color: #f8f7f6;
 }
 
 html.dark[data-drawer-chrome-sampler] {
-  background-color: #050505;
+  background-color: #242424;
+}
+
+html[data-mobile-drawer-sidebar-surface],
+html[data-mobile-drawer-sidebar-surface] body {
+  background-color: #f8f7f6;
+}
+
+html.dark[data-mobile-drawer-sidebar-surface],
+html.dark[data-mobile-drawer-sidebar-surface] body {
+  background-color: #242424;
 }
 
 /*

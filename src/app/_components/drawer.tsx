@@ -19,24 +19,23 @@ const Drawer = ({
   /** Tint iOS status-bar chrome to match the scrim (mobile). Default true. */
   chromeSampler?: boolean;
 }) => {
+  // Acquire once while open; release only in cleanup. Do not also call
+  // setOverlayOpen from onOpenChange — Vaul can fire that while another drawer
+  // is opening (nav → search), and a bare close used to clear the shared chrome.
   React.useEffect(() => {
-    if (typeof open !== "boolean") return;
+    if (typeof open !== "boolean" || !open) return;
 
-    setOverlayOpen(open, { chromeSampler });
-
+    setOverlayOpen(true, { chromeSampler });
     return () => {
-      if (open) {
-        setOverlayOpen(false);
-      }
+      setOverlayOpen(false, { chromeSampler });
     };
   }, [open, chromeSampler]);
 
   const handleOpenChange = React.useCallback(
     (next: boolean) => {
-      setOverlayOpen(next, { chromeSampler });
       onOpenChange?.(next);
     },
-    [chromeSampler, onOpenChange],
+    [onOpenChange],
   );
 
   return (
@@ -78,8 +77,20 @@ const DrawerContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> & {
     overlayClassName?: string;
     showHandle?: boolean;
+    /**
+     * Visible header under the handle. Omit for a headerless drawer.
+     * Position (`side`) and the handle stay independent of this slot.
+     */
+    header?: React.ReactNode;
     bottomUnderlay?: boolean;
     bottomUnderlayHeight?: number;
+    /**
+     * Solid drawer-colored strip seated on the keyboard (`bottom` offset).
+     * iOS 26 Safari samples this for the URL-field tint; list rows inside a
+     * tall sheet do not give it a stable color.
+     */
+    bottomChromeLipHeight?: number;
+    bottomChromeLipOffset?: number;
     /** Visual placement — pair with Drawer `direction` (`left` / `bottom`). */
     side?: "bottom" | "left" | "right";
   }
@@ -89,8 +100,11 @@ const DrawerContent = React.forwardRef<
       className,
       overlayClassName,
       showHandle,
+      header,
       bottomUnderlay = false,
       bottomUnderlayHeight,
+      bottomChromeLipHeight,
+      bottomChromeLipOffset = 0,
       side = "bottom",
       children,
       ...props
@@ -99,6 +113,8 @@ const DrawerContent = React.forwardRef<
   ) => {
     const isSideDrawer = side === "left" || side === "right";
     const resolvedShowHandle = showHandle ?? !isSideDrawer;
+    const showChromeLip =
+      !isSideDrawer && !!bottomChromeLipHeight && bottomChromeLipHeight > 0;
 
     return (
       <DrawerPortal>
@@ -132,8 +148,24 @@ const DrawerContent = React.forwardRef<
             <div className="mx-auto mt-4 h-2 w-[100px] shrink-0 rounded-full bg-sidebar-border" />
           ) : null}
 
+          {header}
+
           {children}
         </DrawerPrimitive.Content>
+
+        {showChromeLip ? (
+          <div
+            aria-hidden="true"
+            data-drawer-chrome-lip=""
+            className="pointer-events-none fixed inset-x-0 z-[60]"
+            style={{
+              bottom: `${bottomChromeLipOffset}px`,
+              height: `${bottomChromeLipHeight}px`,
+              // Inline so sampling does not depend on inherited CSS variables.
+              backgroundColor: "hsl(var(--sidebar-background))",
+            }}
+          />
+        ) : null}
       </DrawerPortal>
     );
   },

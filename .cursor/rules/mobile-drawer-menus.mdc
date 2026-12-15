@@ -1,6 +1,6 @@
 ---
 description: Mobile drill-down drawer menus — use the shared kit; do not reinvent sizing/keyboard behavior
-globs: src/app/_components/mobile-drawer/**/*.{ts,tsx},src/app/_components/account-settings/**/*.{ts,tsx},src/app/_components/document-actions.tsx,src/app/_components/document-breadcrumb.tsx,src/app/_components/editor/document-publish-panels.tsx
+globs: src/app/_components/mobile-drawer/**/*.{ts,tsx},src/app/_components/account-settings/**/*.{ts,tsx},src/app/_components/command-menu.tsx,src/app/_components/document-actions.tsx,src/app/_components/document-breadcrumb.tsx,src/app/_components/editor/document-publish-panels.tsx
 alwaysApply: false
 ---
 
@@ -12,7 +12,7 @@ Build mobile drill-down menus with `~/app/_components/mobile-drawer`. Defaults a
 
 1. **Shell** — `MobileMenuDrawer` (keyboard offset + content-sized shell). Do not hand-wire `useMobileDrawerKeyboardOffset` + `MOBILE_DRAWER_SHELL_CLASS` unless you have a special case.
 2. **Stage** — `useMobileDrawerStage` + `MobileDrawerViewStack`. Pass `mainView`, `keyboardView` (string or stable array of input screens), and `measureDeps` when main content changes.
-3. **Root list** — `MobileDrawerScreenHeader` + `MobileActionGroup` / `MobileActionButtonRow`.
+3. **Root list** — `MobileDrawerScreenHeader` (omit `title`, or omit `MobileMenuDrawer`'s `header`, when the screen has no visible heading) + `MobileActionGroup` / `MobileActionButtonRow`.
 4. **Intermediate list** (optional, e.g. Profile) — `MobileDrawerNavHeader` + rows. Stage auto-grows/shrinks from measured content.
 5. **Field / keyboard screen** — `MobileDrawerFieldView` + inputs using `MOBILE_DRAWER_FIELD_INPUT_CLASS`.
 
@@ -36,6 +36,8 @@ Standalone single-field edit (no stack): `MobileFormDrawer`.
   - Drill into a `keyboardView` via `stage.goToView` (flushSync + `MobileDrawerFieldView` layout-effect focus), or
   - Open a controlled field drawer with `runWithMobileDrawerOpenSync(() => setOpen(true))` then `focusMobileDrawerInput(ref.current)` (see `document-breadcrumb.tsx`).
   Do **not** rely on `useEffect`, `requestAnimationFrame`, or animation-complete handlers to open the keyboard.
+- **Nav → search handoff**: open the command sheet before closing the mobile nav in the same `runWithMobileDrawerOpenSync` turn. Overlay chrome is ref-counted in `setOverlayOpen` so closing the nav cannot clear the search sheet's Safari bottom tint.
+- **iOS 26 Safari bottom tint**: WebKit latches the page background for tall sheets. `safariChromeLip` on search paints the document/overlay surface as sidebar (that is the real fix — a painted lip alone does not change Safari’s sample) and anticipates keyboard sizing from the first frame (no tall→short snap). Size tall bodies from `var(--mobile-drawer-max-height)`; lock command-menu height on that first keyboard-aware layout so filtered results do not shrink the sheet.
 
 ## Do not
 
@@ -84,3 +86,4 @@ focusMobileDrawerInput(inputRef.current);
 - Multi-level + fields: `account-settings/account-settings.tsx`, `mobile-profile-field-edit.tsx`
 - Main → keyboard field: `document-actions.tsx` + `editor/document-publish-panels.tsx`
 - Standalone field: `document-breadcrumb.tsx` → `MobileFormDrawer`
+- Search / command palette: `command-menu.tsx` → `MobileMenuDrawer` (desktop stays `CommandDialog`)

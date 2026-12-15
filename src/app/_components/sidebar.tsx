@@ -5,6 +5,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { type VariantProps, cva } from "class-variance-authority";
 import { PanelLeft } from "lucide-react";
 
+import { useCommandMenuStore } from "~/hooks/use-command-menu";
 import { useIsMobile } from "~/hooks/use-mobile";
 import { cn } from "~/lib/utils";
 import { Button } from "~/app/_components/button";
@@ -240,6 +241,13 @@ const Sidebar = React.forwardRef<
               } as React.CSSProperties
             }
             overlayClassName="duration-500 animate-in fade-in-0"
+            onCloseAutoFocus={(event) => {
+              // Search opens as this nav closes. Restoring focus to the
+              // search button would dismiss the command field's keyboard.
+              if (useCommandMenuStore.getState().isOpen) {
+                event.preventDefault();
+              }
+            }}
           >
             <DrawerTitle className="sr-only">Navigation</DrawerTitle>
             <DrawerDescription className="sr-only">
