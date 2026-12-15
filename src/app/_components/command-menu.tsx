@@ -198,7 +198,7 @@ export function CommandMenu() {
         ref={inputRef}
         value={search}
         onValueChange={setSearch}
-        placeholder="Find a document or command…"
+        placeholder="Search or type a command..."
         data-command-menu-input=""
         className={isMobile ? "text-base" : undefined}
         autoCapitalize={isMobile ? "none" : undefined}
