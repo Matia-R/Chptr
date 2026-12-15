@@ -51,6 +51,13 @@ import {
 const MOBILE_COMMAND_BODY_MAX_HEIGHT =
   "min(38rem, calc(var(--mobile-drawer-max-height, calc(100dvh - 16px)) - 2.75rem))";
 
+/**
+ * Soft clip above the keyboard / Safari chrome. Matches the old solid bottom
+ * pad footprint so the last row fades out instead of meeting a hard edge.
+ */
+const MOBILE_COMMAND_BOTTOM_FADE_HEIGHT =
+  "max(2.5rem, env(safe-area-inset-bottom))";
+
 const MOBILE_COMMAND_CLASS = cn(
   "h-auto min-h-0 flex-1",
   "[&_[cmdk-group-heading]]:px-4 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:pt-2.5",
@@ -114,7 +121,7 @@ function MobileCommandDrawerBody({
     <div
       ref={ref}
       data-command-menu="mobile"
-      className="flex min-h-0 flex-col overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+      className="relative flex min-h-0 flex-col overflow-hidden"
       style={{
         maxHeight: MOBILE_COMMAND_BODY_MAX_HEIGHT,
         // minHeight keeps the opened floor if inner content collapses; height
@@ -125,6 +132,17 @@ function MobileCommandDrawerBody({
       }}
     >
       {children}
+      {/*
+        Soft clip above the keyboard / Safari chrome. Same footprint as the
+        old solid bottom pad, but fades so the last row eases out instead of
+        meeting a hard edge.
+      */}
+      <div
+        aria-hidden="true"
+        data-command-menu-bottom-fade=""
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-sidebar from-30% to-transparent"
+        style={{ height: MOBILE_COMMAND_BOTTOM_FADE_HEIGHT }}
+      />
     </div>
   );
 }
@@ -219,6 +237,12 @@ export function CommandMenu() {
       <CommandList
         className={
           isMobile ? "max-h-none min-h-0 flex-1 overscroll-contain" : undefined
+        }
+        style={
+          isMobile
+            ? // Match the bottom fade so the last row can scroll into the clear zone.
+              { paddingBottom: MOBILE_COMMAND_BOTTOM_FADE_HEIGHT }
+            : undefined
         }
       >
         <CommandEmpty>No results found.</CommandEmpty>
