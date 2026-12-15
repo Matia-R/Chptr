@@ -14,7 +14,8 @@ export type DrawerKeyboardStyle = CSSProperties & {
  * tint. Short field drawers stay under that line and update the tint; the tall
  * search sheet does not unless we cap it.
  */
-export const MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO = 0.75;
+/** Match short field-drawer proportions while the keyboard is open. */
+export const MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO = 0.5;
 
 /**
  * Extra underlay into the visual viewport (behind the keyboard + a lip under

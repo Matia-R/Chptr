@@ -29,10 +29,11 @@ const SIDEBAR_THEME_COLORS: Record<ThemeColorScheme, string> = {
   default: "#f8f7f6",
 };
 
+/** Match sidebar while a drawer is open so iOS 26 bottom URL chrome can too. */
 const OVERLAY_THEME_COLORS: Record<ThemeColorScheme, string> = {
-  light: "#333333",
-  dark: "#050505",
-  default: "#333333",
+  light: "#f8f7f6",
+  dark: "#242424",
+  default: "#f8f7f6",
 };
 
 function getThemeColorScheme(meta: HTMLMetaElement): ThemeColorScheme {

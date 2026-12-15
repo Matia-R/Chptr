@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 
 import { Drawer, DrawerContent, DrawerTrigger } from "~/app/_components/drawer";
 import { cn } from "~/lib/utils";
@@ -51,6 +51,17 @@ export function MobileMenuDrawer({
 }: MobileMenuDrawerProps) {
   const { keyboardOffset, underlayHeight, chromeLipHeight, drawerStyle } =
     useMobileDrawerKeyboardOffset(open);
+
+  // Paint the document background as sidebar before Safari's first keyboard
+  // chrome sample. Tall sheets otherwise latch the page color (#1a1a1a).
+  useLayoutEffect(() => {
+    if (!safariChromeLip || !open) return;
+    const html = document.documentElement;
+    html.dataset.mobileDrawerSidebarSurface = "";
+    return () => {
+      delete html.dataset.mobileDrawerSidebarSurface;
+    };
+  }, [open, safariChromeLip]);
 
   return (
     <Drawer

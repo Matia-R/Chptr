@@ -157,10 +157,12 @@ const DrawerContent = React.forwardRef<
           <div
             aria-hidden="true"
             data-drawer-chrome-lip=""
-            className="pointer-events-none fixed inset-x-0 z-[51] bg-sidebar"
+            className="pointer-events-none fixed inset-x-0 z-[60]"
             style={{
               bottom: `${bottomChromeLipOffset}px`,
               height: `${bottomChromeLipHeight}px`,
+              // Inline so sampling does not depend on inherited CSS variables.
+              backgroundColor: "hsl(var(--sidebar-background))",
             }}
           />
         ) : null}
