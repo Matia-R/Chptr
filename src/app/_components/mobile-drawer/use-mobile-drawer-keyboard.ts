@@ -17,10 +17,11 @@ export type MobileDrawerKeyboardOptions = {
 };
 
 /**
- * Extra underlay into the visual viewport (behind the keyboard + a lip under
- * the URL field).
+ * Thin solid strip at the visual-viewport bottom for Safari chrome sampling.
+ * Keep this small — matching padding eats list space. Document/overlay surface
+ * color does the heavy lifting for the URL-field tint.
  */
-export const MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX = 96;
+export const MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX = 24;
 
 /** Treat the software keyboard as open above this inset. */
 const KEYBOARD_OPEN_PX = 120;
