@@ -42,7 +42,7 @@ export function MobileMenuDrawer({
   className,
   dismissible = true,
 }: MobileMenuDrawerProps) {
-  const { keyboardOffset, drawerStyle } = useMobileDrawerKeyboardOffset(open);
+  const { underlayHeight, drawerStyle } = useMobileDrawerKeyboardOffset(open);
 
   return (
     <Drawer
@@ -54,8 +54,8 @@ export function MobileMenuDrawer({
       {trigger ? <DrawerTrigger asChild>{trigger}</DrawerTrigger> : null}
 
       <DrawerContent
-        bottomUnderlay={keyboardOffset > 0}
-        bottomUnderlayHeight={keyboardOffset}
+        bottomUnderlay={underlayHeight > 0}
+        bottomUnderlayHeight={underlayHeight}
         header={header}
         style={drawerStyle}
         className={cn(MOBILE_DRAWER_SHELL_CLASS, className)}

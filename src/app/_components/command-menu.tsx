@@ -45,11 +45,11 @@ import {
 /**
  * Upper bound while the sheet is first measured. After that the body keeps
  * the opened height; search results only change what scrolls inside it.
- * The keyboard offset (set by `MobileMenuDrawer`) keeps the sheet in the
- * visual viewport. 2.75rem leaves room for the drawer handle.
+ * Follows the shell cap from `MobileMenuDrawer` (including the under-90%
+ * keyboard cap). 2.75rem leaves room for the drawer handle.
  */
 const MOBILE_COMMAND_BODY_MAX_HEIGHT =
-  "min(38rem, calc(100dvh - 16px - var(--mobile-keyboard-offset, 0px) - 2.75rem))";
+  "min(38rem, calc(var(--mobile-drawer-max-height, calc(100dvh - 16px)) - 2.75rem))";
 
 const MOBILE_COMMAND_CLASS = cn(
   "h-auto min-h-0 flex-1",
