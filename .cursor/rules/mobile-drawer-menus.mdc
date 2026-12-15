@@ -37,7 +37,7 @@ Standalone single-field edit (no stack): `MobileFormDrawer`.
   - Open a controlled field drawer with `runWithMobileDrawerOpenSync(() => setOpen(true))` then `focusMobileDrawerInput(ref.current)` (see `document-breadcrumb.tsx`).
   Do **not** rely on `useEffect`, `requestAnimationFrame`, or animation-complete handlers to open the keyboard.
 - **Nav → search handoff**: open the command sheet before closing the mobile nav in the same `runWithMobileDrawerOpenSync` turn. Overlay chrome is ref-counted in `setOverlayOpen` so closing the nav cannot clear the search sheet's Safari bottom tint.
-- **iOS 26 Safari bottom tint**: WebKit latches the page background for tall sheets. `safariChromeLip` on search paints the document surface as sidebar, anticipates keyboard sizing from the first frame (no tall→short snap), and adds a thin solid lip (`MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX`, keep minimal — matching padding eats list space). Size tall bodies from `var(--mobile-drawer-max-height)`; lock command-menu height only after the keyboard inset is open.
+- **iOS 26 Safari bottom tint**: WebKit latches the page background for tall sheets. `safariChromeLip` on search paints the document/overlay surface as sidebar (that is the real fix — a painted lip alone does not change Safari’s sample) and anticipates keyboard sizing from the first frame (no tall→short snap). Size tall bodies from `var(--mobile-drawer-max-height)`; lock command-menu height only after the keyboard inset is open.
 
 ## Do not
 

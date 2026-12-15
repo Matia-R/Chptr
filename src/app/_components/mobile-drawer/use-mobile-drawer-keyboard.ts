@@ -16,13 +16,6 @@ export type MobileDrawerKeyboardOptions = {
   anticipateKeyboard?: boolean;
 };
 
-/**
- * Thin solid strip at the visual-viewport bottom for Safari chrome sampling.
- * Keep this small — matching padding eats list space. Document/overlay surface
- * color does the heavy lifting for the URL-field tint.
- */
-export const MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX = 24;
-
 /** Treat the software keyboard as open above this inset. */
 const KEYBOARD_OPEN_PX = 120;
 
@@ -104,23 +97,13 @@ export function useMobileDrawerKeyboardOffset(
     "--mobile-drawer-max-height": maxHeight,
   };
 
-  const underlayHeight = keyboardOpen
-    ? keyboardOffset + MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX
-    : 0;
-
-  // Reserve lip space from the first frame when we know the keyboard is coming.
-  const chromeLipHeight =
-    anticipateKeyboard && open
-      ? MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX
-      : keyboardOpen
-        ? MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX
-        : 0;
+  // Fill only the region behind the keyboard — no extra lip into the sheet.
+  const underlayHeight = keyboardOpen ? keyboardOffset : 0;
 
   return {
     keyboardOffset,
     keyboardOpen,
     underlayHeight,
-    chromeLipHeight,
     drawerStyle,
   };
 }

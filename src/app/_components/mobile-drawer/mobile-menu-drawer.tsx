@@ -27,7 +27,8 @@ export type MobileMenuDrawerProps = {
   dismissible?: boolean;
   /**
    * Tall sheets that autofocus an input (search). Sizes for the keyboard from
-   * the first frame and paints a solid lip for iOS 26 Safari chrome sampling.
+   * the first frame and paints the document surface as the drawer color so
+   * iOS 26 Safari’s URL chrome matches short field drawers.
    */
   safariChromeLip?: boolean;
 };
@@ -48,10 +49,9 @@ export function MobileMenuDrawer({
   dismissible = true,
   safariChromeLip = false,
 }: MobileMenuDrawerProps) {
-  const { keyboardOffset, underlayHeight, chromeLipHeight, drawerStyle } =
-    useMobileDrawerKeyboardOffset(open, {
-      anticipateKeyboard: safariChromeLip,
-    });
+  const { underlayHeight, drawerStyle } = useMobileDrawerKeyboardOffset(open, {
+    anticipateKeyboard: safariChromeLip,
+  });
 
   // Paint the document background as sidebar before Safari's first keyboard
   // chrome sample. Tall sheets otherwise latch the page color (#1a1a1a).
@@ -76,15 +76,8 @@ export function MobileMenuDrawer({
       <DrawerContent
         bottomUnderlay={underlayHeight > 0}
         bottomUnderlayHeight={underlayHeight}
-        bottomChromeLipHeight={safariChromeLip ? chromeLipHeight : 0}
-        bottomChromeLipOffset={keyboardOffset}
         header={header}
-        style={{
-          ...drawerStyle,
-          ...(safariChromeLip && chromeLipHeight
-            ? { paddingBottom: chromeLipHeight }
-            : {}),
-        }}
+        style={drawerStyle}
         className={cn(MOBILE_DRAWER_SHELL_CLASS, className)}
       >
         {children}
