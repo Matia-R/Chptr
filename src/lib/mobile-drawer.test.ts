@@ -240,10 +240,10 @@ describe("shared mobile drawer chrome", () => {
 
     const { openDrawer, document } = chromeFixture(t);
     const originalQuery = document.querySelector.bind(document);
-    document.querySelector = (selector: string) => {
+    document.querySelector = ((selector: string) => {
       if (selector === "[data-app-scroll-root]") return root;
       return originalQuery(selector);
-    };
+    }) as typeof document.querySelector;
 
     const close = openDrawer();
     assert.equal(listeners.get("scroll")?.size, 1);
