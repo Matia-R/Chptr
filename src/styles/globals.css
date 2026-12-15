@@ -129,6 +129,18 @@ body {
     z-index: 0;
   }
 
+  /*
+   * iOS Safari pans the visual viewport when a drawer input is focused so the
+   * field stays above the keyboard. That pan slides every position:fixed layer
+   * — including the app shell — upward. The portaled drawer compensates via its
+   * own bottom offset; counter-translate the shell so the open document stays
+   * put underneath. --visual-viewport-offset-top is written by
+   * useMobileDrawerKeyboardOffset while a keyboard drawer is open.
+   */
+  html[data-drawer-overlay] .group\/sidebar-wrapper {
+    transform: translate3d(0, var(--visual-viewport-offset-top, 0px), 0);
+  }
+
   @media (max-width: 767px) {
     html[data-overlay-open] [data-app-header] {
       pointer-events: none;

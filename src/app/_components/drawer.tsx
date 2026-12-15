@@ -19,10 +19,12 @@ const Drawer = ({
   /** Tint iOS status-bar chrome to match the scrim (mobile). Default true. */
   chromeSampler?: boolean;
 }) => {
-  // Acquire once while open; release only in cleanup. Do not also call
+  // Acquire once while open; release only in cleanup. Layout effect so the
+  // scroll freeze / overlay attrs land before paint — useEffect ran after
+  // focus and let iOS pan the document underneath the sheet. Do not also call
   // setOverlayOpen from onOpenChange — Vaul can fire that while another drawer
   // is opening (nav → search), and a bare close used to clear the shared chrome.
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (typeof open !== "boolean" || !open) return;
 
     setOverlayOpen(true, { chromeSampler });
