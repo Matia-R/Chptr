@@ -84,6 +84,13 @@ const DrawerContent = React.forwardRef<
     header?: React.ReactNode;
     bottomUnderlay?: boolean;
     bottomUnderlayHeight?: number;
+    /**
+     * Solid drawer-colored strip seated on the keyboard (`bottom` offset).
+     * iOS 26 Safari samples this for the URL-field tint; list rows inside a
+     * tall sheet do not give it a stable color.
+     */
+    bottomChromeLipHeight?: number;
+    bottomChromeLipOffset?: number;
     /** Visual placement — pair with Drawer `direction` (`left` / `bottom`). */
     side?: "bottom" | "left" | "right";
   }
@@ -96,6 +103,8 @@ const DrawerContent = React.forwardRef<
       header,
       bottomUnderlay = false,
       bottomUnderlayHeight,
+      bottomChromeLipHeight,
+      bottomChromeLipOffset = 0,
       side = "bottom",
       children,
       ...props
@@ -104,6 +113,8 @@ const DrawerContent = React.forwardRef<
   ) => {
     const isSideDrawer = side === "left" || side === "right";
     const resolvedShowHandle = showHandle ?? !isSideDrawer;
+    const showChromeLip =
+      !isSideDrawer && !!bottomChromeLipHeight && bottomChromeLipHeight > 0;
 
     return (
       <DrawerPortal>
@@ -141,6 +152,18 @@ const DrawerContent = React.forwardRef<
 
           {children}
         </DrawerPrimitive.Content>
+
+        {showChromeLip ? (
+          <div
+            aria-hidden="true"
+            data-drawer-chrome-lip=""
+            className="pointer-events-none fixed inset-x-0 z-[51] bg-sidebar"
+            style={{
+              bottom: `${bottomChromeLipOffset}px`,
+              height: `${bottomChromeLipHeight}px`,
+            }}
+          />
+        ) : null}
       </DrawerPortal>
     );
   },

@@ -14,14 +14,13 @@ export type DrawerKeyboardStyle = CSSProperties & {
  * tint. Short field drawers stay under that line and update the tint; the tall
  * search sheet does not unless we cap it.
  */
-export const MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO = 0.85;
+export const MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO = 0.75;
 
 /**
- * Extra underlay into the visual viewport so a solid `bg-sidebar` layer sits
- * under Safari's URL field. Without this, hit-testing at the vv bottom lands on
- * list rows inside a tall sheet and Safari keeps the page color.
+ * Extra underlay into the visual viewport (behind the keyboard + a lip under
+ * the URL field).
  */
-export const MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX = 72;
+export const MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX = 96;
 
 /**
  * Keeps a bottom drawer pinned above the software keyboard, and caps its height
@@ -95,5 +94,10 @@ export function useMobileDrawerKeyboardOffset(open: boolean) {
     ? keyboardOffset + MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX
     : 0;
 
-  return { keyboardOffset, underlayHeight, drawerStyle };
+  return {
+    keyboardOffset,
+    underlayHeight,
+    chromeLipHeight: keyboardOpen ? MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX : 0,
+    drawerStyle,
+  };
 }

@@ -198,7 +198,7 @@ export function CommandMenu() {
         ref={inputRef}
         value={search}
         onValueChange={setSearch}
-        placeholder="Search or type a command..."
+        placeholder="Search documents or commands…"
         data-command-menu-input=""
         className={isMobile ? "text-base" : undefined}
         autoCapitalize={isMobile ? "none" : undefined}
@@ -272,6 +272,7 @@ export function CommandMenu() {
           if (!next) setSearch("");
           setOpen(next);
         }}
+        safariChromeLip
         header={
           <MobileDrawerScreenHeader
             label="Search"

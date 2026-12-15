@@ -37,7 +37,7 @@ Standalone single-field edit (no stack): `MobileFormDrawer`.
   - Open a controlled field drawer with `runWithMobileDrawerOpenSync(() => setOpen(true))` then `focusMobileDrawerInput(ref.current)` (see `document-breadcrumb.tsx`).
   Do **not** rely on `useEffect`, `requestAnimationFrame`, or animation-complete handlers to open the keyboard.
 - **Nav → search handoff**: open the command sheet before closing the mobile nav in the same `runWithMobileDrawerOpenSync` turn. Overlay chrome is ref-counted in `setOverlayOpen` so closing the nav cannot clear the search sheet's Safari bottom tint.
-- **iOS 26 Safari bottom tint**: WebKit colors the strip behind the URL field from the fixed element at the visual-viewport bottom. Sheets ≥90% of that height keep the previous page tint; short field drawers update it. `MobileMenuDrawer` caps height under that line while the keyboard is open, drops `mt-24`, and extends the sidebar-colored underlay into the vv so sampling hits solid drawer color—not list rows. Size tall bodies from `var(--mobile-drawer-max-height)`.
+- **iOS 26 Safari bottom tint**: WebKit colors the strip behind the URL field from the fixed element at the visual-viewport bottom. Sheets ≥90% of that height keep the previous page tint; list rows at the sample point also fail to give a stable color. `MobileMenuDrawer` caps height while the keyboard is open, drops `mt-24`, extends the underlay, and paints a short solid `bg-sidebar` lip on top at the vv bottom (`data-drawer-chrome-lip`) so sampling matches field drawers. Size tall bodies from `var(--mobile-drawer-max-height)`.
 
 ## Do not
 
