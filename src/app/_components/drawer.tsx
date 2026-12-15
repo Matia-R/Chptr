@@ -115,6 +115,7 @@ const DrawerContent = React.forwardRef<
         {bottomUnderlay && bottomUnderlayHeight && bottomUnderlayHeight > 0 ? (
           <div
             aria-hidden="true"
+            data-dx-underlay=""
             className="pointer-events-none fixed inset-x-0 bottom-0 z-50 bg-sidebar"
             style={{ height: `${bottomUnderlayHeight}px` }}
           />

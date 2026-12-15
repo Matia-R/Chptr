@@ -1,11 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Drawer, DrawerContent, DrawerTrigger } from "~/app/_components/drawer";
 import { cn } from "~/lib/utils";
 
 import { MOBILE_DRAWER_SHELL_CLASS } from "./constants";
+import {
+  DrawerDiagnostics,
+  readDrawerDiagnosticsMode,
+} from "./drawer-diagnostics";
 import { useMobileDrawerKeyboardOffset } from "./use-mobile-drawer-keyboard";
 
 export type MobileMenuDrawerProps = {
@@ -43,6 +47,14 @@ export function MobileMenuDrawer({
   dismissible = true,
 }: MobileMenuDrawerProps) {
   const { keyboardOffset, drawerStyle } = useMobileDrawerKeyboardOffset(open);
+  const [dxMode, setDxMode] = useState<string | null>(null);
+  useEffect(() => {
+    setDxMode(readDrawerDiagnosticsMode());
+  }, [open]);
+  const style =
+    dxMode === "short" && keyboardOffset > 0
+      ? { ...drawerStyle, maxHeight: "40vh" }
+      : drawerStyle;
 
   return (
     <Drawer
@@ -54,13 +66,14 @@ export function MobileMenuDrawer({
       {trigger ? <DrawerTrigger asChild>{trigger}</DrawerTrigger> : null}
 
       <DrawerContent
-        bottomUnderlay={keyboardOffset > 0}
+        bottomUnderlay={dxMode !== "nounderlay" && keyboardOffset > 0}
         bottomUnderlayHeight={keyboardOffset}
         header={header}
-        style={drawerStyle}
+        style={style}
         className={cn(MOBILE_DRAWER_SHELL_CLASS, className)}
       >
         {children}
+        {open && dxMode ? <DrawerDiagnostics mode={dxMode} /> : null}
       </DrawerContent>
     </Drawer>
   );
