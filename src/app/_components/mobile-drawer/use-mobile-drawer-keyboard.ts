@@ -7,15 +7,14 @@ export type DrawerKeyboardStyle = CSSProperties & {
   "--mobile-drawer-max-height"?: string;
 };
 
-/**
- * iOS 26 Safari colors the strip behind its URL field from the fixed element at
- * the bottom of the visual viewport (WebKit `fixedContainerEdges`). A sheet at
- * ≥90% of that height is treated as viewport-sized and keeps the previous page
- * tint. Short field drawers stay under that line and update the tint; the tall
- * search sheet does not unless we cap it.
- */
-/** Match short field-drawer proportions while the keyboard is open. */
-export const MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO = 0.5;
+export type MobileDrawerKeyboardOptions = {
+  /**
+   * Search always focuses an input, so size for a keyboard-open viewport from
+   * the first frame. Avoids opening tall then snapping shorter when the
+   * keyboard reports.
+   */
+  anticipateKeyboard?: boolean;
+};
 
 /**
  * Extra underlay into the visual viewport (behind the keyboard + a lip under
@@ -23,11 +22,25 @@ export const MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO = 0.5;
  */
 export const MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX = 96;
 
+/** Treat the software keyboard as open above this inset. */
+const KEYBOARD_OPEN_PX = 120;
+
+/**
+ * Pre-keyboard stand-in for the post-keyboard visual viewport. On phones the
+ * keyboard claims about half the layout viewport, so 50dvh matches the final
+ * sheet height closely enough to avoid a mid-open snap.
+ */
+const ANTICIPATED_KEYBOARD_MAX_HEIGHT = "min(38rem, 50dvh)";
+
 /**
  * Keeps a bottom drawer pinned above the software keyboard, and caps its height
  * to the visual viewport so long content stays reachable while typing.
  */
-export function useMobileDrawerKeyboardOffset(open: boolean) {
+export function useMobileDrawerKeyboardOffset(
+  open: boolean,
+  options: MobileDrawerKeyboardOptions = {},
+) {
+  const anticipateKeyboard = options.anticipateKeyboard === true;
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const [visualViewportHeight, setVisualViewportHeight] = useState<
     number | null
@@ -67,26 +80,25 @@ export function useMobileDrawerKeyboardOffset(open: boolean) {
     };
   }, [open]);
 
-  const keyboardOpen = keyboardOffset > 0;
+  const keyboardOpen = keyboardOffset >= KEYBOARD_OPEN_PX;
+  const awaitingKeyboard = anticipateKeyboard && open && !keyboardOpen;
 
   let maxHeight = "calc(100dvh - 16px)";
-  if (visualViewportHeight) {
-    maxHeight = keyboardOpen
-      ? `${Math.floor(
-          Math.min(
-            visualViewportHeight - 16,
-            visualViewportHeight * MOBILE_DRAWER_KEYBOARD_MAX_HEIGHT_RATIO,
-          ),
-        )}px`
-      : `calc(${visualViewportHeight}px - 16px)`;
+  if (keyboardOpen && visualViewportHeight) {
+    // Full visual viewport — document surface color handles Safari chrome.
+    maxHeight = `${Math.floor(visualViewportHeight - 16)}px`;
+  } else if (awaitingKeyboard) {
+    maxHeight = ANTICIPATED_KEYBOARD_MAX_HEIGHT;
+  } else if (visualViewportHeight) {
+    maxHeight = `calc(${visualViewportHeight}px - 16px)`;
   }
 
   const drawerStyle: DrawerKeyboardStyle = {
     bottom: `${keyboardOffset}px`,
     maxHeight,
-    // Tall sheets: `mt-24` can leave a gap above the keyboard on iOS once the
-    // sheet is capped to the visual viewport. Field editors stay short enough.
-    ...(keyboardOpen ? { marginTop: 0 } : {}),
+    // Tall sheets: drop `mt-24` whenever we expect / have a keyboard so the
+    // first frame and the settled frame share the same top edge.
+    ...(anticipateKeyboard || keyboardOpen ? { marginTop: 0 } : {}),
     "--mobile-keyboard-offset": `${keyboardOffset}px`,
     "--mobile-drawer-max-height": maxHeight,
   };
@@ -95,10 +107,19 @@ export function useMobileDrawerKeyboardOffset(open: boolean) {
     ? keyboardOffset + MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX
     : 0;
 
+  // Reserve lip space from the first frame when we know the keyboard is coming.
+  const chromeLipHeight =
+    anticipateKeyboard && open
+      ? MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX
+      : keyboardOpen
+        ? MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX
+        : 0;
+
   return {
     keyboardOffset,
+    keyboardOpen,
     underlayHeight,
-    chromeLipHeight: keyboardOpen ? MOBILE_DRAWER_KEYBOARD_CHROME_LIP_PX : 0,
+    chromeLipHeight,
     drawerStyle,
   };
 }

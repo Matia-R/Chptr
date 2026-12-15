@@ -26,9 +26,8 @@ export type MobileMenuDrawerProps = {
    */
   dismissible?: boolean;
   /**
-   * Paint a solid drawer-colored lip at the visual-viewport bottom while the
-   * keyboard is open so iOS 26 Safari can sample a stable tint. Use for tall
-   * sheets (search); short field editors already expose solid padding there.
+   * Tall sheets that autofocus an input (search). Sizes for the keyboard from
+   * the first frame and paints a solid lip for iOS 26 Safari chrome sampling.
    */
   safariChromeLip?: boolean;
 };
@@ -50,7 +49,9 @@ export function MobileMenuDrawer({
   safariChromeLip = false,
 }: MobileMenuDrawerProps) {
   const { keyboardOffset, underlayHeight, chromeLipHeight, drawerStyle } =
-    useMobileDrawerKeyboardOffset(open);
+    useMobileDrawerKeyboardOffset(open, {
+      anticipateKeyboard: safariChromeLip,
+    });
 
   // Paint the document background as sidebar before Safari's first keyboard
   // chrome sample. Tall sheets otherwise latch the page color (#1a1a1a).
@@ -80,7 +81,6 @@ export function MobileMenuDrawer({
         header={header}
         style={{
           ...drawerStyle,
-          // Keep list content above the Safari chrome lip.
           ...(safariChromeLip && chromeLipHeight
             ? { paddingBottom: chromeLipHeight }
             : {}),
