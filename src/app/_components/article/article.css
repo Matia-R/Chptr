@@ -215,6 +215,8 @@
     "Inter",
     sans-serif
   );
+  /* Editor title textarea: size to content before JS resize runs (ignored on h1). */
+  field-sizing: content;
 }
 
 /* Merriweather ships 400 and 700, not 600. Use the real bold cut. */
