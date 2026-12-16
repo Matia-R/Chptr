@@ -1,4 +1,5 @@
 import { cn } from "~/lib/utils";
+import { lockMobileDrawerPageScroll } from "~/app/_components/mobile-drawer/prevent-page-scroll";
 
 /** Solid scrim — no enter opacity animation (Vaul overlay stays invisible with fade-in-0). */
 export const drawerOverlayClass = cn(
@@ -165,6 +166,58 @@ export type SetOverlayOpenOptions = {
  */
 let overlayLocks = 0;
 let chromeSamplerLocks = 0;
+let releaseAppScrollFreeze: (() => void) | null = null;
+let releasePageScrollLock: (() => void) | null = null;
+
+/**
+ * Keep the document scroll position frozen while a drawer is open. Overflow
+ * hidden alone does not stop iOS from mutating scrollTop when focusing an
+ * input in a portaled sheet.
+ */
+function freezeAppScrollRoot() {
+  const root = document.querySelector("[data-app-scroll-root]");
+  // Duck-type so Node test fixtures (no DOM globals) can still exercise chrome.
+  if (
+    !root ||
+    typeof root !== "object" ||
+    !("scrollTop" in root) ||
+    typeof (root as HTMLElement).addEventListener !== "function" ||
+    typeof (root as HTMLElement).removeEventListener !== "function"
+  ) {
+    return () => undefined;
+  }
+
+  const scrollRoot = root as HTMLElement;
+  const scrollTop = scrollRoot.scrollTop;
+  const onScroll = () => {
+    if (scrollRoot.scrollTop !== scrollTop) {
+      scrollRoot.scrollTop = scrollTop;
+    }
+  };
+
+  scrollRoot.addEventListener("scroll", onScroll);
+  return () => {
+    scrollRoot.removeEventListener("scroll", onScroll);
+    scrollRoot.scrollTop = scrollTop;
+  };
+}
+
+function syncDocumentScrollLocks() {
+  if (overlayLocks > 0) {
+    if (!releaseAppScrollFreeze) {
+      releaseAppScrollFreeze = freezeAppScrollRoot();
+    }
+    if (!releasePageScrollLock) {
+      releasePageScrollLock = lockMobileDrawerPageScroll();
+    }
+    return;
+  }
+
+  releaseAppScrollFreeze?.();
+  releaseAppScrollFreeze = null;
+  releasePageScrollLock?.();
+  releasePageScrollLock = null;
+}
 
 function syncOverlayDom() {
   const html = document.documentElement;
@@ -181,6 +234,7 @@ function syncOverlayDom() {
     delete html.dataset.drawerChromeSampler;
   }
 
+  syncDocumentScrollLocks();
   refreshOverlayChrome();
 }
 

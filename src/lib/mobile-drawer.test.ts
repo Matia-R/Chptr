@@ -53,6 +53,10 @@ const { MobileDrawerScreenHeader } = await import(
 const { useMobileDrawerKeyboardOffset } = await import(
   "../app/_components/mobile-drawer/use-mobile-drawer-keyboard.ts"
 );
+const {
+  lockMobileDrawerPageScroll,
+  suppressSafariInputScroll,
+} = await import("../app/_components/mobile-drawer/prevent-page-scroll.ts");
 
 function installGlobal(
   key: "window" | "document" | "HTMLElement",
@@ -222,6 +226,41 @@ describe("shared mobile drawer chrome", () => {
     assert.deepEqual(dataset, { surfaceChrome: "sidebar" });
     assert.deepEqual(colors(), ["#f8f7f6", "#242424", "#f8f7f6"]);
   });
+
+  test("freezes the app scroll root while a drawer overlay is open", (t) => {
+    const listeners = new Map<string, Set<EventListener>>();
+    const root = {
+      scrollTop: 240,
+      addEventListener(type: string, listener: EventListener) {
+        const set = listeners.get(type) ?? new Set();
+        set.add(listener);
+        listeners.set(type, set);
+      },
+      removeEventListener(type: string, listener: EventListener) {
+        listeners.get(type)?.delete(listener);
+      },
+    };
+
+    const { openDrawer, document } = chromeFixture(t);
+    const originalQuery = document.querySelector.bind(document);
+    document.querySelector = ((selector: string) => {
+      if (selector === "[data-app-scroll-root]") return root;
+      return originalQuery(selector);
+    }) as typeof document.querySelector;
+
+    const close = openDrawer();
+    assert.equal(listeners.get("scroll")?.size, 1);
+
+    root.scrollTop = 12;
+    for (const listener of listeners.get("scroll") ?? []) {
+      listener(new Event("scroll"));
+    }
+    assert.equal(root.scrollTop, 240);
+
+    close();
+    assert.equal(listeners.get("scroll")?.size ?? 0, 0);
+    assert.equal(root.scrollTop, 240);
+  });
 });
 
 function renderHeader(props: Parameters<typeof MobileDrawerScreenHeader>[0]) {
@@ -378,6 +417,55 @@ function mountKeyboardProbe(t: TestContext, viewport?: TestViewport) {
     commits: () => commits,
   };
 }
+
+describe("mobile drawer page scroll lock", () => {
+  test("parks a focused input off-screen before Safari can pan", (t) => {
+    const frames: Array<() => void> = [];
+    const restoreWindow = installGlobal("window", {
+      requestAnimationFrame(cb: () => void) {
+        frames.push(cb);
+        return frames.length;
+      },
+    });
+    t.after(restoreWindow);
+
+    const input = { style: { transform: "" } };
+    suppressSafariInputScroll(input as HTMLElement);
+    assert.equal(input.style.transform, "translateY(-2000px)");
+    assert.equal(frames.length, 1);
+    frames[0]!();
+    assert.equal(input.style.transform, "");
+  });
+
+  test("attaches page pan guards while a drawer overlay is open", (t) => {
+    let scrollToCalls = 0;
+    const document = Object.assign(new EventTarget(), {
+      documentElement: {},
+      body: {},
+      scrollingElement: null,
+    });
+    const viewport = new TestViewport();
+    const restoreDocument = installGlobal("document", document);
+    const restoreWindow = installGlobal(
+      "window",
+      Object.assign(new EventTarget(), {
+        scrollTo() {
+          scrollToCalls += 1;
+        },
+        visualViewport: viewport,
+        HTMLIFrameElement: class {},
+      }),
+    );
+    t.after(() => {
+      restoreWindow();
+      restoreDocument();
+    });
+
+    const unlock = lockMobileDrawerPageScroll();
+    assert.ok(scrollToCalls >= 1);
+    unlock();
+  });
+});
 
 describe("mobile drawer keyboard sizing", () => {
   test("anticipates the keyboard and switches to viewport sizing at the open threshold", (t) => {

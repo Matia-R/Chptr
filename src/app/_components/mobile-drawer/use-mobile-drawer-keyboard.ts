@@ -29,6 +29,10 @@ const ANTICIPATED_KEYBOARD_MAX_HEIGHT = "min(38rem, 50dvh)";
 /**
  * Keeps a bottom drawer pinned above the software keyboard, and caps its height
  * to the visual viewport so long content stays reachable while typing.
+ *
+ * Does not move the document underneath — page pan is prevented separately
+ * (`lockMobileDrawerPageScroll`). `offsetTop` only adjusts the sheet's own
+ * `bottom` if Safari still reports a residual pan.
  */
 export function useMobileDrawerKeyboardOffset(
   open: boolean,
