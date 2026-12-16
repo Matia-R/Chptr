@@ -50,10 +50,13 @@ const { Drawer } = await import("../app/_components/drawer.tsx");
 const { MobileDrawerScreenHeader } = await import(
   "../app/_components/mobile-drawer/mobile-drawer-screen-header.tsx"
 );
+const { useMobileDrawerKeyboardOffset } = await import(
+  "../app/_components/mobile-drawer/use-mobile-drawer-keyboard.ts"
+);
 const {
-  useMobileDrawerKeyboardOffset,
-  VISUAL_VIEWPORT_OFFSET_TOP_VAR,
-} = await import("../app/_components/mobile-drawer/use-mobile-drawer-keyboard.ts");
+  lockMobileDrawerPageScroll,
+  suppressSafariInputScroll,
+} = await import("../app/_components/mobile-drawer/prevent-page-scroll.ts");
 
 function installGlobal(
   key: "window" | "document" | "HTMLElement",
@@ -365,20 +368,9 @@ class TestViewport extends EventTarget {
 }
 
 function mountKeyboardProbe(t: TestContext, viewport?: TestViewport) {
-  const cssVars: Record<string, string> = {};
   const document = Object.assign(new EventTarget(), {
     nodeType: 9,
     activeElement: null,
-    documentElement: {
-      style: {
-        setProperty(name: string, value: string) {
-          cssVars[name] = value;
-        },
-        removeProperty(name: string) {
-          delete cssVars[name];
-        },
-      },
-    },
   });
   const restoreDocument = installGlobal("document", document);
   const restoreWindow = installGlobal("window", {
@@ -423,19 +415,66 @@ function mountKeyboardProbe(t: TestContext, viewport?: TestViewport) {
       return result;
     },
     commits: () => commits,
-    cssVars: () => ({ ...cssVars }),
   };
 }
+
+describe("mobile drawer page scroll lock", () => {
+  test("parks a focused input off-screen before Safari can pan", (t) => {
+    const frames: Array<() => void> = [];
+    const restoreWindow = installGlobal("window", {
+      requestAnimationFrame(cb: () => void) {
+        frames.push(cb);
+        return frames.length;
+      },
+    });
+    t.after(restoreWindow);
+
+    const input = { style: { transform: "" } };
+    suppressSafariInputScroll(input as HTMLElement);
+    assert.equal(input.style.transform, "translateY(-2000px)");
+    assert.equal(frames.length, 1);
+    frames[0]!();
+    assert.equal(input.style.transform, "");
+  });
+
+  test("attaches page pan guards while a drawer overlay is open", (t) => {
+    let scrollToCalls = 0;
+    const document = Object.assign(new EventTarget(), {
+      documentElement: {},
+      body: {},
+      scrollingElement: null,
+    });
+    const viewport = new TestViewport();
+    const restoreDocument = installGlobal("document", document);
+    const restoreWindow = installGlobal(
+      "window",
+      Object.assign(new EventTarget(), {
+        scrollTo() {
+          scrollToCalls += 1;
+        },
+        visualViewport: viewport,
+        HTMLIFrameElement: class {},
+      }),
+    );
+    t.after(() => {
+      restoreWindow();
+      restoreDocument();
+    });
+
+    const unlock = lockMobileDrawerPageScroll();
+    assert.ok(scrollToCalls >= 1);
+    unlock();
+  });
+});
 
 describe("mobile drawer keyboard sizing", () => {
   test("anticipates the keyboard and switches to viewport sizing at the open threshold", (t) => {
     const viewport = new TestViewport();
-    const { render, viewportEvent, cssVars } = mountKeyboardProbe(t, viewport);
+    const { render, viewportEvent } = mountKeyboardProbe(t, viewport);
     const initial = render(true, true);
     assert.equal(initial.drawerStyle.maxHeight, "min(38rem, 50dvh)");
     assert.equal(initial.drawerStyle.marginTop, 0);
     assert.equal(initial.underlayHeight, 0);
-    assert.equal(cssVars()[VISUAL_VIEWPORT_OFFSET_TOP_VAR], "0px");
 
     viewport.height = 670.4;
     viewport.offsetTop = 10.2;
@@ -444,7 +483,6 @@ describe("mobile drawer keyboard sizing", () => {
     assert.equal(partial.keyboardOpen, false);
     assert.equal(partial.underlayHeight, 0);
     assert.equal(partial.drawerStyle.maxHeight, initial.drawerStyle.maxHeight);
-    assert.equal(cssVars()[VISUAL_VIEWPORT_OFFSET_TOP_VAR], "10px");
 
     viewport.offsetTop = 9.3;
     const settled = viewportEvent("scroll");
@@ -453,18 +491,6 @@ describe("mobile drawer keyboard sizing", () => {
     assert.equal(settled.drawerStyle.bottom, "120px");
     assert.equal(settled.drawerStyle.maxHeight, "654px");
     assert.equal(settled.drawerStyle["--mobile-drawer-max-height"], "654px");
-    assert.equal(cssVars()[VISUAL_VIEWPORT_OFFSET_TOP_VAR], "9px");
-  });
-
-  test("clears the visual-viewport offset var when the drawer closes", (t) => {
-    const viewport = new TestViewport();
-    const { render, viewportEvent, cssVars } = mountKeyboardProbe(t, viewport);
-    render(true, true);
-    viewport.offsetTop = 48;
-    viewportEvent("scroll");
-    assert.equal(cssVars()[VISUAL_VIEWPORT_OFFSET_TOP_VAR], "48px");
-    render(false);
-    assert.equal(cssVars()[VISUAL_VIEWPORT_OFFSET_TOP_VAR], undefined);
   });
 
   test("ordinary drawers preserve the top margin without a keyboard and reset on close", (t) => {

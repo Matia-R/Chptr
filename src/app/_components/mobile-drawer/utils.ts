@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 
 import { MOBILE_DRAWER_KEYBOARD_SHELL_EXTRA_PX } from "./constants";
+import { suppressSafariInputScroll } from "./prevent-page-scroll";
 
 /**
  * Run state updates that mount a keyboard field inside the current user
@@ -80,6 +81,9 @@ export function focusMobileDrawerInput(
   input: HTMLInputElement | HTMLTextAreaElement | null,
 ) {
   if (!input) return;
+  // Park the field off-screen before focus so Safari does not pan the page
+  // (preventScroll alone is not enough on iOS).
+  suppressSafariInputScroll(input);
   try {
     input.focus({ preventScroll: true });
     if (input instanceof HTMLInputElement) {

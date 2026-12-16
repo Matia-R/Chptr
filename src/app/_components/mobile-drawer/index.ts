@@ -29,3 +29,8 @@ export {
   runWithMobileDrawerOpenSync,
   waitForMobileDrawerKeyboardDismiss,
 } from "./utils";
+
+export {
+  lockMobileDrawerPageScroll,
+  suppressSafariInputScroll,
+} from "./prevent-page-scroll";

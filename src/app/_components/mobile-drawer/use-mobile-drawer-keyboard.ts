@@ -27,26 +27,12 @@ const KEYBOARD_OPEN_PX = 120;
 const ANTICIPATED_KEYBOARD_MAX_HEIGHT = "min(38rem, 50dvh)";
 
 /**
- * Written while a keyboard drawer is open. CSS counter-translates the app
- * shell by this amount so iOS Safari's visual-viewport pan does not drag the
- * document underneath the portaled drawer (see globals.css).
- */
-export const VISUAL_VIEWPORT_OFFSET_TOP_VAR = "--visual-viewport-offset-top";
-
-function syncVisualViewportOffsetTop(offsetTop: number) {
-  document.documentElement.style.setProperty(
-    VISUAL_VIEWPORT_OFFSET_TOP_VAR,
-    `${Math.max(0, Math.round(offsetTop))}px`,
-  );
-}
-
-function clearVisualViewportOffsetTop() {
-  document.documentElement.style.removeProperty(VISUAL_VIEWPORT_OFFSET_TOP_VAR);
-}
-
-/**
  * Keeps a bottom drawer pinned above the software keyboard, and caps its height
  * to the visual viewport so long content stays reachable while typing.
+ *
+ * Does not move the document underneath — page pan is prevented separately
+ * (`lockMobileDrawerPageScroll`). `offsetTop` only adjusts the sheet's own
+ * `bottom` if Safari still reports a residual pan.
  */
 export function useMobileDrawerKeyboardOffset(
   open: boolean,
@@ -64,16 +50,12 @@ export function useMobileDrawerKeyboardOffset(
     if (!open) {
       setKeyboardOffset(0);
       setVisualViewportHeight(null);
-      clearVisualViewportOffsetTop();
       return;
     }
 
     const viewport = window.visualViewport;
 
-    if (!viewport) {
-      clearVisualViewportOffsetTop();
-      return;
-    }
+    if (!viewport) return;
 
     const updateViewport = () => {
       const nextKeyboardOffset = Math.max(
@@ -83,8 +65,6 @@ export function useMobileDrawerKeyboardOffset(
 
       setKeyboardOffset(nextKeyboardOffset);
       setVisualViewportHeight(viewport.height);
-      // Cancel Safari's keyboard pan on the app shell (drawer is portaled out).
-      syncVisualViewportOffsetTop(viewport.offsetTop);
     };
 
     updateViewport();
@@ -95,7 +75,6 @@ export function useMobileDrawerKeyboardOffset(
     return () => {
       viewport.removeEventListener("resize", updateViewport);
       viewport.removeEventListener("scroll", updateViewport);
-      clearVisualViewportOffsetTop();
     };
   }, [open]);
 

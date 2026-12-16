@@ -1,4 +1,5 @@
 import { cn } from "~/lib/utils";
+import { lockMobileDrawerPageScroll } from "~/app/_components/mobile-drawer/prevent-page-scroll";
 
 /** Solid scrim — no enter opacity animation (Vaul overlay stays invisible with fade-in-0). */
 export const drawerOverlayClass = cn(
@@ -166,6 +167,7 @@ export type SetOverlayOpenOptions = {
 let overlayLocks = 0;
 let chromeSamplerLocks = 0;
 let releaseAppScrollFreeze: (() => void) | null = null;
+let releasePageScrollLock: (() => void) | null = null;
 
 /**
  * Keep the document scroll position frozen while a drawer is open. Overflow
@@ -200,16 +202,21 @@ function freezeAppScrollRoot() {
   };
 }
 
-function syncAppScrollFreeze() {
+function syncDocumentScrollLocks() {
   if (overlayLocks > 0) {
     if (!releaseAppScrollFreeze) {
       releaseAppScrollFreeze = freezeAppScrollRoot();
+    }
+    if (!releasePageScrollLock) {
+      releasePageScrollLock = lockMobileDrawerPageScroll();
     }
     return;
   }
 
   releaseAppScrollFreeze?.();
   releaseAppScrollFreeze = null;
+  releasePageScrollLock?.();
+  releasePageScrollLock = null;
 }
 
 function syncOverlayDom() {
@@ -227,7 +234,7 @@ function syncOverlayDom() {
     delete html.dataset.drawerChromeSampler;
   }
 
-  syncAppScrollFreeze();
+  syncDocumentScrollLocks();
   refreshOverlayChrome();
 }
 

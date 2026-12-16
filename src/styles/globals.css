@@ -129,18 +129,6 @@ body {
     z-index: 0;
   }
 
-  /*
-   * iOS Safari pans the visual viewport when a drawer input is focused so the
-   * field stays above the keyboard. That pan slides every position:fixed layer
-   * — including the app shell — upward. The portaled drawer compensates via its
-   * own bottom offset; counter-translate the shell so the open document stays
-   * put underneath. --visual-viewport-offset-top is written by
-   * useMobileDrawerKeyboardOffset while a keyboard drawer is open.
-   */
-  html[data-drawer-overlay] .group\/sidebar-wrapper {
-    transform: translate3d(0, var(--visual-viewport-offset-top, 0px), 0);
-  }
-
   @media (max-width: 767px) {
     html[data-overlay-open] [data-app-header] {
       pointer-events: none;
@@ -265,16 +253,29 @@ html.dark[data-surface-chrome="sidebar"] body {
   }
 }
 
-/* Vaul / Radix scroll lock. */
+/*
+ * Vaul / Radix scroll lock. Prefer overflow lock over position:fixed — fixed
+ * body + keyboard focus is what makes iOS pan the document under drawers.
+ * Width still cancels RemoveScroll's scrollbar gutter jump.
+ */
 html body[data-scroll-locked] {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
+  overflow: hidden !important;
   width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
 }
 
+/* Nested document scroller + root — drawers layer on top; page does not move. */
+html[data-drawer-overlay],
+html[data-drawer-overlay] body {
+  overflow: hidden !important;
+}
+
 html[data-drawer-overlay] [data-app-scroll-root] {
   overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+html[data-drawer-overlay] [data-vaul-drawer] {
+  touch-action: pan-y;
 }
