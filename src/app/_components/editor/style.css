@@ -865,8 +865,11 @@
 .bn-default-styles {
   font-size: 16px;
   font-weight: 400;
+  /* next/font Inter (--font-inter), not the literal "Inter" family from
+     BlockNote's optional font CSS — that face has no font-display and FOITs
+     the app chrome when the editor chunk first injects it. */
   font-family:
-    Inter,
+    var(--font-inter),
     SF Pro Display,
     -apple-system,
     BlinkMacSystemFont,
@@ -1009,9 +1012,9 @@
   --bn-colors-highlights-purple-background: #eae4f2;
   --bn-colors-highlights-pink-text: #ad1a72;
   --bn-colors-highlights-pink-background: #f4dfeb;
-  --bn-font-family: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont,
-    "Open Sans", "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell",
-    "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+  --bn-font-family: var(--font-inter), "SF Pro Display", -apple-system,
+    BlinkMacSystemFont, "Open Sans", "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
+    "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
   --bn-border-radius: var(--radius-sm);
   --bn-shadow-medium: 0 4px 12px var(--bn-colors-shadow);
   --bn-shadow-light: 0 2px 6px var(--bn-colors-border);
@@ -2249,12 +2252,13 @@
   z-index: 5 !important;
 }
 
-/* Document face is --document-font-family. Inter when a document has no font set. */
+/* Document face is --document-font-family. next/font Inter when unset. */
 .bn-container {
   --bn-font-family: var(
     --document-font-family,
     var(--font-inter),
-    "Inter",
+    ui-sans-serif,
+    system-ui,
     sans-serif
   );
 }
@@ -2275,7 +2279,7 @@
 .bn-container .bn-suggestion-menu,
 .bn-container .bn-suggestion-menu *,
 .bn-container .bn-editor .bn-collaboration-cursor__label {
-  font-family: var(--font-inter), "Inter", sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* BlockNote freezes the toolbar as HTML while fading out. Keep any leftover
