@@ -1,10 +1,15 @@
 "use client";
 
-import "@blocknote/core/fonts/inter.css";
 import { BlockNoteView } from "@blocknote/shadcn";
 import "~/app/_components/article/article.css";
 import "./style.css";
 import "~/app/_components/article/editor-article.css";
+// Do not import @blocknote/core/fonts/inter.css. Those @font-face rules use the
+// literal family name "Inter" with no font-display (Safari treats that as a
+// block period). Injecting them when this dynamic chunk first loads blanks
+// every UI glyph that resolves through Inter — header title + Aa — for a
+// frame while the ⋮ SVG stays put. next/font already provides Inter via
+// --font-inter; style.css points BlockNote at that.
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlockNoteSchema, defaultBlockSpecs } from "@blocknote/core";
