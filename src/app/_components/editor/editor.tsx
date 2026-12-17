@@ -30,6 +30,7 @@ import { EditorSlashMenu } from "./slash-menu";
 import { useDocumentEditorStore } from "./document-editor-store";
 import { useDocumentFont } from "~/hooks/use-document-font";
 import { documentFontStyle } from "~/lib/document-fonts";
+import { cn } from "~/lib/utils";
 
 type Theme = "light" | "dark" | "system";
 
@@ -64,8 +65,20 @@ export default function Editor({
   const { theme } = useTheme();
   const [currentTheme, setCurrentTheme] = useState<Theme>(theme as Theme);
   const { fontId } = useDocumentFont();
+  // Keep title + body invisible until the title height is stable (multiline
+  // titles size from rows=1 → scrollHeight; revealing early shifts the body).
+  const [layoutReady, setLayoutReady] = useState(false);
 
   const setDocumentEditor = useDocumentEditorStore((s) => s.setEditor);
+
+  // Failsafe if font/title readiness never signals (should be rare).
+  useEffect(() => {
+    if (layoutReady) return;
+    const timeoutId = window.setTimeout(() => {
+      setLayoutReady(true);
+    }, 2500);
+    return () => window.clearTimeout(timeoutId);
+  }, [layoutReady]);
 
   const editor = useCreateBlockNote(
     {
@@ -184,8 +197,9 @@ export default function Editor({
 
   return (
     <div
-      className="document-type"
+      className={cn("document-type", !layoutReady && "invisible")}
       data-document-font={fontId ?? undefined}
+      aria-busy={!layoutReady}
       style={fontId ? documentFontStyle(fontId) : undefined}
     >
       <div
@@ -194,7 +208,12 @@ export default function Editor({
           paddingInline: "var(--document-content-inline-padding, 44px)",
         }}
       >
-        <DocumentEditorTitle editable={editable} />
+        <DocumentEditorTitle
+          editable={editable}
+          fontKey={fontId}
+          layoutReady={layoutReady}
+          onLayoutReady={() => setLayoutReady(true)}
+        />
       </div>
       <div ref={editorContainerRef} className="contents">
         <BlockNoteView
