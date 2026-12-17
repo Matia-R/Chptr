@@ -32,6 +32,8 @@ type DocumentEditorTitleProps = {
    * typeface before the document is shown.
    */
   fontKey?: string | null;
+  /** True once the parent has revealed the editor (no longer `invisible`). */
+  layoutReady?: boolean;
   /** Fires once the title height is stable enough for a single paint. */
   onLayoutReady?: () => void;
 };
@@ -40,6 +42,7 @@ type DocumentEditorTitleProps = {
 export function DocumentEditorTitle({
   editable,
   fontKey = null,
+  layoutReady = true,
   onLayoutReady,
 }: DocumentEditorTitleProps) {
   const { isNew } = useNewDocumentFlag();
@@ -147,16 +150,28 @@ export function DocumentEditorTitle({
     wasEditableRef.current = canEdit;
   }, [canEdit, cancelTitle]);
 
+  // Wait until the editor is visible — focus fails while the parent is
+  // `invisible`, and marking the attempt done then would skip autofocus.
   useEffect(() => {
-    if (!isNew || didFocusNewTitle.current || isLoading || !canEdit) return;
+    if (
+      !isNew ||
+      didFocusNewTitle.current ||
+      isLoading ||
+      !canEdit ||
+      !layoutReady
+    ) {
+      return;
+    }
     const field = fieldRef.current;
     if (!field) return;
     const id = window.setTimeout(() => {
       field.focus();
-      didFocusNewTitle.current = true;
+      if (document.activeElement === field) {
+        didFocusNewTitle.current = true;
+      }
     }, 0);
     return () => window.clearTimeout(id);
-  }, [isNew, isLoading, canEdit, editor]);
+  }, [isNew, isLoading, canEdit, layoutReady, editor]);
 
   // Parent keeps the editor invisible until the real title can measure.
   // Avoid a single-line skeleton → multiline title height jump.

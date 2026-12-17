@@ -211,6 +211,7 @@ export default function Editor({
         <DocumentEditorTitle
           editable={editable}
           fontKey={fontId}
+          layoutReady={layoutReady}
           onLayoutReady={() => setLayoutReady(true)}
         />
       </div>
