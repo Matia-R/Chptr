@@ -20,18 +20,6 @@ import { DocumentListSeedProvider } from "~/hooks/use-known-document-name";
 export const metadata: Metadata = {
   title: "Chptr",
   description: "A simple, elegant, and powerful note-taking app.",
-  icons: [
-    {
-      rel: "icon",
-      url: "/light_favicon.ico",
-      media: "(prefers-color-scheme: light)",
-    },
-    {
-      rel: "icon",
-      url: "/dark_favicon.ico",
-      media: "(prefers-color-scheme: dark)",
-    },
-  ],
 };
 
 async function getDocumentListSeed() {
