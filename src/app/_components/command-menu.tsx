@@ -278,7 +278,7 @@ export function CommandMenu() {
             >
               <BookOpen aria-hidden />
               Preview
-              {isMobile ? null : <CommandShortcut>⌘⇧P</CommandShortcut>}
+              {isMobile ? null : <CommandShortcut>⌘P</CommandShortcut>}
             </CommandItem>
           ) : null}
           <CommandItem

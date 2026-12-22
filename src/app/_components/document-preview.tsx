@@ -123,7 +123,7 @@ export function DocumentPreviewButton() {
     if (!available) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || event.altKey || !event.shiftKey) return;
+      if (event.repeat || event.altKey || event.shiftKey) return;
       if (!(event.metaKey || event.ctrlKey)) return;
       if (event.key.toLowerCase() !== "p") return;
       event.preventDefault();
@@ -143,7 +143,7 @@ export function DocumentPreviewButton() {
         <span className="inline-flex items-center gap-2">
           Preview
           <kbd className="font-sans text-[10px] font-normal text-muted-foreground">
-            ⌘⇧P
+            ⌘P
           </kbd>
         </span>
       }
