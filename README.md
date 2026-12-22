@@ -16,7 +16,7 @@ The hope is that we can build something that simplifies all the most archaic asp
 
 ## Is Chptr open source?
 
-Yep! all of the code is available to read, fork or contribute. That said, the current infrastructure, hosting and CI doesn't lend itself to having many developers working on it at the same time (at least not cheaply). 
+Yep! all of the code is available to read, fork or contribute. That said, the current infrastructure, hosting and CI doesn't lend itself to having many developers working on it at the same time (at least not cheaply).
 
 If you're interested in helping with the project, please reach out myself directly: [Matia Raspopovic](https://github.com/Matia-R).
 
@@ -24,7 +24,7 @@ Thank you for your understanding 🫶
 
 ## How it works ⚙️
 
-- **Write.** Documents open in a [BlockNote](https://www.blocknotejs.org/) editor (slash commands, code blocks with syntax highlighting, alert blocks, and an in-editor AI prompt).
+- **Write.** Documents open in a [BlockNote](https://www.blocknotejs.org/) editor (slash commands, code blocks with syntax highlighting, alert blocks, an in-editor AI prompt, and an inline thesaurus).
 - **Keep drafts in sync.** The editor is backed by a [Yjs](https://yjs.dev/) document. Open sessions connect to a PartyServer room on Cloudflare, which is the only process that writes the live document back to the database.
 - **Publish.** A published snapshot is a public article. Changing the author’s username or the slug leaves a redirect from the old path.
 - **Organize.** The sidebar lists documents. Trashed documents can be restored; expired trash is removed on a schedule in the database.
@@ -167,6 +167,24 @@ Step-by-step notes are in [PARTYKIT.md](./PARTYKIT.md).
 | `npm run lint` / `lint:fix`             | ESLint                      |
 | `npm run typecheck`                     | App and collab worker       |
 | `npm run format:check` / `format:write` | Prettier                    |
+| `npm test`                              | Unit tests                  |
+| `npm run thesaurus:build`               | Rebuild thesaurus assets    |
+
+## Thesaurus
+
+The editor includes a client-side English thesaurus. Select a word, or place the caret in or just after one, then cycle alternatives:
+
+- macOS: `⌥Tab` next, `⌥⇧Tab` previous
+- Windows/Linux: `Ctrl+Shift+.` next, `Ctrl+Shift+,` previous
+- Toolbar: **Synonyms** on the selection toolbar, including mobile
+
+The first press shows the first alternative inline. Repeat to cycle, including the original. Typing or moving the caret accepts the current word. Escape restores the original. Code blocks, multi-word selections, unknown words, and locked/offline editors are no-ops.
+
+Lookups run entirely in the browser after `/thesaurus/oewn-2026.json` loads (~1.4 MB gzipped). There is no per-word network request. On a warm Node run, sentence analysis and ranking averaged about 4 ms. Rebuild the asset with `npm run thesaurus:build`. Attribution is in [`public/thesaurus/ATTRIBUTION.txt`](./public/thesaurus/ATTRIBUTION.txt).
+
+In development, [`/dev/thesaurus`](http://localhost:3000/dev/thesaurus) shows targeting, part of speech, lemma, and ranked candidates for a sentence.
+
+V1 limits: English only; keyword overlap is a weak sense signal; comparative forms that need “more/most” are skipped; WordNet near-synonyms can still be imperfect.
 
 ## More documentation
 

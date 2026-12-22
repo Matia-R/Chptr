@@ -1,0 +1,25 @@
+Chptr thesaurus lexical assets
+================================
+
+These files are adapted from:
+
+1. Open English WordNet 2026
+   https://en-word.net/
+   Copyright (c) 2019-present, The Open English WordNet Team.
+   Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+   https://creativecommons.org/licenses/by/4.0/
+   Modifications: filtered to single-word English lemmas, grouped by sense,
+   expanded with adjective "similar" links and, when a sense has few synonyms,
+   immediate hyponyms, then ranked with a separate frequency list.
+
+2. Princeton WordNet 3.1
+   WordNet 3.1 Copyright 2011 by Princeton University. All rights reserved.
+   See WNDB_License.txt in this directory. The Princeton name is not used
+   to advertise this product.
+
+3. FrequencyWords English list (OpenSubtitles 2018, 50k)
+   https://github.com/hermitdave/FrequencyWords
+   Copyright (c) Hermit Dave
+   MIT License
+
+Rebuild with: npm run thesaurus:build

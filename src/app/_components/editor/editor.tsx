@@ -36,6 +36,7 @@ import { useDocumentEditorStore } from "./document-editor-store";
 import { useDocumentFont } from "~/hooks/use-document-font";
 import { documentFontStyle } from "~/lib/document-fonts";
 import { cn } from "~/lib/utils";
+import { useThesaurus } from "./thesaurus/use-thesaurus";
 
 type Theme = "light" | "dark" | "system";
 
@@ -114,6 +115,8 @@ export default function Editor({
     },
     [userName, userColor, provider, ydoc],
   );
+
+  useThesaurus(editor, editable);
 
   useEffect(() => {
     setDocumentEditor(editor);
