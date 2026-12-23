@@ -7,6 +7,7 @@ export type ThesaurusSession = {
   candidates: string[];
   index: number;
   marks: readonly Mark[];
+  id?: string;
 };
 
 export type ThesaurusPluginState = {

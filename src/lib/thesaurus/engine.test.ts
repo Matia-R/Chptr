@@ -121,6 +121,82 @@ describe("thesaurus engine", () => {
     ]);
   });
 
+  test("keeps room and student readings of bright distinct", () => {
+    const room = lookup("The bright room overlooked the garden.", "bright");
+    assert.ok(room.synonyms.slice(0, 3).includes("light"));
+
+    const student = lookup("A bright student asked a question.", "bright");
+    assert.ok(
+      student.synonyms.includes("smart") ||
+        student.synonyms.includes("brilliant"),
+    );
+
+    const sentence = "A bright student sat in a bright room.";
+    const first = sentence.indexOf("bright");
+    const second = sentence.indexOf("bright", first + 1);
+    const a = lookupSynonyms(dictionary, {
+      sentence,
+      from: first,
+      to: first + 6,
+    });
+    const b = lookupSynonyms(dictionary, {
+      sentence,
+      from: second,
+      to: second + 6,
+    });
+    const aStudent = a.context.find((word) => word.lemma === "student");
+    const aRoom = a.context.find((word) => word.lemma === "room");
+    const bStudent = b.context.find((word) => word.lemma === "student");
+    const bRoom = b.context.find((word) => word.lemma === "room");
+    assert.ok(aStudent && aRoom && bStudent && bRoom);
+    assert.ok(aStudent.weight > aRoom.weight);
+    assert.ok(bRoom.weight > bStudent.weight);
+    assert.ok(a.synonyms.slice(0, 3).includes("smart"));
+    assert.ok(b.synonyms.slice(0, 3).includes("light"));
+  });
+
+  test("matches business context to the operate sense of ran", () => {
+    const result = lookup("He ran a successful business.", "ran");
+    const operate = result.ranked.find(
+      (candidate) => candidate.lemma === "operate",
+    );
+    assert.ok(operate);
+    assert.ok(operate.signals.overlap > 0);
+    const park = lookup("He ran through the park.", "ran");
+    const parkOperate = park.ranked.find(
+      (candidate) => candidate.lemma === "operate",
+    );
+    assert.equal(parkOperate?.signals.overlap ?? 0, 0);
+  });
+
+  test("records cold, difficult, and proximity fixtures", () => {
+    const response = lookup("He gave her a cold response.", "cold");
+    const drink = lookup("She ordered a cold drink.", "cold");
+    const decision = lookup("She made a difficult decision.", "difficult");
+    assert.ok(response.synonyms.length > 0);
+    assert.ok(drink.synonyms.length > 0);
+    assert.ok(
+      decision.synonyms.slice(0, 3).includes("hard") ||
+        decision.synonyms.slice(0, 3).includes("tough"),
+    );
+
+    const sentence =
+      "The bright student walked into the classroom and turned on the lights.";
+    const bright = lookup(sentence, "bright");
+    const student = bright.context.find((word) => word.lemma === "student");
+    const lights = bright.context.find((word) => word.lemma === "light");
+    assert.ok(student && lights);
+    assert.ok(student.weight > lights.weight);
+  });
+
+  test("retrieves satisfaction adjectives for happy through expanded graph paths", () => {
+    const result = lookup("I'm happy with the product.", "happy");
+    const pool = result.ranked.map((candidate) => candidate.lemma);
+    for (const word of ["content", "contented", "satisfied", "pleased"]) {
+      assert.ok(pool.includes(word), `missing ${word} from candidate pool`);
+    }
+  });
+
   test("warm lookup stays within a small time budget", () => {
     lookup("She walked to the store.", "walked");
     const start = performance.now();

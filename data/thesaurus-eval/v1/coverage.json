@@ -1,0 +1,43 @@
+{
+  "categories": {
+    "polysemy": 69,
+    "grammatical-construction": 13,
+    "collocation": 20,
+    "verb-sense": 24,
+    "verb-tense": 14,
+    "noun-plurality": 9,
+    "comparative": 9,
+    "superlative": 9,
+    "abstract": 12,
+    "technical": 57,
+    "creative": 22,
+    "formal": 22,
+    "informal": 15,
+    "idiom": 10,
+    "rare-vocabulary": 10,
+    "negation": 9,
+    "repeated-target": 10,
+    "multi-token-candidate": 9,
+    "ambiguous-context": 9,
+    "no-suitable-replacement": 14,
+    "contrastive": 38,
+    "benchmark": 1132,
+    "sparse-human-references": 228,
+    "has-multiword-reference": 984,
+    "academic": 38,
+    "everyday": 34,
+    "product-business": 25,
+    "professional": 50,
+    "journalism": 25,
+    "personal-essay": 12,
+    "opinion": 24,
+    "regression": 22
+  },
+  "pos": {
+    "noun": 472,
+    "adjective": 361,
+    "verb": 486,
+    "adverb": 140
+  },
+  "duplicates": []
+}

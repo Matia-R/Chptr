@@ -1,0 +1,27 @@
+Chptr experimental contextual thesaurus models
+=============================================
+
+These assets are used only by the development-only masked-language-model
+thesaurus experiment. Production lookups continue to use the WordNet baseline
+and do not load these models.
+
+1. BERT-Tiny / BERT-Mini / BERT-Small
+   Source checkpoints:
+   - google/bert_uncased_L-2_H-128_A-2
+   - google/bert_uncased_L-4_H-256_A-4
+   - google/bert_uncased_L-4_H-512_A-8
+   Paper: Turc et al., Well-Read Students Learn Better, 2019.
+   License: Apache License 2.0
+   Local files are ONNX exports of the original masked-language-model heads,
+   then dynamically quantized to 8-bit weights for browser inference.
+
+2. DistilBERT base uncased
+   Source ONNX build: Xenova/distilbert-base-uncased
+   Original model: DistilBERT, Sanh et al., 2019.
+   License: Apache License 2.0
+
+3. Transformers.js and ONNX Runtime Web
+   @huggingface/transformers — Apache License 2.0
+   onnxruntime-web — MIT License
+
+Rebuild local BERT assets with: npm run mlm:prepare

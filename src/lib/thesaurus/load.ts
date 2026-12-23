@@ -12,7 +12,13 @@ export function loadThesaurusDictionary(
       cached = null;
       throw new Error(`Thesaurus asset failed to load (${response.status})`);
     }
-    return (await response.json()) as ThesaurusDictionary;
+    const dictionary = (await response.json()) as ThesaurusDictionary;
+    if (dictionary.version !== 2 && dictionary.version !== 3) {
+      throw new Error(
+        `Unsupported thesaurus asset version (${dictionary.version})`,
+      );
+    }
+    return dictionary;
   });
   return cached;
 }

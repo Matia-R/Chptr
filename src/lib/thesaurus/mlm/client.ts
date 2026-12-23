@@ -1,0 +1,164 @@
+import { getExperimentConfig } from "./experiment.ts";
+import type { MlmWorkerRequest, MlmWorkerResponse } from "./protocol.ts";
+import type {
+  ExperimentConfig,
+  MlmInferenceResult,
+  MlmStatus,
+} from "./types.ts";
+
+type Pending = {
+  resolve: (value: unknown) => void;
+  reject: (error: Error) => void;
+};
+
+let worker: Worker | null = null;
+let generation = 0;
+let status: MlmStatus | null = null;
+const pending = new Map<string, Pending>();
+const statusListeners = new Set<(status: MlmStatus) => void>();
+
+function requestId() {
+  return `mlm-${Math.random().toString(16).slice(2)}-${Date.now()}`;
+}
+
+function emit(next: MlmStatus) {
+  status = next;
+  for (const listener of statusListeners) listener(next);
+}
+
+function ensureWorker() {
+  if (worker) return worker;
+  worker = new Worker(new URL("./inference.worker.ts", import.meta.url));
+  worker.addEventListener(
+    "message",
+    (event: MessageEvent<MlmWorkerResponse>) => {
+      const message = event.data;
+      if (message.type === "status") {
+        emit(message.status);
+        if (message.requestId)
+          pending.get(message.requestId)?.resolve(message.status);
+        return;
+      }
+      if (message.type === "ready") {
+        emit(message.status);
+        pending.get(message.requestId)?.resolve(message.status);
+        pending.delete(message.requestId);
+        return;
+      }
+      if (message.type === "result") {
+        pending.get(message.requestId)?.resolve(message);
+        pending.delete(message.requestId);
+        return;
+      }
+      if (message.type === "error") {
+        if (message.status) emit(message.status);
+        pending.get(message.requestId)?.reject(new Error(message.error));
+        pending.delete(message.requestId);
+      }
+    },
+  );
+  worker.addEventListener("error", (event) => {
+    const error = new Error(event.message || "MLM worker failed");
+    for (const item of pending.values()) item.reject(error);
+    pending.clear();
+  });
+  return worker;
+}
+
+function send<T>(message: MlmWorkerRequest): Promise<T> {
+  const instance = ensureWorker();
+  return new Promise<T>((resolve, reject) => {
+    pending.set(message.requestId, {
+      resolve: (value) => resolve(value as T),
+      reject,
+    });
+    instance.postMessage(message);
+  });
+}
+
+export function getClientMlmStatus() {
+  return status;
+}
+
+export function subscribeMlmStatus(listener: (status: MlmStatus) => void) {
+  statusListeners.add(listener);
+  if (status) listener(status);
+  return () => {
+    statusListeners.delete(listener);
+  };
+}
+
+export function nextInferenceGeneration() {
+  generation += 1;
+  return generation;
+}
+
+export function currentInferenceGeneration() {
+  return generation;
+}
+
+export async function ensureMlmReady(
+  override?: Partial<ExperimentConfig>,
+): Promise<MlmStatus> {
+  const config = { ...getExperimentConfig(), ...override };
+  if (
+    status?.available &&
+    status.selectedModel === config.modelId &&
+    status.requestedBackend === config.backend &&
+    status.quantization === config.dtype
+  ) {
+    return status;
+  }
+  return send<MlmStatus>({
+    type: "init",
+    requestId: requestId(),
+    modelId: config.modelId,
+    backend: config.backend,
+    dtype: config.dtype,
+  });
+}
+
+export async function inferMasked(options: {
+  maskedText: string;
+  candidates: string[];
+  generation: number;
+  topK?: number;
+  multiTokenBudget?: number;
+  config?: Partial<ExperimentConfig>;
+}): Promise<{ result: MlmInferenceResult; workerRoundTripMs: number }> {
+  const config = {
+    ...getExperimentConfig(),
+    ...options.config,
+  };
+  const started =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  const response = await send<{
+    type: "result";
+    generation: number;
+    result: MlmInferenceResult;
+  }>({
+    type: "infer",
+    requestId: requestId(),
+    generation: options.generation,
+    maskedText: options.maskedText,
+    candidates: options.candidates,
+    topK: options.topK ?? 50,
+    contextWindowTokens: config.contextWindowTokens,
+    multiTokenBudget: options.multiTokenBudget ?? 32,
+  });
+  if (response.generation !== currentInferenceGeneration()) {
+    throw new Error("Obsolete inference result discarded.");
+  }
+  const ended =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  return {
+    result: response.result,
+    workerRoundTripMs: Math.round((ended - started) * 100) / 100,
+  };
+}
+
+export function disposeMlmClient() {
+  worker?.terminate();
+  worker = null;
+  pending.clear();
+}

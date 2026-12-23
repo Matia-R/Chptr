@@ -1,0 +1,36 @@
+{
+  "schema": "chptr.thesaurus.eval.dataset.v1",
+  "version": "v1",
+  "createdAt": "2026-12-23T18:08:03.241Z",
+  "seed": 20261223,
+  "offsetConvention": "utf16-js-half-open",
+  "exampleCount": 1437,
+  "sources": {
+    "swords": 1132,
+    "generated": 0,
+    "curated": 305,
+    "organic": 0,
+    "regression": 22
+  },
+  "partitions": {
+    "train": 862,
+    "validation": 287,
+    "test": 288,
+    "regression": 22
+  },
+  "licenses": [
+    {
+      "dataset": "SWORDS v1.1",
+      "license": "CC-BY-3.0-US",
+      "attribution": "Lee et al., SWORDS: A Benchmark for Lexical Substitution with Improved Data Coverage and Quality. Contexts originate from CoInCo/MASC and remain under CC-BY-3.0-US."
+    }
+  ],
+  "notes": [
+    "Human and generated replacements are non-exhaustive.",
+    "Held-out test examples must not be used to tune ranking or filtering.",
+    "SemEval-2007 LS is importable locally but omitted from the committed snapshot because redistribution terms are unclear.",
+    "CoInCo can be imported as an optional subset; SWORDS already reannotates a CoInCo sample with denser judgments.",
+    "Organic examples are added incrementally from the development inspector export.",
+    "Curated coverage examples fill linguistic categories that SWORDS does not label, and remain until LLM generation is available."
+  ]
+}

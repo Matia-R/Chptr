@@ -169,6 +169,17 @@ Step-by-step notes are in [PARTYKIT.md](./PARTYKIT.md).
 | `npm run format:check` / `format:write` | Prettier                    |
 | `npm test`                              | Unit tests                  |
 | `npm run thesaurus:build`               | Rebuild thesaurus assets    |
+| `npm run mlm:prepare`                   | Prepare experimental MLM assets |
+| `npm run mlm:eval`                      | Run the historical 22-example MLM regression eval |
+| `npm run thesaurus:eval:import`         | Import lexical-substitution benchmarks |
+| `npm run thesaurus:eval:generate`       | Generate targeted evaluation examples |
+| `npm run thesaurus:eval:prepare`        | Validate and partition the evaluation dataset |
+| `npm run thesaurus:eval:run`            | Run thesaurus strategies and persist candidate traces |
+| `npm run thesaurus:eval:judge`          | Estimate or run optional Gemini candidate judging |
+| `npm run thesaurus:eval:judge:export`   | Export blinded batches for agent judging |
+| `npm run thesaurus:eval:judge:import`   | Validate and import agent judgments |
+| `npm run thesaurus:eval:report`         | Write comparison reports from a completed run |
+| `npm run mlm:bench`                     | Run MLM inference benchmarks |
 
 ## Thesaurus
 
@@ -180,14 +191,17 @@ The editor includes a client-side English thesaurus. Select a word, or place the
 
 The first press shows the first alternative inline. Repeat to cycle, including the original. Typing or moving the caret accepts the current word. Escape restores the original. Code blocks, multi-word selections, unknown words, and locked/offline editors are no-ops.
 
-Lookups run entirely in the browser after `/thesaurus/oewn-2026.json` loads (~1.4 MB gzipped). There is no per-word network request. On a warm Node run, sentence analysis and ranking averaged about 4 ms. Rebuild the asset with `npm run thesaurus:build`. Attribution is in [`public/thesaurus/ATTRIBUTION.txt`](./public/thesaurus/ATTRIBUTION.txt).
+Lookups run entirely in the browser after `/thesaurus/oewn-2026.json` loads. There is no per-word network request. Rebuild the asset with `npm run thesaurus:build`. Attribution is in [`public/thesaurus/ATTRIBUTION.txt`](./public/thesaurus/ATTRIBUTION.txt).
 
-In development, [`/dev/thesaurus`](http://localhost:3000/dev/thesaurus) shows targeting, part of speech, lemma, and ranked candidates for a sentence.
+Context is limited to the sentence around the target. Nearby words are lemmatized and weighted by token distance, then matched against lemmatized WordNet gloss keywords. Direct synonyms rank ahead of similar-sense candidates; hyponyms remain only as a penalized fallback when a sense is otherwise sparse. Adjective senses may also collect also-see and reverse also-see neighbours within two WordNet edges, keeping destination-sense metadata for later ranking work.
 
-V1 limits: English only; keyword overlap is a weak sense signal; comparative forms that need “more/most” are skipped; WordNet near-synonyms can still be imperfect.
+In development, [`/dev/thesaurus`](http://localhost:3000/dev/thesaurus) shows targeting, sentence context, candidate sources, ranking signals, and the shared diagnostic trace. The document editor also mounts a collapsible thesaurus inspector in development. That inspector can switch experimental ranking strategies for later lookups: WordNet baseline, model-only masked predictions, and hybrid WordNet-plus-model ranking. Production lookups stay on the baseline strategy and do not load a language model. The experiment write-up is in [`docs/thesaurus-mlm-experiment.md`](./docs/thesaurus-mlm-experiment.md). Offline dataset, judging, and reporting commands are documented in [`docs/thesaurus-eval.md`](./docs/thesaurus-eval.md).
+
+V1 limits: English only; gloss overlap is still a weak sense signal; comparative forms that need “more/most” are skipped; WordNet near-synonyms can still be imperfect.
 
 ## More documentation
 
 - [PARTYKIT.md](./PARTYKIT.md) — collaboration setup, security model, and the files involved
+- [docs/thesaurus-mlm-experiment.md](./docs/thesaurus-mlm-experiment.md) — contextual language model thesaurus experiment
 - [PARTYKIT_ARCHITECTURE.md](./PARTYKIT_ARCHITECTURE.md) — data flow, edge cases, and publish behavior
 - [migrations/README.md](./migrations/README.md) — how schema changes are applied

@@ -45,6 +45,7 @@ export function createThesaurusPlugin(handlers: {
   onKeyDown: (view: EditorView, event: KeyboardEvent) => boolean;
   onTextInput: (view: EditorView) => boolean;
   onBlur: (view: EditorView) => void;
+  onViewUpdate?: (view: EditorView, prevState: EditorView["state"]) => void;
 }) {
   return new Plugin<ThesaurusPluginState>({
     key: thesaurusPluginKey,
@@ -96,6 +97,13 @@ export function createThesaurusPlugin(handlers: {
           return false;
         },
       },
+    },
+    view() {
+      return {
+        update(view, prevState) {
+          handlers.onViewUpdate?.(view, prevState);
+        },
+      };
     },
   });
 }

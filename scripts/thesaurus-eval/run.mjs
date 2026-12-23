@@ -1,0 +1,67 @@
+import { parseArgs, flagBool, flagNumber, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
+import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
+import {
+  defaultStrategies,
+  loadDictionary,
+  runEvaluation,
+} from "../../src/lib/thesaurus/eval/runner.ts";
+
+const { flags } = parseArgs(process.argv.slice(2));
+const datasetDir = flagString(flags, "dataset", "data/thesaurus-eval/v1");
+const partition = flagString(flags, "partition", "validation");
+const maxExamples = flagNumber(flags, "max-examples");
+const categories = flagString(flags, "categories")
+  ?.split(",")
+  .map((item) => item.trim())
+  .filter(Boolean);
+const selected = selectExamples({
+  dir: datasetDir,
+  partition,
+  categories,
+  maxExamples,
+});
+const strategyFilter = flagString(flags, "strategies");
+const model = flagString(flags, "model");
+const dtype = flagString(flags, "dtype", "q8");
+let strategies = defaultStrategies();
+if (strategyFilter) {
+  const wanted = new Set(strategyFilter.split(",").map((item) => item.trim()));
+  strategies = strategies.filter((item) => wanted.has(item.id) || wanted.has(item.strategy));
+}
+if (model) {
+  strategies = strategies.map((item) =>
+    item.strategy === "baseline" ? item : { ...item, modelId: model, dtype },
+  );
+}
+const runId =
+  flagString(flags, "run-id") ??
+  `${partition}-${strategies.map((item) => item.id).join("_")}`;
+const outDir = flagString(flags, "out", `.cache/thesaurus-eval/runs/${runId}`);
+const contextWindow = flagString(flags, "context-window");
+const weights = flagString(flags, "weights");
+
+console.log(
+  `running ${selected.selected.length} examples partition=${partition} strategies=${strategies.map((item) => item.id).join(",")}`,
+);
+
+await runEvaluation({
+  dictionary: loadDictionary(),
+  examples: selected.selected,
+  strategies,
+  datasetVersion: selected.manifest.version,
+  partition,
+  outDir,
+  contextWindowTokens: contextWindow ? Number(contextWindow) : null,
+  weights: weights
+    ? Object.fromEntries(
+        weights.split(",").map((part) => {
+          const [key, value] = part.split("=");
+          return [key, Number(value)];
+        }),
+      )
+    : undefined,
+  suggestionLimit: flagNumber(flags, "suggestion-limit"),
+  resume: !flagBool(flags, "no-resume"),
+  maxExamples,
+});
+console.log("wrote", outDir);
