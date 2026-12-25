@@ -21,6 +21,7 @@ import { useSaveFeedback } from "~/hooks/use-save-feedback";
 import { formSpacing } from "~/lib/form-spacing";
 import { cn } from "~/lib/utils";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import Link from "next/link";
 
 const formSchema = z.object({
@@ -61,6 +62,10 @@ export default function LoginPage() {
         setAuthError(result.error);
         await feedback.settle("failed");
         return;
+      }
+
+      if (posthog.__loaded) {
+        posthog.capture("user_logged_in", { login_method: "password" });
       }
 
       // Keep the spinner up until navigation replaces this page.

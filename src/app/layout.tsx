@@ -16,6 +16,7 @@ import { PUBLIC_SITE_HOST } from "~/lib/public-url";
 import { TRPCReactProvider } from "~/trpc/react";
 import { AuthSessionListener } from "./_components/auth-session-listener";
 import { OverlayThemeSync } from "./_components/overlay-theme-sync";
+import { PostHogProvider } from "./providers";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -109,18 +110,20 @@ export default function RootLayout({
       className={`${GeistSans.variable} ${inter.variable} ${lora.variable} ${merriweather.variable} ${ibmPlexMono.variable} ${sourceSerif4.variable} ${notoSerif.variable}`}
     >
       <body>
-        <OverlayThemeSync />
-        <TRPCReactProvider>
-          <AuthSessionListener />
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            {children}
-          </ThemeProvider>
-        </TRPCReactProvider>
+        <PostHogProvider>
+          <OverlayThemeSync />
+          <TRPCReactProvider>
+            <AuthSessionListener />
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              disableTransitionOnChange
+            >
+              {children}
+            </ThemeProvider>
+          </TRPCReactProvider>
+        </PostHogProvider>
       </body>
     </html>
   );
