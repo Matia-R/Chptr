@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check } from "lucide-react";
+import posthog from "posthog-js";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -62,6 +63,9 @@ export function WaitlistForm() {
         return;
       }
 
+      posthog.capture("waitlist_joined", {
+        already_joined: result.status === "already_joined",
+      });
       await feedback.settle("saved");
       feedback.runAfterResult(() => {
         setConfirmation({

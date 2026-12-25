@@ -7,6 +7,10 @@ import {
 import { z } from "zod";
 import { streamText, smoothStream } from "ai";
 import { google } from "@ai-sdk/google";
+import { randomUUID } from "node:crypto";
+import { withTracing } from "@posthog/ai";
+import { posthogAi } from "~/server/posthog-ai";
+import { flushPostHogLogs, posthogLog } from "~/server/posthog-logger";
 import { AtAction, atActionsConfig } from "~/app/ai/prompt/at-actions";
 import { MAX_PROMPT_LENGTH } from "~/app/ai/prompt/constants";
 
@@ -42,6 +46,62 @@ const generateForPromptInputSchema = z
     },
   );
 
+type AiCallContext = { user: { id: string }; headers: Headers };
+
+// $ai_session_id accepts only these characters.
+const SESSION_ID_PATTERN = /^[A-Za-z0-9\-_~.@()!':|]{1,200}$/;
+
+// One trace per turn: every generation in the turn shares the trace id. The session id is the
+// PostHog browser session (forwarded by posthog-js tracing headers) so turns in a session group.
+function tracedModel(ctx: AiCallContext, feature: string) {
+  const model = google(DEFAULT_MODEL);
+  if (!posthogAi) return model;
+  const sessionId = ctx.headers.get("x-posthog-session-id");
+  return withTracing(model, posthogAi, {
+    posthogDistinctId: ctx.user.id,
+    posthogTraceId: randomUUID(),
+    posthogProperties: {
+      ai_feature: feature,
+      ...(sessionId != null && SESSION_ID_PATTERN.test(sessionId)
+        ? { $ai_session_id: sessionId }
+        : {}),
+    },
+  });
+}
+
+// Flush without ever failing or stalling the (already streamed) response.
+async function flushPostHogAi() {
+  await posthogAi?.flush().catch(() => undefined);
+  await flushPostHogLogs();
+}
+
+// Streams a generation and emits purpose-written PostHog log lines (no prompt or user content).
+async function* streamWithLogs(
+  textStream: AsyncIterable<string>,
+  feature: string,
+) {
+  const startedAt = Date.now();
+  posthogLog.info("ai generation started", { ai_feature: feature });
+  try {
+    for await (const text of textStream) {
+      yield text;
+    }
+    posthogLog.info("ai generation completed", {
+      ai_feature: feature,
+      duration_ms: Date.now() - startedAt,
+    });
+  } catch (error) {
+    posthogLog.error("ai generation failed", {
+      ai_feature: feature,
+      duration_ms: Date.now() - startedAt,
+      error_name: error instanceof Error ? error.name : "UnknownError",
+    });
+    throw error;
+  } finally {
+    await flushPostHogAi();
+  }
+}
+
 type QuickGenerateInput = z.infer<typeof quickGenerateInputSchema>;
 type GenerateForPromptInput = z.infer<typeof generateForPromptInputSchema>;
 
@@ -52,10 +112,16 @@ export const aiPromptRouter = createTRPCRouter({
   quickGenerateAction: onboardedProcedure
     .use(aiRateLimit)
     .input(quickGenerateInputSchema)
-    .mutation(async function* ({ input }: { input: QuickGenerateInput }) {
+    .mutation(async function* ({
+      input,
+      ctx,
+    }: {
+      input: QuickGenerateInput;
+      ctx: AiCallContext;
+    }) {
       const config = atActionsConfig[input.action];
       const { textStream } = streamText({
-        model: google(DEFAULT_MODEL),
+        model: tracedModel(ctx, "quick_generate_action"),
         system: buildSystemPrompt(undefined),
         prompt: `${config.prompt} ${input.content}`,
         experimental_transform: smoothStream({
@@ -64,15 +130,19 @@ export const aiPromptRouter = createTRPCRouter({
         }),
       });
 
-      for await (const text of textStream) {
-        yield text;
-      }
+      yield* streamWithLogs(textStream, "quick_generate_action");
     }),
 
   generateForPrompt: onboardedProcedure
     .use(aiRateLimit)
     .input(generateForPromptInputSchema)
-    .mutation(async function* ({ input }: { input: GenerateForPromptInput }) {
+    .mutation(async function* ({
+      input,
+      ctx,
+    }: {
+      input: GenerateForPromptInput;
+      ctx: AiCallContext;
+    }) {
       const isFollowUp =
         input.followUp != null &&
         input.followUp !== "" &&
@@ -82,7 +152,7 @@ export const aiPromptRouter = createTRPCRouter({
       const systemPromptWithContext = buildSystemPrompt(input.documentContext);
 
       const { textStream } = streamText({
-        model: google(DEFAULT_MODEL),
+        model: tracedModel(ctx, "generate_for_prompt"),
         system: systemPromptWithContext,
         ...(isFollowUp
           ? {
@@ -102,9 +172,7 @@ export const aiPromptRouter = createTRPCRouter({
         }),
       });
 
-      for await (const text of textStream) {
-        yield text;
-      }
+      yield* streamWithLogs(textStream, "generate_for_prompt");
     }),
 });
 

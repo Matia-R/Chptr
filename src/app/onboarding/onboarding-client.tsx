@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, useReducedMotion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import {
   useEffect,
   useLayoutEffect,
@@ -817,6 +818,10 @@ function AvatarStep({
           username,
         });
         profileSaved.current = true;
+        posthog.capture("onboarding_completed", {
+          has_custom_avatar: committed.changed,
+          used_suggested_avatar: !committed.changed && suggestedSelected,
+        });
         await utils.user.invalidate();
       }
       await openFirstDocument();
