@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import {
   useEffect,
   useLayoutEffect,
@@ -128,6 +129,7 @@ export function SignUpClient({
           setVerifyError(result.error);
           return;
         }
+        posthog.capture("user_signed_up", { verification: "email_code" });
         router.push(result.redirectTo);
         router.refresh();
       } catch {
@@ -170,6 +172,7 @@ export function SignUpClient({
           setStage("verify");
           return;
         }
+        posthog.capture("user_signed_up", { verification: "not_required" });
         router.push(result.redirectTo);
         router.refresh();
       }, SAVE_FEEDBACK_SETTLE_MS);

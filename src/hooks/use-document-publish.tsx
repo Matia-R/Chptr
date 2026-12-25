@@ -8,6 +8,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument -- tRPC React Query hooks */
 
 import { Check, ExternalLink, Loader2, Undo2 } from "lucide-react";
+import posthog from "posthog-js";
 import {
   useCallback,
   useEffect,
@@ -230,6 +231,7 @@ export function useDocumentPublish(): DocumentPublishValue | null {
       if (documentId) {
         void utils.document.getPublicationByDocumentId.invalidate(documentId);
       }
+      posthog.capture("document_unpublished", { document_id: documentId });
       toast({ title: "Removed public page" });
       closeBothPanels();
     },
@@ -394,6 +396,12 @@ export function useDocumentPublish(): DocumentPublishValue | null {
         font,
         ...(isFirstTimePublish && editedSlug ? { slug: editedSlug } : {}),
       });
+      posthog.capture("document_published", {
+        document_id: documentId,
+        is_first_publish: isFirstTimePublish,
+        font,
+        custom_slug: isFirstTimePublish && editedSlug.length > 0,
+      });
 
       const live = useCollaborativeDocStore.getState();
       if (live.ydoc && live.documentId === documentId) {
@@ -439,6 +447,7 @@ export function useDocumentPublish(): DocumentPublishValue | null {
     ).href;
     try {
       await navigator.clipboard.writeText(url);
+      posthog.capture("published_url_copied", { document_id: documentId });
       toast({ title: "Copied to clipboard" });
     } catch {
       toast({
@@ -447,7 +456,7 @@ export function useDocumentPublish(): DocumentPublishValue | null {
         description: "Try again or copy the link manually.",
       });
     }
-  }, [ownerPreview, previewSlugSegment, toast]);
+  }, [documentId, ownerPreview, previewSlugSegment, toast]);
 
   const buildUrlSlugCluster = useCallback(
     (
@@ -489,9 +498,7 @@ export function useDocumentPublish(): DocumentPublishValue | null {
             <span
               className={cn(
                 "shrink-0 select-none whitespace-nowrap font-normal text-muted-foreground",
-                isDrawerMobileSurface
-                  ? "text-base"
-                  : "text-base md:text-sm",
+                isDrawerMobileSurface ? "text-base" : "text-base md:text-sm",
               )}
               title={urlPrefixTitle}
               aria-hidden

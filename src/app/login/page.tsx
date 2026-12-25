@@ -22,6 +22,7 @@ import { formSpacing } from "~/lib/form-spacing";
 import { cn } from "~/lib/utils";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import posthog from "posthog-js";
 
 const formSchema = z.object({
   email: z
@@ -62,6 +63,8 @@ export default function LoginPage() {
         await feedback.settle("failed");
         return;
       }
+
+      posthog.capture("user_logged_in");
 
       // Keep the spinner up until navigation replaces this page.
       router.push(result.redirectTo!);

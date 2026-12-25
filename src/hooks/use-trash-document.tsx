@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import posthog from "posthog-js";
 
 import { useCollaborativeDocStore } from "~/app/_components/editor/collaborative-doc-store";
 import { useDocumentPublishStore } from "~/app/_components/editor/document-publish-store";
@@ -58,6 +59,7 @@ export function useRestoreDocument() {
     async (id: string, name: string, options?: RestoreDocumentOptions) => {
       try {
         await restoreMutation.mutateAsync({ id });
+        posthog.capture("document_restored", { document_id: id });
         if (options?.updateList !== false) {
           revealInList(id, name);
         }
@@ -142,6 +144,7 @@ export function useTrashDocument() {
       try {
         if (persisted) {
           await trashMutation.mutateAsync({ id });
+          posthog.capture("document_trashed", { document_id: id });
           toast({
             title: "Moved to trash",
             duration: 8000,
