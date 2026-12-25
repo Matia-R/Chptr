@@ -36,6 +36,8 @@ import { useDocumentEditorStore } from "./document-editor-store";
 import { useDocumentFont } from "~/hooks/use-document-font";
 import { documentFontStyle } from "~/lib/document-fonts";
 import { cn } from "~/lib/utils";
+import { useThesaurus } from "./thesaurus/use-thesaurus";
+import { ThesaurusInspector } from "./thesaurus/inspector";
 
 type Theme = "light" | "dark" | "system";
 
@@ -114,6 +116,8 @@ export default function Editor({
     },
     [userName, userColor, provider, ydoc],
   );
+
+  useThesaurus(editor, editable);
 
   useEffect(() => {
     setDocumentEditor(editor);
@@ -237,6 +241,7 @@ export default function Editor({
           />
         </BlockNoteView>
       </div>
+      {process.env.NODE_ENV === "development" ? <ThesaurusInspector /> : null}
     </div>
   );
 }

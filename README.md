@@ -16,7 +16,7 @@ The hope is that we can build something that simplifies all the most archaic asp
 
 ## Is Chptr open source?
 
-Yep! all of the code is available to read, fork or contribute. That said, the current infrastructure, hosting and CI doesn't lend itself to having many developers working on it at the same time (at least not cheaply). 
+Yep! all of the code is available to read, fork or contribute. That said, the current infrastructure, hosting and CI doesn't lend itself to having many developers working on it at the same time (at least not cheaply).
 
 If you're interested in helping with the project, please reach out myself directly: [Matia Raspopovic](https://github.com/Matia-R).
 
@@ -24,7 +24,7 @@ Thank you for your understanding 🫶
 
 ## How it works ⚙️
 
-- **Write.** Documents open in a [BlockNote](https://www.blocknotejs.org/) editor (slash commands, code blocks with syntax highlighting, alert blocks, and an in-editor AI prompt).
+- **Write.** Documents open in a [BlockNote](https://www.blocknotejs.org/) editor (slash commands, code blocks with syntax highlighting, alert blocks, an in-editor AI prompt, and an inline thesaurus).
 - **Keep drafts in sync.** The editor is backed by a [Yjs](https://yjs.dev/) document. Open sessions connect to a PartyServer room on Cloudflare, which is the only process that writes the live document back to the database.
 - **Publish.** A published snapshot is a public article. Changing the author’s username or the slug leaves a redirect from the old path.
 - **Organize.** The sidebar lists documents. Trashed documents can be restored; expired trash is removed on a schedule in the database.
@@ -167,9 +167,41 @@ Step-by-step notes are in [PARTYKIT.md](./PARTYKIT.md).
 | `npm run lint` / `lint:fix`             | ESLint                      |
 | `npm run typecheck`                     | App and collab worker       |
 | `npm run format:check` / `format:write` | Prettier                    |
+| `npm test`                              | Unit tests                  |
+| `npm run thesaurus:build`               | Rebuild thesaurus assets    |
+| `npm run mlm:prepare`                   | Prepare experimental MLM assets |
+| `npm run mlm:eval`                      | Run the historical 22-example MLM regression eval |
+| `npm run thesaurus:eval:import`         | Import lexical-substitution benchmarks |
+| `npm run thesaurus:eval:generate`       | Generate targeted evaluation examples |
+| `npm run thesaurus:eval:prepare`        | Validate and partition the evaluation dataset |
+| `npm run thesaurus:eval:run`            | Run thesaurus strategies and persist candidate traces |
+| `npm run thesaurus:eval:judge`          | Estimate or run optional Gemini candidate judging |
+| `npm run thesaurus:eval:judge:export`   | Export blinded batches for agent judging |
+| `npm run thesaurus:eval:judge:import`   | Validate and import agent judgments |
+| `npm run thesaurus:eval:report`         | Write comparison reports from a completed run |
+| `npm run mlm:bench`                     | Run MLM inference benchmarks |
+
+## Thesaurus
+
+The editor includes a client-side English thesaurus. Select a word, or place the caret in or just after one, then cycle alternatives:
+
+- macOS: `⌥Tab` next, `⌥⇧Tab` previous
+- Windows/Linux: `Ctrl+Shift+.` next, `Ctrl+Shift+,` previous
+- Toolbar: **Synonyms** on the selection toolbar, including mobile
+
+The first press shows the first alternative inline. Repeat to cycle, including the original. Typing or moving the caret accepts the current word. Escape restores the original. Code blocks, multi-word selections, unknown words, and locked/offline editors are no-ops.
+
+Lookups run entirely in the browser after `/thesaurus/oewn-2026.json` loads. There is no per-word network request. Rebuild the asset with `npm run thesaurus:build`. Attribution is in [`public/thesaurus/ATTRIBUTION.txt`](./public/thesaurus/ATTRIBUTION.txt).
+
+Context is limited to the sentence around the target. Nearby words are lemmatized and weighted by token distance, then matched against lemmatized WordNet gloss keywords. Direct synonyms rank ahead of similar-sense candidates; hyponyms remain only as a penalized fallback when a sense is otherwise sparse. Adjective senses may also collect also-see and reverse also-see neighbours within two WordNet edges, keeping destination-sense metadata for later ranking work.
+
+In development, [`/dev/thesaurus`](http://localhost:3000/dev/thesaurus) shows targeting, sentence context, candidate sources, ranking signals, and the shared diagnostic trace. The document editor also mounts a collapsible thesaurus inspector in development. That inspector can switch experimental ranking strategies for later lookups: WordNet baseline, model-only masked predictions, and hybrid WordNet-plus-model ranking. Production lookups stay on the baseline strategy and do not load a language model. The experiment write-up is in [`docs/thesaurus-mlm-experiment.md`](./docs/thesaurus-mlm-experiment.md). Offline dataset, judging, and reporting commands are documented in [`docs/thesaurus-eval.md`](./docs/thesaurus-eval.md).
+
+V1 limits: English only; gloss overlap is still a weak sense signal; comparative forms that need “more/most” are skipped; WordNet near-synonyms can still be imperfect.
 
 ## More documentation
 
 - [PARTYKIT.md](./PARTYKIT.md) — collaboration setup, security model, and the files involved
+- [docs/thesaurus-mlm-experiment.md](./docs/thesaurus-mlm-experiment.md) — contextual language model thesaurus experiment
 - [PARTYKIT_ARCHITECTURE.md](./PARTYKIT_ARCHITECTURE.md) — data flow, edge cases, and publish behavior
 - [migrations/README.md](./migrations/README.md) — how schema changes are applied

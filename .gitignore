@@ -50,3 +50,10 @@ yarn-error.log*
 
 # idea files
 .idea
+
+# thesaurus source downloads
+.cache/
+
+# experimental MLM binaries (rebuild with npm run mlm:prepare)
+/public/mlm/**/*.onnx
+/public/mlm/wasm/

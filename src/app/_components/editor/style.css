@@ -2422,3 +2422,18 @@
   .ai-prompt-input-history-entry:first-child {
   padding-top: 0;
 }
+
+.bn-container .chptr-thesaurus-source {
+  color: transparent;
+  font-size: 0;
+  letter-spacing: 0;
+}
+
+.bn-container .chptr-thesaurus-preview,
+.bn-container .chptr-thesaurus-active {
+  border-bottom: 1.5px solid hsl(var(--foreground) / 0.35);
+}
+
+.bn-container .bn-formatting-toolbar .chptr-thesaurus-toolbar-button {
+  min-width: 2.25rem;
+}
