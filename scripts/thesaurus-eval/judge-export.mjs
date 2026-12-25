@@ -30,6 +30,7 @@ const maxExamples = flagNumber(flags, "max-examples");
 const batchSize = flagNumber(flags, "batch-size", 8) ?? 8;
 const seed = flagNumber(flags, "seed", 20261223) ?? 20261223;
 const exhaustive = flagBool(flags, "exhaustive");
+const eligiblePool = flagBool(flags, "eligible-pool");
 const resume = !flagBool(flags, "rebuild");
 const outDir = flagString(flags, "out", join(runDir, "agent-judge"));
 const evaluator = defaultAgentEvaluator({
@@ -55,6 +56,7 @@ const items = collectJudgeItems({
   results,
   evaluator,
   exhaustive,
+  eligiblePool,
   seed,
 });
 const cache = loadJudgmentCache();
@@ -70,7 +72,7 @@ const manifest = writeAgentExport({
   evaluator,
   batchSize,
   seed,
-  exhaustive,
+  exhaustive: exhaustive || eligiblePool,
   resume,
 });
 

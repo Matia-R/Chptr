@@ -30,7 +30,8 @@
     "thesaurus:eval:judge:import": "node --experimental-strip-types scripts/thesaurus-eval/judge-import.mjs",
     "thesaurus:eval:report": "node --experimental-strip-types scripts/thesaurus-eval/report.mjs",
     "thesaurus:eval:rerank": "node --experimental-strip-types scripts/thesaurus-eval/rerank.mjs",
-    "thesaurus:eval:calibrate": "node --experimental-strip-types scripts/thesaurus-eval/calibrate.mjs"
+    "thesaurus:eval:calibrate": "node --experimental-strip-types scripts/thesaurus-eval/calibrate.mjs",
+    "thesaurus:eval:diagnose": "node --experimental-strip-types scripts/thesaurus-eval/diagnose.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.33",

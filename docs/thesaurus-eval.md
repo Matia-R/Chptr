@@ -42,6 +42,7 @@ npm run thesaurus:eval:judge -- --run .cache/thesaurus-eval/runs/<run-id> --part
 
 # Export blinded batches for agent judging, then import the JSONL judgments.
 npm run thesaurus:eval:judge:export -- --run .cache/thesaurus-eval/runs/<run-id> --partition validation --example-ids id1,id2
+npm run thesaurus:eval:judge:export -- --run .cache/thesaurus-eval/runs/<run-id> --partition validation --eligible-pool --out .cache/thesaurus-eval/runs/<run-id>/oracle-judge
 npm run thesaurus:eval:judge:import -- --run .cache/thesaurus-eval/runs/<run-id>
 npm run thesaurus:eval:report -- --run .cache/thesaurus-eval/runs/<run-id> --partition validation --example-ids id1,id2
 
@@ -49,6 +50,7 @@ npm run thesaurus:eval:report -- --run .cache/thesaurus-eval/runs/<run-id> --par
 npm run thesaurus:eval:report -- --run .cache/thesaurus-eval/runs/<run-id> --partition validation
 npm run thesaurus:eval:rerank -- --run .cache/thesaurus-eval/runs/<run-id> --weights contextual=0.7,lexical=0.14,prior=0.08,freq=0.08
 npm run thesaurus:eval:calibrate
+npm run thesaurus:eval:diagnose -- --run .cache/thesaurus-eval/runs/<run-id> --partition validation
 ```
 
 Interrupted generation, thesaurus runs, and judging resume from checkpoints and caches.
@@ -99,6 +101,8 @@ Use `thesaurus:eval:rerank` to try alternative weights, suggestion limits, or th
 ## Reports
 
 Machine-readable reports are written to `<run-dir>/report.json`. The markdown report includes judged quality metrics: top-1 useful, top-3 success, precision@3, cycling precision, incorrect suggestion rate, severe semantic error rate, useful coverage, and abstention quality. Usefulness uses the derived rubric classification. A lightweight viewer is available at `/dev/thesaurus/eval`. Load `report.json` there to compare strategies and inspect individual examples. Node timings in these reports are not browser latency. Candidate matching is case-sensitive, so sentence-initial `Abruptly` is not treated as the same replacement as reference `abruptly`.
+
+`thesaurus:eval:diagnose` writes `<run-dir>/diagnostic.json`, `<run-dir>/diagnostic.md`, and `<run-dir>/diagnostic-examples.jsonl`. Those files compare current lists with offline oracle rankings, retrieval capacity, failure attribution, candidate provenance, and ranking-signal quality. Oracle judgments are unavailable during production inference, so oracle metrics are theoretical ceilings rather than deployable strategies. Unjudged candidates are left unjudged and are never counted as incorrect. Load the diagnostic files in `/dev/thesaurus/eval` to inspect each example's pool, suggestions, oracle lists, judgments, ranking signals, provenance, and failure attribution.
 
 ## Optimization hold
 

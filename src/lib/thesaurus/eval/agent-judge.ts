@@ -18,6 +18,7 @@ import {
   selectCandidatesForJudging,
   toStoredJudgment,
 } from "./judge.ts";
+import { eligibleCandidates } from "./pool.ts";
 import { mulberry32, shuffleInPlace, stableId } from "./rng.ts";
 import {
   AGENT_BATCH_SCHEMA,
@@ -229,6 +230,7 @@ export function collectJudgeItems(options: {
   results: ExampleRunResult[];
   evaluator: AgentEvaluatorIdentity;
   exhaustive?: boolean;
+  eligiblePool?: boolean;
   seed?: number;
 }): AgentJudgeItem[] {
   const items: AgentJudgeItem[] = [];
@@ -236,12 +238,14 @@ export function collectJudgeItems(options: {
     const strategyResults = options.results.filter(
       (row) => row.exampleId === example.id,
     );
-    const candidates = selectCandidatesForJudging({
-      example,
-      strategyResults,
-      exhaustive: options.exhaustive,
-      seed: options.seed,
-    });
+    const candidates = options.eligiblePool
+      ? selectEligiblePoolCandidates(example, strategyResults)
+      : selectCandidatesForJudging({
+          example,
+          strategyResults,
+          exhaustive: options.exhaustive,
+          seed: options.seed,
+        });
     const random = mulberry32(
       (options.seed ?? 20261223) + example.id.length + candidates.length,
     );
@@ -259,6 +263,22 @@ export function collectJudgeItems(options: {
     }
   }
   return items;
+}
+
+export function selectEligiblePoolCandidates(
+  example: EvaluationExample,
+  strategyResults: ExampleRunResult[],
+): string[] {
+  const selected = new Set<string>();
+  const original = example.target.text.toLowerCase();
+  for (const result of strategyResults) {
+    for (const candidate of eligibleCandidates(result)) {
+      const trimmed = candidate.surface.trim();
+      if (!trimmed || trimmed.toLowerCase() === original) continue;
+      selected.add(trimmed);
+    }
+  }
+  return [...selected];
 }
 
 export function judgmentCacheLookupKey(
