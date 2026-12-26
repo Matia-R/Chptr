@@ -6,7 +6,24 @@ import "./src/env.js";
 
 /** @type {import("next").NextConfig} */
 const config = {
-    reactStrictMode: false,
+  reactStrictMode: false,
+  serverExternalPackages: ["onnxruntime-node", "sharp"],
+  experimental: {
+    turbo: {
+      resolveAlias: {
+        "@huggingface/transformers":
+          "@huggingface/transformers/dist/transformers.web.js",
+      },
+    },
+  },
+  webpack: (webpackConfig) => {
+    webpackConfig.resolve.alias = {
+      ...webpackConfig.resolve.alias,
+      sharp$: false,
+      "onnxruntime-node$": false,
+    };
+    return webpackConfig;
+  },
 };
 
 export default config;
