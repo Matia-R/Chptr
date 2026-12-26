@@ -62,9 +62,24 @@ Copies the matching `ort-wasm-*.wasm` and `.mjs` files from `node_modules/onnxru
 
 ## Production Hosting & Cache Versioning
 
-Production deployments **must not** rely on gitignored `public/mlm/**/*.onnx` files on a developer machine. Instead, host the versioned asset tree in **Cloudflare R2** (10 GB free storage, $0 egress, preserves exact `.mjs`/`.wasm`/`.onnx` MIME types) or any CORS-enabled public object storage / CDN bucket, and point `NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL` at the versioned prefix.
+Production deployments **must not** rely on gitignored `public/mlm/**/*.onnx` files on a developer machine. Instead, host the versioned asset tree in **Vercel Blob** (public store with global CDN, CORS, and exact MIME types) or **Cloudflare R2** (10 GB free storage, $0 egress), and point `NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL` at the versioned prefix.
 
-### Publishing to Cloudflare R2
+### Publishing to Vercel Blob
+
+1. Create and connect a public Blob store:
+   ```bash
+   vercel blob create-store chptr-thesaurus-assets --access public --region iad1 --yes
+   vercel storage connect chptr-thesaurus-assets --yes
+   ```
+2. Validate local artifacts, then upload and verify all served digests, sizes, MIME types, and CORS headers:
+   ```bash
+   npm run thesaurus:assets:upload -- --dry-run
+
+   BLOB_STORE_ID="store_<id>" npm run thesaurus:assets:upload -- --provider vercel-blob --prefix validator-v2
+   ```
+3. Set `NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL` in Vercel to the printed URL (e.g. `https://<store-host>.public.blob.vercel-storage.com/validator-v2`).
+
+### Publishing to Cloudflare R2 (Alternative)
 
 1. In Cloudflare Dashboard → **R2 Object Storage**, create a bucket named `chptr-thesaurus-assets`.
 2. Under the bucket's **Settings**:

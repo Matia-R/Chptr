@@ -1,21 +1,31 @@
 #!/usr/bin/env node
 /**
  * Publishes versioned production thesaurus model & ONNX Runtime Web WASM assets
- * to a public Cloudflare R2 bucket (S3-compatible API) so production deployments
- * do not depend on gitignored files and serve exact MIME types with $0 egress.
+ * to either Vercel Blob (default when BLOB_STORE_ID / BLOB_READ_WRITE_TOKEN is
+ * configured or --provider vercel-blob is passed) or Cloudflare R2 (S3 API,
+ * --provider r2), verifying local manifest SHA-256 digests before upload and
+ * served digests, sizes, MIME types, and CORS headers after upload.
  *
- * Required environment variables (unless --dry-run is passed):
+ * Vercel Blob mode (--provider vercel-blob):
+ *   Uses the authenticated `vercel blob put` CLI with OIDC (`VERCEL_OIDC_TOKEN`
+ *   + `BLOB_STORE_ID`) or `BLOB_READ_WRITE_TOKEN`.
+ *   Optional: VERCEL_BLOB_BASE_URL (inferred from uploaded blob URL if omitted)
+ *
+ * Cloudflare R2 mode (--provider r2):
  *   R2_ACCOUNT_ID          Cloudflare account ID
  *   R2_ACCESS_KEY_ID       R2 S3 API access key ID (Object Read & Write)
  *   R2_SECRET_ACCESS_KEY   R2 S3 API secret access key
- *   R2_PUBLIC_BASE_URL     Public bucket origin (e.g. https://pub-xxx.r2.dev or https://assets.chptr.app)
+ *   R2_PUBLIC_BASE_URL     Public bucket origin (e.g. https://pub-xxx.r2.dev)
  *
  * Optional flags:
- *   --bucket <name>   Target R2 bucket name (default: chptr-thesaurus-assets)
- *   --prefix <path>   Versioned prefix inside bucket (default: validator-v2)
- *   --dry-run         Validate local files & manifest SHA-256 digests without uploading
+ *   --provider <vercel-blob|r2>  Storage backend (auto-detected if omitted)
+ *   --bucket <name>              Target R2 bucket name (default: chptr-thesaurus-assets)
+ *   --scope <team>               Optional Vercel team/scope slug for `vercel blob put`
+ *   --prefix <path>              Versioned prefix inside store/bucket (default: validator-v2)
+ *   --dry-run                    Validate local files & manifest SHA-256 digests without uploading
  */
 
+import { spawnSync } from "node:child_process";
 import { createHash, createHmac } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -26,15 +36,28 @@ const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 function parseArgs(argv) {
   const args = {
+    provider: "",
     bucket: process.env.R2_BUCKET || "chptr-thesaurus-assets",
+    scope: process.env.VERCEL_SCOPE || "",
     prefix: "validator-v2",
     dryRun: false,
+    verifyOnly: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === "--dry-run") args.dryRun = true;
+    else if (token === "--verify-only") args.verifyOnly = true;
+    else if (token === "--provider" && argv[i + 1]) args.provider = argv[++i];
     else if (token === "--bucket" && argv[i + 1]) args.bucket = argv[++i];
+    else if (token === "--scope" && argv[i + 1]) args.scope = argv[++i];
     else if (token === "--prefix" && argv[i + 1]) args.prefix = argv[++i];
+  }
+  if (!args.provider) {
+    if (process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN) {
+      args.provider = "vercel-blob";
+    } else {
+      args.provider = "r2";
+    }
   }
   return args;
 }
@@ -309,6 +332,39 @@ async function verifyServedRelease(publicBaseUrl, localFiles) {
   }
 }
 
+function putVercelBlobObject({ abs, objectPath, contentType, scope }) {
+  const cliArgs = [
+    "blob",
+    "put",
+    abs,
+    "--access",
+    "public",
+    "--pathname",
+    objectPath,
+    "--content-type",
+    contentType,
+    "--cache-control-max-age",
+    "31536000",
+    "--force",
+    "--multipart",
+  ];
+  if (scope) {
+    cliArgs.push("--scope", scope);
+  }
+  const result = spawnSync("vercel", cliArgs, {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      `vercel blob put failed for ${objectPath}: ${(result.stderr || result.stdout || "").trim()}`,
+    );
+  }
+  const combined = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+  const match = combined.match(/https:\/\/[^\s]+/);
+  return match ? match[0] : null;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const files = collectFiles();
@@ -337,37 +393,83 @@ async function main() {
     return;
   }
 
-  const accountId = process.env.R2_ACCOUNT_ID?.trim();
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
-  const publicOrigin = process.env.R2_PUBLIC_BASE_URL?.trim().replace(
-    /\/+$/,
-    "",
-  );
-  if (!accountId || !accessKeyId || !secretAccessKey || !publicOrigin) {
+  const cleanPrefix = args.prefix.replace(/^\/+|\/+$/g, "");
+  let publicBaseUrl = "";
+
+  if (args.verifyOnly) {
+    const base = (
+      process.env.VERCEL_BLOB_BASE_URL ||
+      process.env.R2_PUBLIC_BASE_URL ||
+      ""
+    )
+      .trim()
+      .replace(/\/+$/, "");
+    if (!base) {
+      throw new Error(
+        "--verify-only requires VERCEL_BLOB_BASE_URL or R2_PUBLIC_BASE_URL.",
+      );
+    }
+    publicBaseUrl = `${base}/${cleanPrefix}`;
+  } else if (args.provider === "vercel-blob") {
+    let inferredOrigin = process.env.VERCEL_BLOB_BASE_URL?.trim().replace(
+      /\/+$/,
+      "",
+    );
+    for (const entry of localFiles) {
+      const objectPath = `${cleanPrefix}/${entry.rel}`;
+      const uploadedUrl = putVercelBlobObject({
+        abs: entry.abs,
+        objectPath,
+        contentType: contentTypeFor(entry.rel),
+        scope: args.scope,
+      });
+      if (!inferredOrigin && uploadedUrl) {
+        inferredOrigin = new URL(uploadedUrl).origin;
+      }
+      console.log(`Uploaded ${uploadedUrl ?? objectPath}`);
+    }
+    if (!inferredOrigin) {
+      throw new Error(
+        "Could not determine Vercel Blob public base URL; set VERCEL_BLOB_BASE_URL and retry.",
+      );
+    }
+    publicBaseUrl = `${inferredOrigin}/${cleanPrefix}`;
+  } else if (args.provider === "r2") {
+    const accountId = process.env.R2_ACCOUNT_ID?.trim();
+    const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
+    const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+    const publicOrigin = process.env.R2_PUBLIC_BASE_URL?.trim().replace(
+      /\/+$/,
+      "",
+    );
+    if (!accountId || !accessKeyId || !secretAccessKey || !publicOrigin) {
+      throw new Error(
+        "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_PUBLIC_BASE_URL are required to upload assets.",
+      );
+    }
+
+    for (const entry of localFiles) {
+      const body = readFileSync(entry.abs);
+      const objectPath = `${cleanPrefix}/${entry.rel}`;
+      await putR2Object({
+        accountId,
+        accessKeyId,
+        secretAccessKey,
+        bucket: args.bucket,
+        objectPath,
+        body,
+        payloadSha256: entry.digest,
+        contentType: contentTypeFor(entry.rel),
+      });
+      console.log(`Uploaded r2://${args.bucket}/${objectPath}`);
+    }
+    publicBaseUrl = `${publicOrigin}/${cleanPrefix}`;
+  } else {
     throw new Error(
-      "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_PUBLIC_BASE_URL are required to upload assets.",
+      `Unsupported --provider "${args.provider}". Expected "vercel-blob" or "r2".`,
     );
   }
 
-  const cleanPrefix = args.prefix.replace(/^\/+|\/+$/g, "");
-  for (const entry of localFiles) {
-    const body = readFileSync(entry.abs);
-    const objectPath = `${cleanPrefix}/${entry.rel}`;
-    await putR2Object({
-      accountId,
-      accessKeyId,
-      secretAccessKey,
-      bucket: args.bucket,
-      objectPath,
-      body,
-      payloadSha256: entry.digest,
-      contentType: contentTypeFor(entry.rel),
-    });
-    console.log(`Uploaded r2://${args.bucket}/${objectPath}`);
-  }
-
-  const publicBaseUrl = `${publicOrigin}/${cleanPrefix}`;
   console.log(`\nVerifying served release at ${publicBaseUrl} ...`);
   await verifyServedRelease(publicBaseUrl, localFiles);
   console.log(
