@@ -670,11 +670,21 @@ export async function compareStrategies(
   };
 }
 
+async function loadNodeRuntime() {
+  // Node-only offline evaluation path; browser/editor inference runs inside
+  // `inference.worker.ts` so Next.js SSR and page bundles must never trace
+  // `runtime.ts` / `@huggingface/transformers` here.
+  const specifier = "./runtime.ts";
+  return (await import(
+    /* webpackIgnore: true */ specifier
+  )) as typeof import("./runtime.ts");
+}
+
 export function createNodeInferenceAdapter(): InferenceAdapter {
   let generation = 0;
   return {
     async ensureReady(config = getThesaurusConfig()) {
-      const { loadMlmRuntime } = await import("./runtime.ts");
+      const { loadMlmRuntime } = await loadNodeRuntime();
       return loadMlmRuntime({
         modelId: config.modelId,
         backend: "wasm",
@@ -683,7 +693,7 @@ export function createNodeInferenceAdapter(): InferenceAdapter {
       });
     },
     async infer(options) {
-      const { runMaskedInference } = await import("./runtime.ts");
+      const { runMaskedInference } = await loadNodeRuntime();
       const started = now();
       const result = await runMaskedInference({
         maskedText: options.maskedText,
@@ -710,7 +720,7 @@ export function createNodeInferenceAdapter(): InferenceAdapter {
       return generation;
     },
     async validate(options) {
-      const { runContextualValidation } = await import("./runtime.ts");
+      const { runContextualValidation } = await loadNodeRuntime();
       const started = now();
       const result = await runContextualValidation(options);
       return {
@@ -719,7 +729,7 @@ export function createNodeInferenceAdapter(): InferenceAdapter {
       };
     },
     async embedTokens(options) {
-      const { runStaticEmbeddings } = await import("./runtime.ts");
+      const { runStaticEmbeddings } = await loadNodeRuntime();
       const started = now();
       const result = await runStaticEmbeddings(options.tokenIds);
       return {
