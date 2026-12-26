@@ -17,12 +17,18 @@ export function isEligibleCandidate(
   candidate: EvalCandidateRecord,
 ): boolean {
   if (candidate.survived) return true;
-  if (candidate.exclusion && candidate.exclusion !== "suggestion-limit") {
+  if (
+    candidate.exclusion &&
+    candidate.exclusion !== "suggestion-limit" &&
+    candidate.exclusion !== "below-threshold"
+  ) {
     return false;
   }
   return !result.filtering.some(
     (item) =>
-      item.lemma === candidate.lemma && item.reason !== "suggestion-limit",
+      item.lemma === candidate.lemma &&
+      item.reason !== "suggestion-limit" &&
+      item.reason !== "below-threshold",
   );
 }
 
@@ -38,6 +44,18 @@ export function candidateProvenanceSource(
   candidate: EvalCandidateRecord,
 ): string {
   if (candidate.origin === "model") return "model";
+  if (candidate.origin === "both") {
+    const provenance = candidate.provenance;
+    if (
+      provenance &&
+      typeof provenance === "object" &&
+      "source" in provenance &&
+      typeof provenance.source === "string"
+    ) {
+      return `both:${provenance.source}`;
+    }
+    return "both";
+  }
   const provenance = candidate.provenance;
   if (
     provenance &&

@@ -9,11 +9,24 @@ import {
   getExperimentConfig,
   setExperimentConfig,
 } from "~/lib/thesaurus/mlm/experiment";
-import { lookupThesaurus } from "~/lib/thesaurus/mlm/lookup";
+import {
+  clearLookupCache,
+  lookupThesaurus,
+} from "~/lib/thesaurus/mlm/lookup";
+import {
+  disposeMlmClient,
+  ensureMlmReady,
+} from "~/lib/thesaurus/mlm/client";
+import {
+  RANKING_METHOD_LABELS,
+  RANKING_METHODS,
+  rankingMethodNeedsNormalizedScale,
+} from "~/lib/thesaurus/mlm/ranking";
 import type {
   MlmBackend,
   MlmModelId,
   ModelLookupDiagnostics,
+  RankingMethod,
   ThesaurusStrategy,
 } from "~/lib/thesaurus/mlm/types";
 import { resolveThesaurusTarget } from "~/lib/thesaurus/target";
@@ -113,11 +126,42 @@ export function ThesaurusHarness() {
   const [backend, setBackend] = useState<MlmBackend>(
     getExperimentConfig().backend,
   );
+  const [inputStrategy, setInputStrategy] = useState(
+    getExperimentConfig().inputStrategy,
+  );
+  const [rankingMethod, setRankingMethod] = useState<RankingMethod>(
+    getExperimentConfig().rankingMethod,
+  );
+  const [suggestionThreshold, setSuggestionThreshold] = useState<number | null>(
+    getExperimentConfig().suggestionThreshold,
+  );
+  const [contextualValidation, setContextualValidation] = useState(
+    getExperimentConfig().contextualValidation,
+  );
+  const [shortlistSize, setShortlistSize] = useState(
+    getExperimentConfig().shortlistSize ?? 5,
+  );
+  const [contextWindowTokens, setContextWindowTokens] = useState<number | null>(
+    getExperimentConfig().contextWindowTokens,
+  );
   const [lookup, setLookup] = useState<ThesaurusLookup | null>(null);
 
   useEffect(() => {
     void loadThesaurusDictionary()
-      .then(setDictionary)
+      .then((loadedDict) => {
+        setDictionary(loadedDict);
+        (
+          window as unknown as { __chptrThesaurusBench?: unknown }
+        ).__chptrThesaurusBench = {
+          dictionary: loadedDict,
+          lookupThesaurus,
+          clearLookupCache,
+          ensureMlmReady,
+          disposeMlmClient,
+          setExperimentConfig,
+          getExperimentConfig,
+        };
+      })
       .catch((err: unknown) => {
         setError(
           err instanceof Error ? err.message : "Failed to load thesaurus",
@@ -131,8 +175,29 @@ export function ThesaurusHarness() {
   );
 
   useEffect(() => {
-    setExperimentConfig({ strategy, modelId, backend });
-  }, [strategy, modelId, backend]);
+    setExperimentConfig({
+      strategy,
+      modelId,
+      backend,
+      inputStrategy: strategy === "combined" ? "concat" : inputStrategy,
+      rankingMethod: contextualValidation ? "lr-target" : rankingMethod,
+      suggestionThreshold,
+      contextualValidation,
+      shortlistSize,
+      contextWindowTokens,
+      suggestionLimit: contextualValidation ? 3 : 8,
+    });
+  }, [
+    strategy,
+    modelId,
+    backend,
+    inputStrategy,
+    rankingMethod,
+    suggestionThreshold,
+    contextualValidation,
+    shortlistSize,
+    contextWindowTokens,
+  ]);
 
   useEffect(() => {
     if (!dictionary || !target) {
@@ -150,7 +215,19 @@ export function ThesaurusHarness() {
       {
         tracing: true,
         strategy,
-        config: { ...getExperimentConfig(), strategy, modelId, backend },
+        config: {
+          ...getExperimentConfig(),
+          strategy,
+          modelId,
+          backend,
+          inputStrategy: strategy === "combined" ? "concat" : inputStrategy,
+          rankingMethod: contextualValidation ? "lr-target" : rankingMethod,
+          suggestionThreshold,
+          contextualValidation,
+          shortlistSize,
+          contextWindowTokens,
+          suggestionLimit: contextualValidation ? 3 : 8,
+        },
       },
     ).then((result) => {
       if (!cancelled) setLookup(result);
@@ -158,7 +235,20 @@ export function ThesaurusHarness() {
     return () => {
       cancelled = true;
     };
-  }, [dictionary, sentence, target, strategy, modelId, backend]);
+  }, [
+    dictionary,
+    sentence,
+    target,
+    strategy,
+    modelId,
+    backend,
+    inputStrategy,
+    rankingMethod,
+    suggestionThreshold,
+    contextualValidation,
+    shortlistSize,
+    contextWindowTokens,
+  ]);
 
   const trace: LookupTrace | null = lookup?.trace ?? null;
   const modelDiagnostics =
@@ -211,6 +301,7 @@ export function ThesaurusHarness() {
           <option value="baseline">Baseline</option>
           <option value="model-only">Model only</option>
           <option value="hybrid">Hybrid</option>
+          <option value="combined">Combined</option>
         </select>
         <select
           className="rounded-md border bg-background px-2 py-1 text-sm"
@@ -233,6 +324,101 @@ export function ThesaurusHarness() {
           <option value="wasm">WASM</option>
           <option value="webgpu">WebGPU</option>
         </select>
+        <select
+          className="rounded-md border bg-background px-2 py-1 text-sm"
+          value={inputStrategy}
+          onChange={(event) =>
+            setInputStrategy(
+              event.target.value as typeof inputStrategy,
+            )
+          }
+        >
+          <option value="mask">Full mask</option>
+          <option value="keep">Keep target</option>
+          <option value="duplicate">Duplicate input</option>
+          <option value="concat">ConCat</option>
+        </select>
+        {strategy === "combined" ? (
+          <>
+            <select
+              className="rounded-md border bg-background px-2 py-1 text-sm"
+              value={rankingMethod}
+              onChange={(event) => {
+                setRankingMethod(event.target.value as RankingMethod);
+                setSuggestionThreshold(null);
+              }}
+            >
+              {RANKING_METHODS.map((method) => (
+                <option key={method} value={method}>
+                  {RANKING_METHOD_LABELS[method]}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              Threshold
+              <input
+                type="range"
+                min={rankingMethodNeedsNormalizedScale(rankingMethod) ? 0 : -16}
+                max={rankingMethodNeedsNormalizedScale(rankingMethod) ? 1 : 0}
+                step={rankingMethodNeedsNormalizedScale(rankingMethod) ? 0.01 : 0.1}
+                value={
+                  suggestionThreshold ??
+                  (rankingMethodNeedsNormalizedScale(rankingMethod) ? 0 : -16)
+                }
+                onChange={(event) =>
+                  setSuggestionThreshold(Number(event.target.value))
+                }
+              />
+              <button
+                type="button"
+                className="rounded-md border px-2 py-1"
+                onClick={() => setSuggestionThreshold(null)}
+              >
+                {suggestionThreshold == null
+                  ? "off · limit 8"
+                  : suggestionThreshold.toFixed(2)}
+              </button>
+            </label>
+            <select
+              className="rounded-md border bg-background px-2 py-1 text-sm"
+              aria-label="Validation shortlist size"
+              value={shortlistSize}
+              onChange={(event) => setShortlistSize(Number(event.target.value))}
+            >
+              <option value={3}>Shortlist 3</option>
+              <option value={5}>Shortlist 5</option>
+              <option value={8}>Shortlist 8</option>
+              <option value={10}>Shortlist 10</option>
+            </select>
+            <select
+              className="rounded-md border bg-background px-2 py-1 text-sm"
+              aria-label="Context window tokens"
+              value={contextWindowTokens ?? 0}
+              onChange={(event) => {
+                const value = Number(event.target.value);
+                setContextWindowTokens(value > 0 ? value : null);
+              }}
+            >
+              <option value={0}>Context: Full</option>
+              <option value={64}>Context: 64 tok</option>
+              <option value={32}>Context: 32 tok</option>
+              <option value={16}>Context: 16 tok</option>
+            </select>
+            <button
+              type="button"
+              className="rounded-md border px-2 py-1 text-sm"
+              onClick={() => {
+                setContextualValidation((current) => !current);
+                setModelId("distilbert");
+                setStrategy("combined");
+                setInputStrategy("concat");
+                setRankingMethod("lr-both");
+              }}
+            >
+              Proposed pipeline {contextualValidation ? "on" : "off"}
+            </button>
+          </>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -275,10 +461,20 @@ export function ThesaurusHarness() {
         {modelDiagnostics ? (
           <p className="mt-2">
             <span className="text-muted-foreground">Strategy:</span>{" "}
-            {modelDiagnostics.requestedStrategy}
+            {modelDiagnostics.requestedStrategy} · {modelDiagnostics.inputStrategy}
+            {modelDiagnostics.rankingMethod
+              ? ` · ${RANKING_METHOD_LABELS[modelDiagnostics.rankingMethod]}`
+              : ""}
+            {modelDiagnostics.suggestionThreshold != null
+              ? ` · threshold ${modelDiagnostics.suggestionThreshold.toFixed(2)}`
+              : ""}
+            {modelDiagnostics.calibration && modelDiagnostics.calibration !== "none"
+              ? ` · ${modelDiagnostics.calibration}`
+              : ""}
             {modelDiagnostics.fallback
               ? ` · fallback: ${modelDiagnostics.fallbackReason ?? "baseline"}`
-              : modelDiagnostics.strategy !== "baseline"
+              : ""}
+            {modelDiagnostics.strategy !== "baseline"
                 ? ` · ${modelDiagnostics.timing.lookupMs.toFixed(1)} ms lookup${
                     modelDiagnostics.model?.activeBackend
                       ? ` · ${modelDiagnostics.model.activeBackend}`
@@ -287,7 +483,19 @@ export function ThesaurusHarness() {
                     modelDiagnostics.timing.inferenceMs != null
                       ? ` · ${modelDiagnostics.timing.inferenceMs.toFixed(1)} ms inference`
                       : ""
-                  }`
+                  }${
+                    modelDiagnostics.timing.semanticMs != null
+                      ? ` · ${modelDiagnostics.timing.semanticMs.toFixed(1)} ms features`
+                      : ""
+                  }${
+                    modelDiagnostics.timing.rankingMs != null
+                      ? ` · ${modelDiagnostics.timing.rankingMs.toFixed(1)} ms ranking`
+                      : ""
+                  }${
+                    modelDiagnostics.timing.validationMs != null
+                      ? ` · ${modelDiagnostics.timing.validationMs.toFixed(1)} ms validation`
+                      : ""
+                  } · ${modelDiagnostics.wordnetPool.filter((item) => item.survived).length} suggestions`
                 : ""}
           </p>
         ) : null}
@@ -404,6 +612,15 @@ export function ThesaurusHarness() {
         <table className="w-full text-left text-sm">
           <caption className="px-4 py-3 text-left font-medium">
             Ranked candidates
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+              Enable the proposed pipeline to rerank a top-10 shortlist with
+              contextual target-span validation. NLI remains offline-only.
+              {modelDiagnostics?.contextualValidation?.performed
+                ? ` Validation ran on ${modelDiagnostics.contextualValidation.sequences ?? 0} sequences in ${modelDiagnostics.timing.validationMs?.toFixed(1) ?? "—"} ms.`
+                : modelDiagnostics?.contextualValidation?.skipReason
+                  ? ` Validation skipped: ${modelDiagnostics.contextualValidation.skipReason}`
+                  : ""}
+            </span>
           </caption>
           <thead className="border-y bg-muted/40 text-muted-foreground">
             <tr>
@@ -493,6 +710,100 @@ export function ThesaurusHarness() {
           </tbody>
         </table>
       </section>
+
+      {modelDiagnostics?.wordnetPool.length ? (
+        <section className="overflow-x-auto rounded-lg border">
+          <table className="w-full text-left text-sm">
+            <caption className="px-4 py-3 text-left font-medium">
+              Combined candidate pool
+            </caption>
+            <thead className="border-y bg-muted/40 text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2 font-medium">Candidate</th>
+                <th className="px-4 py-2 font-medium">Origin</th>
+                <th className="px-4 py-2 font-medium">Cosine</th>
+                <th className="px-4 py-2 font-medium">Antonym</th>
+                <th className="px-4 py-2 font-medium">First stage</th>
+                <th className="px-4 py-2 font-medium">Target last</th>
+                <th className="px-4 py-2 font-medium">Target top-4</th>
+                <th className="px-4 py-2 font-medium">Usefulness</th>
+                <th className="px-4 py-2 font-medium">Score</th>
+                <th className="px-4 py-2 font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ...modelDiagnostics.wordnetPool.slice(0, 24),
+                ...modelDiagnostics.wordnetPool
+                  .slice(24)
+                  .filter(
+                    (candidate) =>
+                      candidate.antonymSense || candidate.antonymLemma,
+                  ),
+              ].map((candidate) => {
+                const eligible =
+                  candidate.exclusion == null ||
+                  candidate.exclusion === "suggestion-limit" ||
+                  candidate.exclusion === "below-threshold";
+                return (
+                  <tr
+                    key={`${candidate.origin}-${candidate.surface}`}
+                    className="border-b last:border-0"
+                  >
+                    <td className="px-4 py-2">{candidate.surface}</td>
+                    <td className="px-4 py-2">{candidate.origin}</td>
+                    <td className="px-4 py-2">
+                      {candidate.embeddingCosine == null
+                        ? "—"
+                        : formatScore(candidate.embeddingCosine)}
+                    </td>
+                    <td className="px-4 py-2">
+                      {candidate.antonymSense
+                        ? "sense"
+                        : candidate.antonymLemma
+                          ? "lemma"
+                          : "—"}
+                    </td>
+                    <td className="px-4 py-2">
+                      {candidate.firstStageScore == null
+                        ? "—"
+                        : formatScore(candidate.firstStageScore)}
+                    </td>
+                    <td className="px-4 py-2">
+                      {candidate.targetLast == null
+                        ? "—"
+                        : formatScore(candidate.targetLast)}
+                    </td>
+                    <td className="px-4 py-2">
+                      {candidate.targetTop4 == null
+                        ? "—"
+                        : formatScore(candidate.targetTop4)}
+                    </td>
+                    <td className="px-4 py-2">
+                      {candidate.usefulnessRaw == null
+                        ? "—"
+                        : formatScore(candidate.usefulnessRaw)}
+                    </td>
+                    <td className="px-4 py-2">
+                      {candidate.combinedScore == null
+                        ? "—"
+                        : formatScore(candidate.combinedScore)}
+                    </td>
+                    <td className="px-4 py-2">
+                      {eligible ? "eligible" : "ineligible"}
+                      {candidate.exclusion === "below-threshold"
+                        ? " · rejected"
+                        : candidate.survived
+                          ? " · accepted"
+                          : ""}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
 
       {trace?.filtering.length ? (
         <section className="rounded-lg border p-4 text-sm">

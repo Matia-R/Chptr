@@ -204,7 +204,7 @@ export type RankWeights = {
 export type EvalCandidateRecord = {
   lemma: string;
   surface: string;
-  origin: "wordnet" | "model" | "baseline";
+  origin: "wordnet" | "model" | "both" | "baseline";
   baselineRank: number | null;
   baselineScore: number | null;
   lexicalConfidence: number | null;
@@ -240,6 +240,20 @@ export type ExampleRunResult = {
   inferenceMs: number | null;
   inferenceCacheHit: boolean;
   multiTokenMethod: string | null;
+  inputStrategy?: string | null;
+  constructedInput?: string | null;
+  tokenCount?: number | null;
+  predictionIndex?: number | null;
+  truncated?: boolean;
+  targetTokenCount?: number | null;
+  limitations?: string[];
+  originalTarget?: {
+    token: string;
+    tokenId: number;
+    probability: number;
+    rank: number;
+    copyAtRank1: boolean;
+  } | null;
 };
 
 export type RunManifest = {

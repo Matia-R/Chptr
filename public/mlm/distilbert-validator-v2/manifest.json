@@ -1,0 +1,42 @@
+{
+  "model": "distilbert-base-uncased",
+  "version": "validator-v2",
+  "perChannel": true,
+  "q8Bytes": 67648164,
+  "q8Sha256": "f5d1ec41bfe6e4a31cdbb9b88ac656b6469756cd7aaaed1b1a9f61d8babd6b52",
+  "staticEmbedMaxAbsDiffVsBin": 0.007542863488197327,
+  "cpuSingleThreadTimings": {
+    "staticEmbed50": {
+      "medianMs": 0.02,
+      "p95Ms": 0.02
+    },
+    "concatMed": {
+      "medianMs": 12.48,
+      "p95Ms": 12.49
+    },
+    "valShort_B6": {
+      "medianMs": 16.64,
+      "p95Ms": 16.75
+    },
+    "valShort_B11": {
+      "medianMs": 29.89,
+      "p95Ms": 30.38
+    },
+    "valMed_B6": {
+      "medianMs": 33.87,
+      "p95Ms": 34.55
+    },
+    "valMed_B11": {
+      "medianMs": 64.63,
+      "p95Ms": 64.67
+    },
+    "valLong_B6": {
+      "medianMs": 67.33,
+      "p95Ms": 69.43
+    },
+    "valLong_B11": {
+      "medianMs": 121.24,
+      "p95Ms": 126.73
+    }
+  }
+}

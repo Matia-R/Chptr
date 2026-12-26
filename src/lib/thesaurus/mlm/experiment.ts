@@ -9,6 +9,12 @@ let config: ExperimentConfig = {
   backend: "wasm",
   dtype: "q8",
   contextWindowTokens: null,
+  inputStrategy: "mask",
+  rankingMethod: "concat-logprob",
+  suggestionThreshold: null,
+  suggestionLimit: 8,
+  contextualValidation: false,
+  shortlistSize: 10,
 };
 
 export function experimentalThesaurusEnabled() {
@@ -47,5 +53,11 @@ export function resetExperimentConfigForTests() {
     backend: "wasm",
     dtype: "q8",
     contextWindowTokens: null,
+    inputStrategy: "mask",
+    rankingMethod: "concat-logprob",
+    suggestionThreshold: null,
+    suggestionLimit: 8,
+    contextualValidation: false,
+    shortlistSize: 10,
   };
 }

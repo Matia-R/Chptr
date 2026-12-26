@@ -183,17 +183,25 @@ export class ThesaurusController {
 
     const existing = currentSession(view);
     if (existing) {
+      const started =
+        typeof performance !== "undefined" ? performance.now() : Date.now();
       const nextIndex =
         (existing.index + direction + existing.candidates.length) %
         existing.candidates.length;
       setThesaurusSession(view, { ...existing, index: nextIndex });
       const preview = existing.candidates[nextIndex] ?? existing.original;
+      const lastCycleMs =
+        Math.round(
+          ((typeof performance !== "undefined" ? performance.now() : Date.now()) -
+            started) *
+            100,
+        ) / 100;
       useThesaurusInspectorStore.getState().recordSessionUpdate(
-        { index: nextIndex, preview },
+        { index: nextIndex, preview, lastCycleMs },
         {
           at: new Date().toISOString(),
           type: "cycle",
-          detail: `Index ${nextIndex}: ${preview}`,
+          detail: `Index ${nextIndex}: ${preview} · ${lastCycleMs.toFixed(2)} ms`,
         },
       );
       return true;
@@ -326,6 +334,7 @@ export class ThesaurusController {
         index: 0,
         cycle: candidates,
         engineInvocations: 0,
+        lastCycleMs: null,
       });
       if (lookup.trace) inspector.recordLookup(lookup.trace);
       inspector.recordSessionEvent({

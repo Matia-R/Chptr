@@ -45,7 +45,11 @@ function ensureWorker() {
         pending.delete(message.requestId);
         return;
       }
-      if (message.type === "result") {
+      if (
+        message.type === "result" ||
+        message.type === "validation" ||
+        message.type === "embeddings"
+      ) {
         pending.get(message.requestId)?.resolve(message);
         pending.delete(message.requestId);
         return;
@@ -105,7 +109,9 @@ export async function ensureMlmReady(
     status?.available &&
     status.selectedModel === config.modelId &&
     status.requestedBackend === config.backend &&
-    status.quantization === config.dtype
+    status.quantization === config.dtype &&
+    Boolean(status.validatorLoaded) ===
+      Boolean(config.contextualValidation && config.modelId === "distilbert")
   ) {
     return status;
   }
@@ -115,6 +121,7 @@ export async function ensureMlmReady(
     modelId: config.modelId,
     backend: config.backend,
     dtype: config.dtype,
+    contextualValidation: config.contextualValidation,
   });
 }
 
@@ -125,6 +132,10 @@ export async function inferMasked(options: {
   topK?: number;
   multiTokenBudget?: number;
   config?: Partial<ExperimentConfig>;
+  inputStrategy?: ExperimentConfig["inputStrategy"];
+  sentence?: string;
+  targetFrom?: number;
+  targetTo?: number;
 }): Promise<{ result: MlmInferenceResult; workerRoundTripMs: number }> {
   const config = {
     ...getExperimentConfig(),
@@ -145,6 +156,80 @@ export async function inferMasked(options: {
     topK: options.topK ?? 50,
     contextWindowTokens: config.contextWindowTokens,
     multiTokenBudget: options.multiTokenBudget ?? 32,
+    inputStrategy: options.inputStrategy ?? config.inputStrategy,
+    sentence: options.sentence,
+    targetFrom: options.targetFrom,
+    targetTo: options.targetTo,
+  });
+  if (response.generation !== currentInferenceGeneration()) {
+    throw new Error("Obsolete inference result discarded.");
+  }
+  const ended =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  return {
+    result: response.result,
+    workerRoundTripMs: Math.round((ended - started) * 100) / 100,
+  };
+}
+
+export async function validateSubstitutes(options: {
+  sentence: string;
+  targetFrom: number;
+  targetTo: number;
+  candidates: string[];
+  generation: number;
+  batchSize?: number;
+  contextWindowTokens?: number | null;
+}): Promise<{
+  result: import("./validator-runtime.ts").ContextualValidationResult;
+  workerRoundTripMs: number;
+}> {
+  const started =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  const response = await send<{
+    type: "validation";
+    generation: number;
+    result: import("./validator-runtime.ts").ContextualValidationResult;
+  }>({
+    type: "validate",
+    requestId: requestId(),
+    generation: options.generation,
+    sentence: options.sentence,
+    targetFrom: options.targetFrom,
+    targetTo: options.targetTo,
+    candidates: options.candidates,
+    batchSize: options.batchSize,
+    contextWindowTokens: options.contextWindowTokens,
+  });
+  if (response.generation !== currentInferenceGeneration()) {
+    throw new Error("Obsolete inference result discarded.");
+  }
+  const ended =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  return {
+    result: response.result,
+    workerRoundTripMs: Math.round((ended - started) * 100) / 100,
+  };
+}
+
+export async function embedStaticTokens(options: {
+  tokenIds: number[];
+  generation: number;
+}): Promise<{
+  result: import("./validator-runtime.ts").StaticEmbeddingsResult;
+  workerRoundTripMs: number;
+}> {
+  const started =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  const response = await send<{
+    type: "embeddings";
+    generation: number;
+    result: import("./validator-runtime.ts").StaticEmbeddingsResult;
+  }>({
+    type: "embed",
+    requestId: requestId(),
+    generation: options.generation,
+    tokenIds: options.tokenIds,
   });
   if (response.generation !== currentInferenceGeneration()) {
     throw new Error("Obsolete inference result discarded.");
@@ -160,5 +245,6 @@ export async function inferMasked(options: {
 export function disposeMlmClient() {
   worker?.terminate();
   worker = null;
+  status = null;
   pending.clear();
 }

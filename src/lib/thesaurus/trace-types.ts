@@ -129,6 +129,7 @@ export type SessionTrace = {
   index: number;
   cycle: string[];
   engineInvocations: number;
+  lastCycleMs: number | null;
   events: SessionEvent[];
   ended: boolean;
   endReason: string | null;

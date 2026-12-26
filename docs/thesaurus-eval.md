@@ -51,6 +51,21 @@ npm run thesaurus:eval:report -- --run .cache/thesaurus-eval/runs/<run-id> --par
 npm run thesaurus:eval:rerank -- --run .cache/thesaurus-eval/runs/<run-id> --weights contextual=0.7,lexical=0.14,prior=0.08,freq=0.08
 npm run thesaurus:eval:calibrate
 npm run thesaurus:eval:diagnose -- --run .cache/thesaurus-eval/runs/<run-id> --partition validation
+npm run thesaurus:eval:run -- --partition validation --strategies distilbert-concat-combined --run-id validation-combined-ranking
+npm run thesaurus:eval:run -- --partition train --strategies distilbert-concat-combined --run-id train-combined-ranking
+npm run thesaurus:eval:ranking -- --partition validation --run .cache/thesaurus-eval/runs/validation-combined-ranking
+npm run thesaurus:eval:ranking -- --partition train --run .cache/thesaurus-eval/runs/train-combined-ranking --fit 0
+
+# Semantic similarity, antonym evidence, and learned ranking
+npm run thesaurus:embeddings
+npm run thesaurus:antonyms
+npm run thesaurus:eval:learned -- --partition validation
+node --experimental-strip-types scripts/thesaurus-eval/semantic-latency.mjs
+
+# Target-aware generation experiment. Input strategy is part of the strategy id.
+npm run thesaurus:eval:run -- --partition validation --run-id validation-input-strategy --strategies baseline,distilbert-mask-model-only,distilbert-keep-model-only,distilbert-duplicate-model-only,distilbert-concat-model-only,bert-mini-mask-model-only,bert-mini-keep-model-only,bert-mini-duplicate-model-only,bert-mini-concat-model-only
+npm run thesaurus:eval:judge:import -- --run .cache/thesaurus-eval/runs/validation-input-strategy --export .cache/thesaurus-eval/runs/validation-input-strategy/oracle-judge-rerun
+node --experimental-strip-types scripts/thesaurus-eval/input-strategy-report.mjs --run .cache/thesaurus-eval/runs/validation-input-strategy
 ```
 
 Interrupted generation, thesaurus runs, and judging resume from checkpoints and caches.

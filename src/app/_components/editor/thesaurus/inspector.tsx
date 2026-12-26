@@ -25,9 +25,16 @@ import { loadThesaurusDictionary } from "~/lib/thesaurus/load";
 import { MLM_MODELS } from "~/lib/thesaurus/mlm/catalog";
 import { subscribeMlmStatus } from "~/lib/thesaurus/mlm/client";
 import { compareStrategies } from "~/lib/thesaurus/mlm/lookup";
+import {
+  RANKING_METHOD_LABELS,
+  RANKING_METHODS,
+  rankingMethodNeedsNormalizedScale,
+} from "~/lib/thesaurus/mlm/ranking";
 import type {
+  ExperimentConfig,
   MlmModelId,
   ModelLookupDiagnostics,
+  RankingMethod,
   ThesaurusStrategy,
 } from "~/lib/thesaurus/mlm/types";
 import {
@@ -371,6 +378,13 @@ function SessionTab({ session }: { session: SessionTrace | null }) {
           Index {session.index} · {session.engineInvocations} engine invocation
           {session.engineInvocations === 1 ? "" : "s"}
         </p>
+        <p>
+          Cycling latency{" "}
+          {session.lastCycleMs != null
+            ? `${session.lastCycleMs.toFixed(2)} ms`
+            : "—"}
+        </p>
+        <p>Suggestion count {Math.max(0, session.cycle.length - 1)}</p>
         <p className="text-muted-foreground">
           {session.ended
             ? `Ended: ${session.endReason ?? "unknown"}`
@@ -435,15 +449,87 @@ function ModelTab({ trace }: { trace: LookupTrace }) {
             ? ` · ${diagnostics.timing.inferenceMs.toFixed(1)} ms inference`
             : ""}
         </p>
+        {diagnostics.rankingMethod ? (
+          <p className="text-muted-foreground">
+            Ranking {RANKING_METHOD_LABELS[diagnostics.rankingMethod]}
+            {diagnostics.suggestionThreshold != null
+              ? ` · threshold ${diagnostics.suggestionThreshold.toFixed(3)}`
+              : " · no threshold"}
+            {diagnostics.suggestionLimit != null
+              ? ` · limit ${diagnostics.suggestionLimit}`
+              : " · adaptive count"}
+            {` · ${diagnostics.wordnetPool.filter((item) => item.survived).length} suggestions`}
+            {diagnostics.calibration && diagnostics.calibration !== "none"
+              ? ` · ${diagnostics.calibration}`
+              : ""}
+            {diagnostics.timing.semanticMs != null
+              ? ` · ${diagnostics.timing.semanticMs.toFixed(1)} ms features`
+              : ""}
+            {diagnostics.timing.rankingMs != null
+              ? ` · ${diagnostics.timing.rankingMs.toFixed(1)} ms ranking`
+              : ""}
+            {diagnostics.timing.validationMs != null
+              ? ` · ${diagnostics.timing.validationMs.toFixed(1)} ms validation`
+              : ""}
+          </p>
+        ) : null}
       </Section>
-      <Section title="Masked input">
-        <p className="leading-5">{diagnostics.maskedInput ?? "—"}</p>
+      <Section title="Model input">
+        <p>
+          {diagnostics.model?.modelLabel ?? "model"} · {diagnostics.inputStrategy}
+          {diagnostics.truncated ? " · truncated" : ""}
+        </p>
+        <p className="leading-5">{diagnostics.constructedInput ?? diagnostics.maskedInput ?? "—"}</p>
         <p className="mt-1 text-muted-foreground">
           {diagnostics.tokenCount ?? 0} tokens
+          {diagnostics.predictionIndex != null
+            ? ` · prediction index ${diagnostics.predictionIndex}`
+            : ""}
+          {diagnostics.targetTokenCount != null
+            ? ` · target tokens ${diagnostics.targetTokenCount}`
+            : ""}
           {diagnostics.contextWindowTokens
             ? ` · window ${diagnostics.contextWindowTokens}`
             : " · full sentence"}
         </p>
+        {diagnostics.originalTarget ? (
+          <p className="mt-1 text-muted-foreground">
+            Original “{diagnostics.originalTarget.token}” rank{" "}
+            {diagnostics.originalTarget.rank} · p{" "}
+            {diagnostics.originalTarget.probability.toFixed(4)}
+            {diagnostics.originalTarget.copyAtRank1 ? " · copied at rank 1" : ""}
+          </p>
+        ) : null}
+        {diagnostics.contextualValidation ? (
+          <p className="mt-1 text-muted-foreground">
+            Validation{" "}
+            {diagnostics.contextualValidation.performed
+              ? "performed"
+              : diagnostics.contextualValidation.skipped
+                ? "skipped"
+                : "idle"}
+            {diagnostics.contextualValidation.shortlistSize != null
+              ? ` · shortlist ${diagnostics.contextualValidation.shortlistSize}`
+              : ""}
+            {diagnostics.contextualValidation.sequences != null
+              ? ` · ${diagnostics.contextualValidation.sequences} sequences`
+              : ""}
+            {diagnostics.contextualValidation.batches != null
+              ? ` · ${diagnostics.contextualValidation.batches} batches of ${diagnostics.contextualValidation.batchSize}`
+              : ""}
+            {diagnostics.contextualValidation.inputTokens != null
+              ? ` · ${diagnostics.contextualValidation.inputTokens} tokens`
+              : ""}
+            {diagnostics.contextualValidation.skipReason
+              ? ` · ${diagnostics.contextualValidation.skipReason}`
+              : ""}
+          </p>
+        ) : null}
+        {diagnostics.limitations.length ? (
+          <p className="mt-1 text-muted-foreground">
+            Limitations: {diagnostics.limitations.join(", ")}
+          </p>
+        ) : null}
         <p className="mt-1 break-words text-muted-foreground">
           {diagnostics.tokens.join(" ")}
         </p>
@@ -479,35 +565,92 @@ function ModelTab({ trace }: { trace: LookupTrace }) {
                 <tr>
                   <th className="py-1 font-medium">Word</th>
                   <th className="py-1 font-medium">Ctx</th>
-                  <th className="py-1 font-medium">Comb</th>
+                  <th className="py-1 font-medium">Lex</th>
+                  <th className="py-1 font-medium">Prior</th>
+                  <th className="py-1 font-medium">Freq</th>
+                  <th className="py-1 font-medium">Cos</th>
+                  <th className="py-1 font-medium">Ant</th>
+                  <th className="py-1 font-medium">Use</th>
+                  <th className="py-1 font-medium">Tgt</th>
+                  <th className="py-1 font-medium">Score</th>
                   <th className="py-1 font-medium">Rank</th>
                 </tr>
               </thead>
               <tbody>
-                {diagnostics.wordnetPool.map((candidate) => (
-                  <tr key={`${candidate.origin}-${candidate.surface}`}>
-                    <td className="py-0.5">
-                      {candidate.surface}
-                      <span className="block text-[10px] text-muted-foreground">
-                        {candidate.origin}
-                        {candidate.model?.method
-                          ? ` · ${candidate.model.method}`
-                          : ""}
-                        {candidate.exclusion ? ` · ${candidate.exclusion}` : ""}
-                        {candidate.survived ? " · cycling" : ""}
-                      </span>
-                    </td>
-                    <td className="py-0.5">
-                      {formatScore(
-                        candidate.model?.comparableScore ?? undefined,
-                      )}
-                    </td>
-                    <td className="py-0.5">
-                      {formatScore(candidate.combinedScore ?? undefined)}
-                    </td>
-                    <td className="py-0.5">{candidate.finalRank ?? "—"}</td>
-                  </tr>
-                ))}
+                {diagnostics.wordnetPool.map((candidate) => {
+                  const eligible =
+                    candidate.exclusion == null ||
+                    candidate.exclusion === "suggestion-limit" ||
+                    candidate.exclusion === "below-threshold";
+                  const thresholdState =
+                    candidate.exclusion === "below-threshold"
+                      ? "rejected"
+                      : candidate.survived
+                        ? "accepted"
+                        : eligible
+                          ? "held"
+                          : "ineligible";
+                  return (
+                    <tr key={`${candidate.origin}-${candidate.surface}`}>
+                      <td className="py-0.5">
+                        {candidate.surface}
+                        <span className="block text-[10px] text-muted-foreground">
+                          {candidate.origin}
+                          {candidate.model?.method
+                            ? ` · ${candidate.model.method}`
+                            : ""}
+                          {candidate.embeddingAggregation
+                            ? ` · embed ${candidate.embeddingAggregation}`
+                            : ""}
+                          {eligible ? " · eligible" : " · ineligible"}
+                          {` · ${thresholdState}`}
+                          {candidate.exclusion ? ` · ${candidate.exclusion}` : ""}
+                          {candidate.survived ? " · cycling" : ""}
+                        </span>
+                      </td>
+                      <td className="py-0.5">
+                        {formatScore(
+                          candidate.model?.logProbability ??
+                            candidate.model?.comparableScore ??
+                            undefined,
+                        )}
+                      </td>
+                      <td className="py-0.5">
+                        {formatScore(candidate.baselineScore ?? undefined)}
+                      </td>
+                      <td className="py-0.5">
+                        {formatScore(candidate.prior ?? undefined)}
+                      </td>
+                      <td className="py-0.5">
+                        {formatScore(candidate.freq ?? undefined)}
+                      </td>
+                      <td className="py-0.5">
+                        {formatScore(candidate.embeddingCosine ?? undefined)}
+                      </td>
+                      <td className="py-0.5">
+                        {candidate.antonymSense
+                          ? "sense"
+                          : candidate.antonymLemma
+                            ? "lemma"
+                            : "—"}
+                      </td>
+                      <td className="py-0.5">
+                        {formatScore(
+                          candidate.usefulnessRaw ??
+                            candidate.usefulnessCalibrated ??
+                            undefined,
+                        )}
+                      </td>
+                      <td className="py-0.5">
+                        {formatScore(candidate.targetTop4 ?? undefined)}
+                      </td>
+                      <td className="py-0.5">
+                        {formatScore(candidate.combinedScore ?? undefined)}
+                      </td>
+                      <td className="py-0.5">{candidate.finalRank ?? "—"}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -880,6 +1023,7 @@ export function ThesaurusInspector() {
               ["baseline", "Baseline"],
               ["model-only", "Model only"],
               ["hybrid", "Hybrid"],
+              ["combined", "Combined"],
             ] as Array<[ThesaurusStrategy, string]>
           ).map(([value, label]) => (
             <button
@@ -889,7 +1033,158 @@ export function ThesaurusInspector() {
                 "rounded-md border px-2 py-1",
                 experiment.strategy === value && "bg-accent font-medium",
               )}
-              onClick={() => setExperiment({ strategy: value })}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() =>
+                setExperiment(
+                  value === "combined"
+                    ? { strategy: value, inputStrategy: "concat" }
+                    : { strategy: value },
+                )
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {experiment.strategy === "combined" ? (
+          <div className="space-y-1 pt-1">
+            <div className="flex flex-wrap items-center gap-1">
+              <select
+                className="h-7 rounded-md border bg-background px-1"
+                value={experiment.rankingMethod}
+                onMouseDown={(event) => event.preventDefault()}
+                onChange={(event) =>
+                  setExperiment({
+                    rankingMethod: event.target.value as RankingMethod,
+                    suggestionThreshold: null,
+                  })
+                }
+              >
+                {RANKING_METHODS.map((method) => (
+                  <option key={method} value={method}>
+                    {RANKING_METHOD_LABELS[method]}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="rounded-md border px-2 py-1"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setExperiment({ suggestionThreshold: null })}
+              >
+                Threshold off
+              </button>
+            </div>
+            <label className="flex items-center gap-2 text-muted-foreground">
+              Threshold
+              <input
+                type="range"
+                className="w-28"
+                min={
+                  rankingMethodNeedsNormalizedScale(experiment.rankingMethod)
+                    ? 0
+                    : -16
+                }
+                max={
+                  rankingMethodNeedsNormalizedScale(experiment.rankingMethod)
+                    ? 1
+                    : 0
+                }
+                step={
+                  rankingMethodNeedsNormalizedScale(experiment.rankingMethod)
+                    ? 0.01
+                    : 0.1
+                }
+                value={
+                  experiment.suggestionThreshold ??
+                  (rankingMethodNeedsNormalizedScale(experiment.rankingMethod)
+                    ? 0
+                    : -16)
+                }
+                onMouseDown={(event) => event.preventDefault()}
+                onChange={(event) =>
+                  setExperiment({
+                    suggestionThreshold: Number(event.target.value),
+                  })
+                }
+              />
+              <span>
+                {experiment.suggestionThreshold == null
+                  ? "off · limit 8"
+                  : experiment.suggestionThreshold.toFixed(2)}
+              </span>
+            </label>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                className={cn(
+                  "rounded-md border px-2 py-1",
+                  experiment.contextualValidation && "bg-accent font-medium",
+                )}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() =>
+                  setExperiment({
+                    strategy: "combined",
+                    inputStrategy: "concat",
+                    modelId: "distilbert",
+                    rankingMethod: "lr-target",
+                    contextualValidation: !experiment.contextualValidation,
+                    shortlistSize: 10,
+                    suggestionLimit: 3,
+                    suggestionThreshold: null,
+                  })
+                }
+              >
+                Proposed pipeline {experiment.contextualValidation ? "on" : "off"}
+              </button>
+              <select
+                className="rounded-md border bg-background px-1.5 py-1 text-[11px]"
+                aria-label="Validation shortlist size"
+                value={experiment.shortlistSize}
+                onChange={(event) =>
+                  setExperiment({
+                    shortlistSize: Number(event.target.value),
+                  })
+                }
+              >
+                <option value={3}>K=3</option>
+                <option value={5}>K=5</option>
+                <option value={8}>K=8</option>
+                <option value={10}>K=10</option>
+              </select>
+              <span className="text-muted-foreground">
+                shortlist {experiment.shortlistSize} · limit{" "}
+                {experiment.suggestionLimit ?? "adaptive"}
+              </span>
+            </div>
+            <p className="text-muted-foreground">
+              Ranking and threshold apply on the next lookup. An active cycling
+              list stays unchanged. Learned scores are logistic usefulness
+              estimates. Platt parameters are stored, but validation
+              calibration currently prefers the uncalibrated estimate. The
+              proposed pipeline is development-only and does not change the
+              production default.
+            </p>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap gap-1">
+          {(
+            [
+              ["mask", "Mask"],
+              ["keep", "Keep"],
+              ["duplicate", "Duplicate"],
+              ["concat", "ConCat"],
+            ] as Array<[ExperimentConfig["inputStrategy"], string]>
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={cn(
+                "rounded-md border px-2 py-1",
+                experiment.inputStrategy === value && "bg-accent font-medium",
+              )}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setExperiment({ inputStrategy: value })}
             >
               {label}
             </button>
@@ -979,6 +1274,22 @@ export function ThesaurusInspector() {
                 ? (modelStatus.fallbackReason ?? "yes")
                 : "none"}
             </dd>
+            <dt>Validator</dt>
+            <dd>
+              {modelStatus.validatorLoaded
+                ? "loaded"
+                : experiment.contextualValidation
+                  ? "requested, not loaded"
+                  : "off"}
+            </dd>
+            <dt>Cache</dt>
+            <dd>{modelStatus.cacheStatus ?? modelStatus.downloadStatus}</dd>
+            <dt>Cycling</dt>
+            <dd>
+              {session?.lastCycleMs != null
+                ? `${session.lastCycleMs.toFixed(2)} ms`
+                : "—"}
+            </dd>
           </dl>
         ) : (
           <p className="text-muted-foreground">
@@ -1030,6 +1341,18 @@ export function ThesaurusInspector() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto p-2">
+        {tab === "candidates" ? (
+          <p className="mb-2 text-[11px] text-muted-foreground">
+            {modelDiagnostics(trace)?.contextualValidation?.performed
+              ? "Contextual target-span validation reranked the shortlist."
+              : modelDiagnostics(trace)?.contextualValidation?.requested
+                ? `Contextual validation was skipped: ${
+                    modelDiagnostics(trace)?.contextualValidation?.skipReason ??
+                    "the validator was unavailable"
+                  }. The displayed list is the first-stage ranking, not the contextual pipeline.`
+                : "Contextual validation is off. Enable the proposed pipeline to score target-span similarity."}
+          </p>
+        ) : null}
         {!trace && tab !== "session" && tab !== "compare" ? (
           <p className="text-xs text-muted-foreground">
             Trigger the thesaurus to capture a lookup trace.

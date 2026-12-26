@@ -78,3 +78,45 @@ describe("extractContext", () => {
     assert.ok(bRoom.weight > bStudent.weight);
   });
 });
+
+describe("repeated target analysis", () => {
+  test("keeps superlative analysis after inflection tags the same word", async () => {
+    const { inflectLemma, lemmaFor } = await import("./inflect.ts");
+    const rich = {
+      ...dictionary,
+      lemmas: {
+        ...dictionary.lemmas,
+        tiny: { adjective: [["x", [["small", "synonym"]], ["size"], 1]] },
+        gain: { noun: [["x", [["profit", "synonym"]], ["money"], 1]] },
+      },
+    } as ThesaurusDictionary;
+    const sentence = "The tiniest change still mattered.";
+    const from = sentence.indexOf("tiniest");
+    const first = analyzeTarget(
+      sentence,
+      from,
+      from + "tiniest".length,
+      rich,
+    );
+    assert.equal(first?.analysis.form, "superlative");
+    assert.equal(first?.analysis.lemma, "tiny");
+    assert.equal(
+      inflectLemma("tiny", {
+        original: "tiniest",
+        lemma: "tiny",
+        pos: "adjective",
+        form: "superlative",
+      }),
+      "tiniest",
+    );
+    assert.equal(lemmaFor("gains", "noun", "plural"), "gain");
+    const second = analyzeTarget(
+      sentence,
+      from,
+      from + "tiniest".length,
+      rich,
+    );
+    assert.equal(second?.analysis.form, "superlative");
+    assert.equal(second?.analysis.lemma, "tiny");
+  });
+});

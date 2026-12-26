@@ -57,3 +57,5 @@ yarn-error.log*
 # experimental MLM binaries (rebuild with npm run mlm:prepare)
 /public/mlm/**/*.onnx
 /public/mlm/wasm/
+/public/mlm/**/*.bin
+/public/mlm/**/embeddings.q8.json

@@ -31,7 +31,12 @@ const MORE_MOST_SUFFIXES = [
 ];
 
 function tagged(lemma: string, pos: PartOfSpeech) {
-  return nlp(lemma, { [lemma]: POS_LEXICON[pos] });
+  // compromise's second-argument lexicon is global and permanent. A later
+  // lookup of the same surface form would otherwise lose tags such as
+  // Superlative or Plural and fail target analysis.
+  const doc = nlp(lemma);
+  doc.tag(POS_LEXICON[pos]);
+  return doc;
 }
 
 function singleWord(value: string | undefined): string | null {
@@ -76,14 +81,18 @@ export function lemmaFor(
   if (pos === "noun" && form === "plural") {
     const irregularNoun = IRREGULAR_NOUN_LEMMA[lower];
     if (irregularNoun) return irregularNoun;
-    const singular = singleWord(nlp(lower).nouns().toSingular().text());
+    const singular = singleWord(
+      tagged(lower, "noun").nouns().toSingular().text(),
+    );
     return singular && singular !== lower ? singular : lower;
   }
 
   if (pos === "verb") {
     const irregularVerb = IRREGULAR_VERB_LEMMA[lower];
     if (irregularVerb) return irregularVerb;
-    const infinitive = singleWord(nlp(lower).verbs().toInfinitive().text());
+    const infinitive = singleWord(
+      tagged(lower, "verb").verbs().toInfinitive().text(),
+    );
     return infinitive && infinitive !== lower ? infinitive : lower;
   }
 

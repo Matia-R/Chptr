@@ -35,6 +35,7 @@ export type RunnerStrategy = {
   strategy: ThesaurusStrategy;
   modelId?: ExperimentConfig["modelId"];
   dtype?: ExperimentConfig["dtype"];
+  inputStrategy?: ExperimentConfig["inputStrategy"];
 };
 
 export type RunnerOptions = {
@@ -173,6 +174,14 @@ function resultFromLookup(options: {
     inferenceMs: diagnostics?.timing.inferenceMs ?? null,
     inferenceCacheHit: options.inferenceCacheHit,
     multiTokenMethod: diagnostics?.multiTokenMethod ?? null,
+    inputStrategy: diagnostics?.inputStrategy ?? null,
+    constructedInput: diagnostics?.constructedInput ?? null,
+    tokenCount: diagnostics?.tokenCount ?? null,
+    predictionIndex: diagnostics?.predictionIndex ?? null,
+    truncated: diagnostics?.truncated ?? false,
+    targetTokenCount: diagnostics?.targetTokenCount ?? null,
+    limitations: diagnostics?.limitations ?? [],
+    originalTarget: diagnostics?.originalTarget ?? null,
   };
 }
 
@@ -215,6 +224,10 @@ class CachedInferenceAdapter implements InferenceAdapter {
     candidates: string[];
     generation: number;
     config?: ExperimentConfig;
+    inputStrategy?: ExperimentConfig["inputStrategy"];
+    sentence?: string;
+    targetFrom?: number;
+    targetTo?: number;
   }) {
     const config = options.config ?? this.config;
     const key = inferenceCacheKey({
@@ -223,6 +236,7 @@ class CachedInferenceAdapter implements InferenceAdapter {
       contextWindowTokens: config.contextWindowTokens,
       maskedText: options.maskedText,
       candidates: options.candidates,
+      inputStrategy: options.inputStrategy ?? config.inputStrategy ?? "mask",
     });
     const cached = this.readCache().get(key);
     if (cached) {
@@ -281,6 +295,12 @@ export async function runEvaluation(options: RunnerOptions) {
             backend: "wasm",
             dtype: strategy.dtype ?? "q8",
             contextWindowTokens: options.contextWindowTokens ?? null,
+            inputStrategy: strategy.inputStrategy ?? "mask",
+            rankingMethod: "concat-logprob",
+            suggestionThreshold: null,
+            suggestionLimit: 8,
+            contextualValidation: false,
+            shortlistSize: 10,
           };
     const adapter =
       config == null
@@ -294,6 +314,7 @@ export async function runEvaluation(options: RunnerOptions) {
     for (const [index, example] of examples.entries()) {
       const key = `${example.id}::${strategy.id}`;
       if (done.has(key)) continue;
+      if (adapter) adapter.lastHit = false;
       const lookup = await lookupThesaurus(
         options.dictionary,
         {
@@ -363,6 +384,19 @@ export async function runEvaluation(options: RunnerOptions) {
 
 export function loadDictionary(path = "public/thesaurus/oewn-2026.json") {
   return JSON.parse(readFileSync(path, "utf8")) as ThesaurusDictionary;
+}
+
+export function parseInputStrategyId(id: string): RunnerStrategy | null {
+  const match = id.match(
+    /^(bert-tiny|bert-mini|bert-small|distilbert)-(mask|keep|duplicate|concat)-(model-only|hybrid|combined)$/,
+  );
+  if (!match) return null;
+  return {
+    id,
+    strategy: match[3] as RunnerStrategy["strategy"],
+    modelId: match[1] as ExperimentConfig["modelId"],
+    inputStrategy: match[2] as ExperimentConfig["inputStrategy"],
+  };
 }
 
 export function defaultStrategies(): RunnerStrategy[] {

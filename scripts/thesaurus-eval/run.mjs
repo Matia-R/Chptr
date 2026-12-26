@@ -4,11 +4,15 @@ import {
   defaultStrategies,
   loadDictionary,
   runEvaluation,
+  parseInputStrategyId,
 } from "../../src/lib/thesaurus/eval/runner.ts";
 
 const { flags } = parseArgs(process.argv.slice(2));
 const datasetDir = flagString(flags, "dataset", "data/thesaurus-eval/v1");
 const partition = flagString(flags, "partition", "validation");
+if (partition === "test") {
+  throw new Error("Refusing to run the held-out test partition.");
+}
 const maxExamples = flagNumber(flags, "max-examples");
 const categories = flagString(flags, "categories")
   ?.split(",")
@@ -25,8 +29,15 @@ const model = flagString(flags, "model");
 const dtype = flagString(flags, "dtype", "q8");
 let strategies = defaultStrategies();
 if (strategyFilter) {
-  const wanted = new Set(strategyFilter.split(",").map((item) => item.trim()));
-  strategies = strategies.filter((item) => wanted.has(item.id) || wanted.has(item.strategy));
+  const wanted = strategyFilter.split(",").map((item) => item.trim()).filter(Boolean);
+  const defaults = new Map(strategies.map((item) => [item.id, item]));
+  strategies = wanted.map((id) => {
+    const known = defaults.get(id) ?? strategies.find((item) => item.strategy === id);
+    if (known) return known;
+    const parsed = parseInputStrategyId(id);
+    if (!parsed) throw new Error(`Unknown strategy ${id}`);
+    return parsed;
+  });
 }
 if (model) {
   strategies = strategies.map((item) =>

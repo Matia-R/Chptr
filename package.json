@@ -31,7 +31,13 @@
     "thesaurus:eval:report": "node --experimental-strip-types scripts/thesaurus-eval/report.mjs",
     "thesaurus:eval:rerank": "node --experimental-strip-types scripts/thesaurus-eval/rerank.mjs",
     "thesaurus:eval:calibrate": "node --experimental-strip-types scripts/thesaurus-eval/calibrate.mjs",
-    "thesaurus:eval:diagnose": "node --experimental-strip-types scripts/thesaurus-eval/diagnose.mjs"
+    "thesaurus:eval:diagnose": "node --experimental-strip-types scripts/thesaurus-eval/diagnose.mjs",
+    "thesaurus:eval:ranking": "node --experimental-strip-types scripts/thesaurus-eval/ranking-report.mjs",
+    "thesaurus:eval:learned": "node --experimental-strip-types scripts/thesaurus-eval/learned-report.mjs",
+    "thesaurus:eval:shortlist": "node --experimental-strip-types scripts/thesaurus-eval/shortlist-report.mjs",
+    "thesaurus:eval:contextual": "node --experimental-strip-types scripts/thesaurus-eval/contextual-report.mjs",
+    "thesaurus:embeddings": "python3 scripts/extract-distilbert-embeddings.py",
+    "thesaurus:antonyms": "node scripts/build-antonym-index.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.33",

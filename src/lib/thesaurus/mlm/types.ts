@@ -1,4 +1,32 @@
-export type ThesaurusStrategy = "baseline" | "model-only" | "hybrid";
+export type ThesaurusStrategy =
+  | "baseline"
+  | "model-only"
+  | "hybrid"
+  | "combined";
+
+export type RankingMethod =
+  | "concat-logprob"
+  | "normalized-contextual"
+  | "lexical"
+  | "frequency"
+  | "prior"
+  | "current-hybrid"
+  | "available-hybrid"
+  | "concat-lexical"
+  | "concat-prior"
+  | "concat-freq"
+  | "fitted-available"
+  | "dual-source"
+  | "lr-existing"
+  | "lr-embed"
+  | "lr-antonym"
+  | "lr-both"
+  | "lr-both-freq"
+  | "lr-target";
+
+export type CandidateOrigin = "wordnet" | "model" | "both";
+
+export type MlmInputStrategy = "mask" | "keep" | "duplicate" | "concat";
 
 export type MlmBackend = "wasm" | "webgpu";
 
@@ -32,6 +60,12 @@ export type ExperimentConfig = {
   backend: MlmBackend;
   dtype: MlmDtype;
   contextWindowTokens: number | null;
+  inputStrategy: MlmInputStrategy;
+  rankingMethod: RankingMethod;
+  suggestionThreshold: number | null;
+  suggestionLimit: number | null;
+  contextualValidation: boolean;
+  shortlistSize: number;
 };
 
 export type MlmModelSpec = {
@@ -66,6 +100,8 @@ export type MlmStatus = {
   fallbackReason: string | null;
   webgpuSupported: boolean;
   error: string | null;
+  validatorLoaded?: boolean;
+  cacheStatus?: "unknown" | "miss" | "hit";
 };
 
 export type MlmPrediction = {
@@ -95,13 +131,29 @@ export type MlmInferenceTiming = {
   totalMs: number;
 };
 
+export type OriginalTargetPrediction = {
+  token: string;
+  tokenId: number;
+  probability: number;
+  rank: number;
+  copyAtRank1: boolean;
+};
+
 export type MlmInferenceResult = {
   maskedText: string;
+  constructedInput: string;
+  inputStrategy: MlmInputStrategy;
   inputIds: number[];
+  tokenTypeIds: number[] | null;
   tokens: string[];
   tokenCount: number;
   maskIndex: number;
+  predictionIndex: number;
   contextWindowTokens: number | null;
+  truncated: boolean;
+  targetTokenCount: number;
+  limitations: string[];
+  originalTarget: OriginalTargetPrediction | null;
   predictions: MlmPrediction[];
   candidateScores: MlmCandidateScore[];
   timing: MlmInferenceTiming;
@@ -117,7 +169,7 @@ export type HybridContribution = {
 export type HybridCandidateTrace = {
   lemma: string;
   surface: string;
-  origin: "wordnet" | "model";
+  origin: CandidateOrigin;
   baselineRank: number | null;
   baselineScore: number | null;
   lexicalConfidence: number | null;
@@ -129,6 +181,21 @@ export type HybridCandidateTrace = {
   finalRank: number | null;
   survived: boolean;
   exclusion: string | null;
+  originalSenseId?: string | null;
+  destinationSenseId?: string | null;
+  embeddingCosine?: number | null;
+  embeddingTargetTokens?: number | null;
+  embeddingCandidateTokens?: number | null;
+  embeddingAggregation?: "single" | "mean-wordpiece" | "missing" | null;
+  antonymSense?: boolean;
+  antonymLemma?: boolean;
+  usefulnessRaw?: number | null;
+  usefulnessCalibrated?: number | null;
+  calibration?: "platt" | "uncalibrated" | null;
+  firstStageScore?: number | null;
+  targetLast?: number | null;
+  targetTop4?: number | null;
+  contextualValidated?: boolean;
 };
 
 export type ModelLookupDiagnostics = {
@@ -139,17 +206,49 @@ export type ModelLookupDiagnostics = {
   model: MlmStatus | null;
   originalInput: string;
   maskedInput: string | null;
+  constructedInput: string | null;
+  inputStrategy: MlmInputStrategy;
   tokens: string[];
   tokenCount: number | null;
+  predictionIndex: number | null;
+  truncated: boolean;
+  targetTokenCount: number | null;
+  limitations: string[];
+  originalTarget: OriginalTargetPrediction | null;
   contextWindowTokens: number | null;
   rawPredictions: MlmPrediction[];
   validatedPredictions: string[];
   wordnetPool: HybridCandidateTrace[];
+  rankingMethod: RankingMethod | null;
+  suggestionThreshold: number | null;
+  suggestionLimit: number | null;
   multiTokenMethod: string;
+  calibration: "platt" | "uncalibrated" | "none" | null;
+  semanticAssets: {
+    embeddings: boolean;
+    antonyms: boolean;
+    ranker: boolean;
+    validator: boolean;
+  } | null;
+  contextualValidation: {
+    requested: boolean;
+    performed: boolean;
+    skipped: boolean;
+    skipReason: string | null;
+    shortlistSize: number | null;
+    sequences: number | null;
+    batches: number | null;
+    batchSize: number | null;
+    inputTokens: number | null;
+  } | null;
   timing: {
     lookupMs: number;
     inferenceMs: number | null;
     workerRoundTripMs: number | null;
+    rankingMs: number | null;
+    semanticMs: number | null;
+    validationMs: number | null;
+    cycleMs: number | null;
   };
 };
 
@@ -163,7 +262,7 @@ export type StrategyComparisonRow = {
     surface: string;
     rank: number;
     contextualScore: number | null;
-    origin: "wordnet" | "model" | "baseline";
+    origin: CandidateOrigin | "baseline";
     survived: boolean;
   }>;
 };
