@@ -43,6 +43,14 @@ function currentSession(view: EditorView): ThesaurusSession | null {
   return thesaurusPluginKey.getState(view.state)?.session ?? null;
 }
 
+function isSelectionWithinSession(
+  view: EditorView,
+  session: ThesaurusSession,
+): boolean {
+  const { from, to } = view.state.selection;
+  return from >= session.from && to <= session.to;
+}
+
 function blockText(view: EditorView): {
   text: string;
   start: number;
@@ -115,10 +123,18 @@ export class ThesaurusController {
 
   private async ensureReady() {
     if (this.dictionary) return this.dictionary;
-    this.loading ??= loadThesaurusDictionary().then((dictionary) => {
-      this.dictionary = dictionary;
-      return dictionary;
-    });
+    if (!this.loading) {
+      const request = loadThesaurusDictionary()
+        .then((dictionary) => {
+          this.dictionary = dictionary;
+          return dictionary;
+        })
+        .catch((error) => {
+          if (this.loading === request) this.loading = null;
+          throw error;
+        });
+      this.loading = request;
+    }
     return this.loading;
   }
 
@@ -130,8 +146,11 @@ export class ThesaurusController {
     if (!this.canEdit()) return false;
     if (view.composing) return false;
 
-    const session = currentSession(view);
-    if (session && event.key === "Escape") {
+    const pluginState = thesaurusPluginKey.getState(view.state);
+    const session = pluginState?.session ?? null;
+    const hasPendingLookup =
+      this.lookupInFlight || pluginState?.notice?.kind === "loading";
+    if ((session || hasPendingLookup) && event.key === "Escape") {
       event.preventDefault();
       this.cancel(view, "escape");
       return true;
@@ -160,11 +179,17 @@ export class ThesaurusController {
       return false;
     }
 
-    if (
-      event.key.length === 1 ||
-      event.key === "Enter" ||
-      event.key === "Backspace"
-    ) {
+    const hasCommandModifier = event.metaKey || event.ctrlKey || event.altKey;
+    const isEditingKey =
+      (!hasCommandModifier && event.key.length === 1) ||
+      (!event.metaKey &&
+        !event.ctrlKey &&
+        (event.key === "Enter" || event.key === "Backspace"));
+    if (isEditingKey) {
+      if (!isSelectionWithinSession(view, session)) {
+        this.cancel(view, "selection-moved");
+        return false;
+      }
       this.accept(view, "edit");
       return false;
     }
@@ -173,7 +198,13 @@ export class ThesaurusController {
   }
 
   private handleTextInput(view: EditorView) {
-    if (currentSession(view)) this.accept(view, "text-input");
+    const session = currentSession(view);
+    if (!session) return false;
+    if (!isSelectionWithinSession(view, session)) {
+      this.cancel(view, "selection-moved");
+      return false;
+    }
+    this.accept(view, "text-input");
     return false;
   }
 
@@ -238,11 +269,13 @@ export class ThesaurusController {
 
     this.lookupInFlight = true;
     const generation = ++this.lookupGeneration;
+    const initialFrom = slice.start + target.from;
+    const initialTo = slice.start + target.to;
 
     setThesaurusNotice(view, {
       kind: "loading",
-      from: slice.start + target.from,
-      to: slice.start + target.to,
+      from: initialFrom,
+      to: initialTo,
       word: target.word,
     });
 
@@ -277,7 +310,9 @@ export class ThesaurusController {
       if (
         !latestTarget ||
         latestTarget.word !== target.word ||
-        latestSlice.text !== slice.text
+        latestSlice.text !== slice.text ||
+        latestSlice.start + latestTarget.from !== initialFrom ||
+        latestSlice.start + latestTarget.to !== initialTo
       ) {
         return false;
       }
@@ -319,7 +354,9 @@ export class ThesaurusController {
         !afterSlice ||
         !afterTarget ||
         afterTarget.word !== latestTarget.word ||
-        afterSlice.text !== latestSlice.text
+        afterSlice.text !== latestSlice.text ||
+        afterSlice.start + afterTarget.from !== initialFrom ||
+        afterSlice.start + afterTarget.to !== initialTo
       ) {
         return false;
       }
@@ -379,6 +416,16 @@ export class ThesaurusController {
         detail: `${config.strategy} · ${config.modelId}`,
       });
 
+      if (lookup.degraded) {
+        emitThesaurusSessionEvent({
+          at: new Date().toISOString(),
+          type: "validation-degraded",
+          detail:
+            lookup.degradedReason ??
+            "Contextual validation failed; showing first-stage suggestions.",
+        });
+      }
+
       setThesaurusSession(after, {
         from,
         to,
@@ -414,6 +461,13 @@ export class ThesaurusController {
       emitThesaurusSessionEnd(expected);
       return;
     }
+    if (
+      view.state.doc.eq(prevState.doc) &&
+      !view.state.selection.eq(prevState.selection)
+    ) {
+      emitThesaurusSessionEnd("selection-moved");
+      return;
+    }
     emitThesaurusSessionEnd(
       "Session disappeared without an accept or cancel.",
       true,
@@ -424,8 +478,14 @@ export class ThesaurusController {
     this.lookupGeneration += 1;
     this.lookupInFlight = false;
     if (!view) return;
-    const session = currentSession(view);
-    if (!session) return;
+    const pluginState = thesaurusPluginKey.getState(view.state);
+    const session = pluginState?.session ?? null;
+    if (!session) {
+      if (pluginState?.notice?.kind === "loading") {
+        setThesaurusNotice(view, null);
+      }
+      return;
+    }
     const current = session.candidates[session.index] ?? session.original;
     if (current === session.original) {
       this.expectedEnd = `${reason}: restored original`;

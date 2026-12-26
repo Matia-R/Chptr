@@ -61,20 +61,38 @@ export function lemmaFor(
   if (pos === "adjective") {
     const irregularAdjective = IRREGULAR_ADJECTIVE_LEMMA[lower];
     if (irregularAdjective) return irregularAdjective;
-    const doc = tagged(lower, "adjective");
-    const json = doc.adjectives().json()[0] as
-      | { adjective?: { comparative?: string; superlative?: string } }
-      | undefined;
-    if (form === "comparative" && json?.adjective?.comparative === lower) {
-      return lower;
+    if (form === "comparative" || form === "superlative") {
+      const doc = tagged(lower, "adjective");
+      doc.tag(form === "comparative" ? "Comparative" : "Superlative");
+      doc.compute("root");
+      const root = singleWord(
+        (
+          doc.json()[0] as
+            | { terms?: Array<{ root?: string }> }
+            | undefined
+        )?.terms?.[0]?.root,
+      );
+      if (root) return root.toLowerCase();
     }
+    const restoreStem = (stem: string) => {
+      if (stem.endsWith("i")) return `${stem.slice(0, -1)}y`;
+      if (
+        stem.length >= 3 &&
+        /([bcdfghjklmnpqrstvwxz])\1$/.test(stem) &&
+        !/[lsf]$/.test(stem)
+      ) {
+        return stem.slice(0, -1);
+      }
+      return stem;
+    };
     if (lower.endsWith("iest")) return `${lower.slice(0, -4)}y`;
     if (lower.endsWith("est") && lower.length > 4) {
-      const stem = lower.slice(0, -3);
-      return stem.endsWith("i") ? `${stem.slice(0, -1)}y` : stem;
+      return restoreStem(lower.slice(0, -3));
     }
     if (lower.endsWith("ier")) return `${lower.slice(0, -3)}y`;
-    if (lower.endsWith("er") && lower.length > 3) return lower.slice(0, -2);
+    if (lower.endsWith("er") && lower.length > 3) {
+      return restoreStem(lower.slice(0, -2));
+    }
     return lower;
   }
 

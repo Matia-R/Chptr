@@ -100,7 +100,7 @@ export function collectModelCandidates(options: {
       cleanPredictionToken(prediction.token),
     );
     const rejection = predictionRejectionReason(
-      surface,
+      prediction.token,
       options.original,
       options.analysis,
     );

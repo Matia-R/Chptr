@@ -121,7 +121,7 @@ describe("combined ranking", () => {
   test("ranks dual-source candidates ahead of higher concat scores", () => {
     const pool = [
       trace({ surface: "strange", origin: "both", combinedScore: -4.8 }),
-      trace({ surface: "suspicious", origin: "model", combinedScore: -5.5 }),
+      trace({ surface: "suspicious", origin: "model", combinedScore: -3.5 }),
     ];
     const ranked = rankCandidatePool(pool, {
       method: "dual-source",

@@ -28,8 +28,11 @@ function emit(next: MlmStatus) {
 
 function ensureWorker() {
   if (worker) return worker;
-  worker = new Worker(new URL("./inference.worker.ts", import.meta.url));
-  worker.addEventListener(
+  const instance = new Worker(
+    new URL("./inference.worker.ts", import.meta.url),
+  );
+  worker = instance;
+  instance.addEventListener(
     "message",
     (event: MessageEvent<MlmWorkerResponse>) => {
       const message = event.data;
@@ -61,12 +64,21 @@ function ensureWorker() {
       }
     },
   );
-  worker.addEventListener("error", (event) => {
+  instance.addEventListener("error", (event) => {
     const error = new Error(event.message || "MLM worker failed");
     for (const item of pending.values()) item.reject(error);
     pending.clear();
+    try {
+      instance.terminate();
+    } catch {
+      // Ignore termination failures on an already-aborted worker.
+    }
+    if (worker === instance) {
+      worker = null;
+      status = null;
+    }
   });
-  return worker;
+  return instance;
 }
 
 function send<T>(message: MlmWorkerRequest): Promise<T> {

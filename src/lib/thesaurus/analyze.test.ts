@@ -119,4 +119,14 @@ describe("repeated target analysis", () => {
     assert.equal(second?.analysis.form, "superlative");
     assert.equal(second?.analysis.lemma, "tiny");
   });
+
+  test("restores comparative and superlative adjective stems with dropped e and doubled consonants", async () => {
+    const { lemmaFor } = await import("./inflect.ts");
+    assert.equal(lemmaFor("largest", "adjective", "superlative"), "large");
+    assert.equal(lemmaFor("larger", "adjective", "comparative"), "large");
+    assert.equal(lemmaFor("biggest", "adjective", "superlative"), "big");
+    assert.equal(lemmaFor("bigger", "adjective", "comparative"), "big");
+    assert.equal(lemmaFor("tiniest", "adjective", "superlative"), "tiny");
+    assert.equal(lemmaFor("fastest", "adjective", "superlative"), "fast");
+  });
 });

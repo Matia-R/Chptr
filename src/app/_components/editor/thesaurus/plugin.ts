@@ -2,13 +2,13 @@ import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorView } from "@tiptap/pm/view";
 
-import { thesaurusPluginKey } from "./plugin-key";
+import { thesaurusPluginKey } from "./plugin-key.ts";
 import {
   THESAURUS_META,
   type ThesaurusNotice,
   type ThesaurusPluginState,
   type ThesaurusSession,
-} from "./types";
+} from "./types.ts";
 
 function previewWidget(text: string) {
   const span = document.createElement("span");
@@ -38,6 +38,7 @@ function decorationsFor(
       }),
       Decoration.widget(session.from, () => previewWidget(current), {
         side: -1,
+        marks: session.marks,
         key: `thesaurus-${current}`,
       }),
     ]);
@@ -82,7 +83,11 @@ export function createThesaurusPlugin(handlers: {
         if (nextSession) {
           const from = tr.mapping.map(nextSession.from);
           const to = tr.mapping.map(nextSession.to);
-          if (from >= to) {
+          const selectionMovedAway =
+            tr.selectionSet &&
+            !tr.docChanged &&
+            (newState.selection.from < from || newState.selection.to > to);
+          if (from >= to || selectionMovedAway) {
             nextSession = null;
           } else if (
             tr.docChanged &&

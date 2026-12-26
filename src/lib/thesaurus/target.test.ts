@@ -40,4 +40,22 @@ describe("resolveThesaurusTarget", () => {
       word: "Hello",
     });
   });
+
+  test("keeps double-hyphen punctuation outside the caret target while preserving single-hyphen compounds", () => {
+    assert.deepEqual(resolveThesaurusTarget("happy--sad", 2, 2), {
+      from: 0,
+      to: 5,
+      word: "happy",
+    });
+    assert.deepEqual(resolveThesaurusTarget("happy--sad", 8, 8), {
+      from: 7,
+      to: 10,
+      word: "sad",
+    });
+    assert.deepEqual(resolveThesaurusTarget("well-known", 4, 4), {
+      from: 0,
+      to: 10,
+      word: "well-known",
+    });
+  });
 });

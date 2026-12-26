@@ -46,6 +46,7 @@ const DISTILBERT_MAX_SEQUENCE_LENGTH = 512;
 
 let loaded: LoadedRuntime | null = null;
 let loading: Promise<LoadedRuntime> | null = null;
+let currentStatus: MlmStatus = emptyStatus("distilbert", "q8", "webgpu");
 
 function now() {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -224,12 +225,13 @@ function shrinkToLimit(options: {
 
 export function getMlmStatus(): MlmStatus {
   if (loaded) return loaded.status;
-  return emptyStatus("distilbert", "q8", "webgpu");
+  return currentStatus;
 }
 
 export async function disposeMlmRuntime() {
   loaded = null;
   loading = null;
+  currentStatus = emptyStatus("distilbert", "q8", "webgpu");
   await disposeValidatorRuntime();
 }
 
@@ -262,6 +264,7 @@ export async function loadMlmRuntime(options: {
   const status = emptyStatus(options.modelId, options.dtype, options.backend);
   status.initState = "initializing";
   status.downloadStatus = "loading";
+  currentStatus = status;
   options.onProgress?.(status);
 
   const started = now();
@@ -332,6 +335,7 @@ export async function loadMlmRuntime(options: {
     status.error = error instanceof Error ? error.message : String(error);
     status.fallback = true;
     status.fallbackReason = status.error;
+    currentStatus = status;
     options.onProgress?.(status);
     throw error;
   } finally {
@@ -625,13 +629,30 @@ export async function runContextualValidation(options: {
       sentence,
       from: targetFrom,
       to: targetTo,
-      maxTokens: options.contextWindowTokens,
+      maxTokens: Math.min(
+        options.contextWindowTokens,
+        DISTILBERT_MAX_SEQUENCE_LENGTH - 2,
+      ),
       mode: "centered",
       countTokens: (piece) => encodeIds(loaded!.tokenizer, piece, false).length,
     });
     sentence = bounded.sentence;
     targetFrom = bounded.from;
     targetTo = bounded.to;
+  } else {
+    const fitted = shrinkToLimit({
+      tokenizer: loaded.tokenizer,
+      text: sentence,
+      textPair: null,
+      textFrom: targetFrom,
+      textTo: targetTo,
+      pairFrom: 0,
+      pairTo: 0,
+      maxLength: DISTILBERT_MAX_SEQUENCE_LENGTH,
+    });
+    sentence = fitted.text;
+    targetFrom = fitted.textFrom;
+    targetTo = fitted.textTo;
   }
   return runValidatorContextualBatch({
     sentence,

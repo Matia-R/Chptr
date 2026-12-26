@@ -18,13 +18,13 @@ export function predictionRejectionReason(
   original: string,
   analysis: WordAnalysis | null,
 ): string | null {
+  if (token.trim().startsWith("##")) return "subword-fragment";
   const cleaned = cleanPredictionToken(token);
   if (!cleaned) return "empty";
   if (!isLexicalWord(cleaned)) return "non-lexical";
   if (cleaned.toLowerCase() === original.toLowerCase()) return "original";
   if (analysis && cleaned.toLowerCase() === analysis.lemma)
     return "original-lemma";
-  if (cleaned.startsWith("##")) return "subword-fragment";
   return null;
 }
 

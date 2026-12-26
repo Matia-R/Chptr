@@ -66,6 +66,7 @@ const VALIDATOR_Q8_REL_PATH = THESAURUS_MODEL_ARTIFACTS.q8.relativePath;
 const VALIDATOR_Q4_FP16_REL_PATH = THESAURUS_MODEL_ARTIFACTS.q4fp16.relativePath;
 const TOKENIZER_ID = THESAURUS_UPSTREAM_MODEL.tokenizerId;
 const CACHE_NAME = THESAURUS_MODEL_CACHE_NAME;
+const VALIDATOR_MAX_SEQUENCE_LENGTH = 512;
 
 let ortModule: OrtModule | null = null;
 let validator: LoadedValidator | null = null;
@@ -107,9 +108,19 @@ async function loadOrt(): Promise<OrtModule> {
   return ortModule;
 }
 
+type FetchedModelBuffer = {
+  buffer: Uint8Array;
+  cacheHit: boolean;
+  commitCache: () => Promise<void>;
+  evictCache: () => Promise<void>;
+};
+
+const noopAsync = (): Promise<void> => Promise.resolve();
+
 async function fetchModelBuffer(
   relativePath: string,
-): Promise<{ buffer: Uint8Array; cacheHit: boolean }> {
+  options?: { bypassCache?: boolean },
+): Promise<FetchedModelBuffer> {
   if (!inBrowserLike()) {
     const specifier = "node:fs";
     const { readFileSync } = (await import(
@@ -118,10 +129,22 @@ async function fetchModelBuffer(
     return {
       buffer: new Uint8Array(readFileSync(resolveUrl(relativePath))),
       cacheHit: true,
+      commitCache: noopAsync,
+      evictCache: noopAsync,
     };
   }
   const url = resolveUrl(relativePath);
-  if (typeof caches !== "undefined") {
+  const canUseCache = typeof caches !== "undefined";
+  const evictCache = async () => {
+    if (!canUseCache) return;
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.delete(url);
+    } catch {
+      // Ignore cache eviction errors.
+    }
+  };
+  if (canUseCache && !options?.bypassCache) {
     try {
       const cache = await caches.open(CACHE_NAME);
       const cached = await cache.match(url);
@@ -129,32 +152,78 @@ async function fetchModelBuffer(
         return {
           buffer: new Uint8Array(await cached.arrayBuffer()),
           cacheHit: true,
+          commitCache: noopAsync,
+          evictCache,
         };
       }
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Validator model is unavailable at ${url}.`);
-      }
-      const clone = response.clone();
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      void cache.put(url, clone).catch(() => {
-        // Ignore quota failures; inference still proceeds from memory.
-      });
-      return { buffer: bytes, cacheHit: false };
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("unavailable at")) {
-        throw error;
-      }
+    } catch {
+      // Fall through to network fetch.
     }
   }
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Validator model is unavailable at ${url}.`);
   }
-  return {
-    buffer: new Uint8Array(await response.arrayBuffer()),
-    cacheHit: false,
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const commitCache = async () => {
+    if (!canUseCache) return;
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const copy = new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      await cache.put(
+        url,
+        new Response(copy, {
+          headers: { "Content-Type": "application/octet-stream" },
+        }),
+      );
+    } catch {
+      // Ignore quota failures; inference still proceeds from memory.
+    }
   };
+  return {
+    buffer: bytes,
+    cacheHit: false,
+    commitCache,
+    evictCache,
+  };
+}
+
+async function loadVerifiedModelBuffer<T>(
+  relativePath: string,
+  verifyAndCreate: (buffer: Uint8Array) => Promise<T>,
+): Promise<{ value: T; assetBytes: number; cacheHit: boolean }> {
+  let evictedCachedEntry = false;
+  const attempt = async (bypassCache: boolean) => {
+    const loadedBuf = await fetchModelBuffer(relativePath, { bypassCache });
+    try {
+      const value = await verifyAndCreate(loadedBuf.buffer);
+      if (!loadedBuf.cacheHit) {
+        void loadedBuf.commitCache().catch(() => {
+          // Ignore cache write failures after verified load.
+        });
+      }
+      return {
+        value,
+        assetBytes: loadedBuf.buffer.byteLength,
+        cacheHit: loadedBuf.cacheHit,
+      };
+    } catch (error) {
+      if (loadedBuf.cacheHit && !bypassCache) {
+        evictedCachedEntry = true;
+        await loadedBuf.evictCache();
+      }
+      throw error;
+    }
+  };
+
+  try {
+    return await attempt(false);
+  } catch (error) {
+    if (!evictedCachedEntry) throw error;
+    // Retry once from network after evicting a rejected browser cache entry.
+    return attempt(true);
+  }
 }
 
 function tensorIds(value: unknown): number[] {
@@ -185,6 +254,67 @@ function encodeSentence(tokenizer: PreTrainedTokenizer, sentence: string) {
       ? tensorIds(encoded.attention_mask)
       : ids.map(() => 1);
   return { ids, attentionMask };
+}
+
+function windowAroundSpan(
+  sentence: string,
+  from: number,
+  to: number,
+  radiusChars: number,
+) {
+  let start = Math.max(0, from - radiusChars);
+  let end = Math.min(sentence.length, to + radiusChars);
+  if (start > 0) {
+    const boundary = sentence.indexOf(" ", start);
+    if (boundary > start && boundary < from) start = boundary + 1;
+  }
+  if (end < sentence.length) {
+    const boundary = sentence.lastIndexOf(" ", end);
+    if (boundary > to && boundary < end) end = boundary;
+  }
+  return {
+    sentence: sentence.slice(start, end),
+    from: from - start,
+    to: to - start,
+  };
+}
+
+function encodeBoundedSentence(
+  tokenizer: PreTrainedTokenizer,
+  sentence: string,
+  from: number,
+  to: number,
+  maxLength = VALIDATOR_MAX_SEQUENCE_LENGTH,
+) {
+  let currentSentence = sentence;
+  let currentFrom = from;
+  let currentTo = to;
+  let encoded = encodeSentence(tokenizer, currentSentence);
+  let radius = currentSentence.length;
+  while (encoded.ids.length > maxLength && radius > 1) {
+    radius = Math.max(1, Math.floor(radius * 0.75));
+    const windowed = windowAroundSpan(
+      currentSentence,
+      currentFrom,
+      currentTo,
+      radius,
+    );
+    currentSentence = windowed.sentence;
+    currentFrom = windowed.from;
+    currentTo = windowed.to;
+    encoded = encodeSentence(tokenizer, currentSentence);
+  }
+  if (encoded.ids.length > maxLength) {
+    throw new Error(
+      `Validation sequence exceeds model limit (${encoded.ids.length} > ${maxLength} tokens).`,
+    );
+  }
+  return {
+    sentence: currentSentence,
+    from: currentFrom,
+    to: currentTo,
+    ...encoded,
+  };
 }
 
 function spanIndices(
@@ -534,23 +664,41 @@ export async function loadValidatorRuntime(options: {
 
   if (wantsWebGpu) {
     try {
-      const loadedBuf = await fetchModelBuffer(VALIDATOR_Q4_FP16_REL_PATH);
-      const gpuSession = await ort.InferenceSession.create(loadedBuf.buffer, {
-        executionProviders: ["webgpu"],
-        preferredOutputLocation: "cpu",
-      });
-      const probe = await verifyWebGpuSession(gpuSession, tokenizer, padTokenId);
-      if (probe.ok) {
-        session = gpuSession;
-        assetBytes = loadedBuf.buffer.byteLength;
-        cacheHit = loadedBuf.cacheHit;
-        probeSummary = probe.summary;
-      } else {
-        await gpuSession.release();
-        fallbackReason = `${probe.reason} Using WASM fallback.`;
-        activeBackend = "wasm";
-        modelVariant = "q8";
-      }
+      const loadedGpu = await loadVerifiedModelBuffer(
+        VALIDATOR_Q4_FP16_REL_PATH,
+        async (buffer) => {
+          let gpuSession: OrtSession | null = null;
+          try {
+            gpuSession = await ort.InferenceSession.create(buffer, {
+              executionProviders: ["webgpu"],
+              preferredOutputLocation: "cpu",
+            });
+            const probe = await verifyWebGpuSession(
+              gpuSession,
+              tokenizer,
+              padTokenId,
+            );
+            if (!probe.ok) {
+              throw new Error(probe.reason ?? "WebGPU verification failed.");
+            }
+            const verified = gpuSession;
+            gpuSession = null;
+            return { session: verified, probeSummary: probe.summary };
+          } finally {
+            if (gpuSession && "release" in gpuSession) {
+              try {
+                await gpuSession.release();
+              } catch {
+                // Ignore session cleanup errors.
+              }
+            }
+          }
+        },
+      );
+      session = loadedGpu.value.session;
+      assetBytes = loadedGpu.assetBytes;
+      cacheHit = loadedGpu.cacheHit;
+      probeSummary = loadedGpu.value.probeSummary;
     } catch (error) {
       fallbackReason = `WebGPU validator failed (${
         error instanceof Error ? error.message : String(error)
@@ -561,13 +709,17 @@ export async function loadValidatorRuntime(options: {
   }
 
   if (!session) {
-    const loadedBuf = await fetchModelBuffer(VALIDATOR_Q8_REL_PATH);
-    session = await ort.InferenceSession.create(loadedBuf.buffer, {
-      executionProviders: wasmProviders,
-      preferredOutputLocation: "cpu",
-    });
-    assetBytes = loadedBuf.buffer.byteLength;
-    cacheHit = loadedBuf.cacheHit;
+    const loadedWasm = await loadVerifiedModelBuffer(
+      VALIDATOR_Q8_REL_PATH,
+      async (buffer) =>
+        ort.InferenceSession.create(buffer, {
+          executionProviders: wasmProviders,
+          preferredOutputLocation: "cpu",
+        }),
+    );
+    session = loadedWasm.value;
+    assetBytes = loadedWasm.assetBytes;
+    cacheHit = loadedWasm.cacheHit;
   }
 
   validator = {
@@ -628,12 +780,17 @@ export async function runContextualValidation(options: {
   // Validator v2 supports single mixed-length padded batching with inside-graph
   // target-span pooling and 100% MLM-head bypass (run_mlm=false, mask_index=[]).
   const batchSize = Math.max(1, options.batchSize ?? 12);
-  const original = encodeSentence(validator.tokenizer, options.sentence);
-  const originalSpan = spanIndices(
+  const original = encodeBoundedSentence(
     validator.tokenizer,
     options.sentence,
     options.targetFrom,
     options.targetTo,
+  );
+  const originalSpan = spanIndices(
+    validator.tokenizer,
+    original.sentence,
+    original.from,
+    original.to,
     original.ids,
   );
   const substituted = options.candidates.map((surface) => {
@@ -643,16 +800,21 @@ export async function runContextualValidation(options: {
       options.targetTo,
       surface,
     );
-    const encoded = encodeSentence(validator!.tokenizer, replaced.sentence);
+    const encoded = encodeBoundedSentence(
+      validator!.tokenizer,
+      replaced.sentence,
+      replaced.from,
+      replaced.to,
+    );
     return {
       surface,
-      ...replaced,
       ...encoded,
+      sentence: replaced.sentence,
       span: spanIndices(
         validator!.tokenizer,
-        replaced.sentence,
-        replaced.from,
-        replaced.to,
+        encoded.sentence,
+        encoded.from,
+        encoded.to,
         encoded.ids,
       ),
     };
