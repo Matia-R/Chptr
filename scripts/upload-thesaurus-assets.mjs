@@ -1,30 +1,32 @@
 #!/usr/bin/env node
 /**
- * Publishes versioned production thesaurus model assets to a public Supabase
- * Storage bucket so production deployments do not depend on gitignored files.
+ * Publishes versioned production thesaurus model & ONNX Runtime Web WASM assets
+ * to a public Cloudflare R2 bucket (S3-compatible API) so production deployments
+ * do not depend on gitignored files and serve exact MIME types with $0 egress.
  *
  * Required environment variables (unless --dry-run is passed):
- *   NEXT_PUBLIC_SUPABASE_URL   Supabase project URL
- *   SUPABASE_SERVICE_ROLE_KEY  Service role key with storage upload permissions
+ *   R2_ACCOUNT_ID          Cloudflare account ID
+ *   R2_ACCESS_KEY_ID       R2 S3 API access key ID (Object Read & Write)
+ *   R2_SECRET_ACCESS_KEY   R2 S3 API secret access key
+ *   R2_PUBLIC_BASE_URL     Public bucket origin (e.g. https://pub-xxx.r2.dev or https://assets.chptr.app)
  *
  * Optional flags:
- *   --bucket <name>   Target bucket name (default: thesaurus-assets)
+ *   --bucket <name>   Target R2 bucket name (default: chptr-thesaurus-assets)
  *   --prefix <path>   Versioned prefix inside bucket (default: validator-v2)
- *   --dry-run         Validate local files & checksums without uploading
+ *   --dry-run         Validate local files & manifest SHA-256 digests without uploading
  */
 
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { createClient } from "@supabase/supabase-js";
-
 const ROOT = process.cwd();
 const MLM_DIR = path.join(ROOT, "public/mlm");
+const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 function parseArgs(argv) {
   const args = {
-    bucket: "thesaurus-assets",
+    bucket: process.env.R2_BUCKET || "chptr-thesaurus-assets",
     prefix: "validator-v2",
     dryRun: false,
   };
@@ -41,6 +43,25 @@ function sha256(buffer) {
   return createHash("sha256").update(buffer).digest("hex");
 }
 
+function hmac(key, data) {
+  return createHmac("sha256", key).update(data).digest();
+}
+
+function encodeRfc3986(segment) {
+  return encodeURIComponent(segment).replace(
+    /[!'()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+function encodeS3Path(rawPath) {
+  return rawPath
+    .split("/")
+    .filter((segment) => segment.length > 0)
+    .map(encodeRfc3986)
+    .join("/");
+}
+
 function contentTypeFor(filePath) {
   if (filePath.endsWith(".onnx")) return "application/octet-stream";
   if (filePath.endsWith(".wasm")) return "application/wasm";
@@ -50,8 +71,18 @@ function contentTypeFor(filePath) {
   return "application/octet-stream";
 }
 
-function verifyManifestFile(manifest, label, relPath, expectedBytes, expectedSha256) {
-  if (typeof expectedBytes !== "number" || typeof expectedSha256 !== "string" || !expectedSha256) {
+function verifyManifestFile(
+  manifest,
+  label,
+  relPath,
+  expectedBytes,
+  expectedSha256,
+) {
+  if (
+    typeof expectedBytes !== "number" ||
+    typeof expectedSha256 !== "string" ||
+    !expectedSha256
+  ) {
     throw new Error(
       `manifest.json is missing ${label} size/checksum metadata; re-run export with --publish before uploading.`,
     );
@@ -147,12 +178,97 @@ function collectFiles() {
   return [...required, ...wasmFiles];
 }
 
+async function putR2Object({
+  accountId,
+  accessKeyId,
+  secretAccessKey,
+  bucket,
+  objectPath,
+  body,
+  payloadSha256,
+  contentType,
+}) {
+  const host = `${accountId}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${encodeS3Path(`${bucket}/${objectPath}`)}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const region = "auto";
+  const service = "s3";
+
+  const headersToSign = [
+    ["cache-control", CACHE_CONTROL],
+    ["content-type", contentType],
+    ["host", host],
+    ["x-amz-content-sha256", payloadSha256],
+    ["x-amz-date", amzDate],
+  ];
+  const canonicalHeaders = headersToSign
+    .map(([key, value]) => `${key}:${value}\n`)
+    .join("");
+  const signedHeaders = headersToSign.map(([key]) => key).join(";");
+
+  const canonicalRequest = [
+    "PUT",
+    canonicalUri,
+    "",
+    canonicalHeaders,
+    signedHeaders,
+    payloadSha256,
+  ].join("\n");
+
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    sha256(Buffer.from(canonicalRequest, "utf8")),
+  ].join("\n");
+
+  const kDate = hmac(`AWS4${secretAccessKey}`, dateStamp);
+  const kRegion = hmac(kDate, region);
+  const kService = hmac(kRegion, service);
+  const kSigning = hmac(kService, "aws4_request");
+  const signature = createHmac("sha256", kSigning)
+    .update(stringToSign)
+    .digest("hex");
+
+  const authorization = `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+  const response = await fetch(`https://${host}${canonicalUri}`, {
+    method: "PUT",
+    headers: {
+      "Cache-Control": CACHE_CONTROL,
+      "Content-Type": contentType,
+      "x-amz-content-sha256": payloadSha256,
+      "x-amz-date": amzDate,
+      Authorization: authorization,
+    },
+    body,
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(
+      `Upload failed for ${bucket}/${objectPath} (HTTP ${response.status}): ${detail.slice(0, 400)}`,
+    );
+  }
+}
+
 async function verifyServedRelease(publicBaseUrl, localFiles) {
   const manifestUrl = `${publicBaseUrl}/distilbert-validator-v2/manifest.json`;
-  const manifestResponse = await fetch(manifestUrl);
+  const manifestResponse = await fetch(manifestUrl, {
+    headers: { Origin: "https://chptr.vercel.app" },
+  });
   if (!manifestResponse.ok) {
     throw new Error(
       `Post-upload verification failed: GET ${manifestUrl} returned ${manifestResponse.status}.`,
+    );
+  }
+  const acao = manifestResponse.headers.get("access-control-allow-origin");
+  if (!acao) {
+    throw new Error(
+      `Post-upload verification failed: ${manifestUrl} did not return an Access-Control-Allow-Origin header. Configure a CORS policy on the R2 bucket allowing GET/HEAD.`,
     );
   }
   const servedManifest = Buffer.from(await manifestResponse.arrayBuffer());
@@ -182,6 +298,14 @@ async function verifyServedRelease(publicBaseUrl, localFiles) {
         );
       }
     }
+    if (entry.rel.endsWith(".mjs")) {
+      const servedType = response.headers.get("content-type") ?? "";
+      if (!servedType.toLowerCase().includes("javascript")) {
+        throw new Error(
+          `Post-upload verification failed: ${url} served Content-Type "${servedType}" instead of JavaScript.`,
+        );
+      }
+    }
   }
 }
 
@@ -207,43 +331,47 @@ async function main() {
   );
 
   if (args.dryRun) {
-    console.log("\nDry run complete; all manifest digests and WASM assets verified. No files uploaded.");
+    console.log(
+      "\nDry run complete; all manifest digests and WASM assets verified. No files uploaded.",
+    );
     return;
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceKey) {
+  const accountId = process.env.R2_ACCOUNT_ID?.trim();
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+  const publicOrigin = process.env.R2_PUBLIC_BASE_URL?.trim().replace(
+    /\/+$/,
+    "",
+  );
+  if (!accountId || !accessKeyId || !secretAccessKey || !publicOrigin) {
     throw new Error(
-      "NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required to upload assets.",
+      "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_PUBLIC_BASE_URL are required to upload assets.",
     );
   }
 
-  const supabase = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false },
-  });
-
+  const cleanPrefix = args.prefix.replace(/^\/+|\/+$/g, "");
   for (const entry of localFiles) {
     const body = readFileSync(entry.abs);
-    const objectPath = `${args.prefix.replace(/\/+$/, "")}/${entry.rel}`;
-    const { error } = await supabase.storage
-      .from(args.bucket)
-      .upload(objectPath, body, {
-        contentType: contentTypeFor(entry.rel),
-        cacheControl: "31536000",
-        upsert: true,
-      });
-    if (error) {
-      throw new Error(`Upload failed for ${objectPath}: ${error.message}`);
-    }
-    console.log(`Uploaded ${args.bucket}/${objectPath}`);
+    const objectPath = `${cleanPrefix}/${entry.rel}`;
+    await putR2Object({
+      accountId,
+      accessKeyId,
+      secretAccessKey,
+      bucket: args.bucket,
+      objectPath,
+      body,
+      payloadSha256: entry.digest,
+      contentType: contentTypeFor(entry.rel),
+    });
+    console.log(`Uploaded r2://${args.bucket}/${objectPath}`);
   }
 
-  const publicBaseUrl = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${args.bucket}/${args.prefix.replace(/\/+$/, "")}`;
+  const publicBaseUrl = `${publicOrigin}/${cleanPrefix}`;
   console.log(`\nVerifying served release at ${publicBaseUrl} ...`);
   await verifyServedRelease(publicBaseUrl, localFiles);
   console.log(
-    `Verified all ${localFiles.length} served objects.\n\nDone. Set NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL=${publicBaseUrl}`,
+    `Verified all ${localFiles.length} served objects (digests, sizes, MIME types, and CORS).\n\nDone. Set NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL=${publicBaseUrl}`,
   );
 }
 

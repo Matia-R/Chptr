@@ -62,29 +62,45 @@ Copies the matching `ort-wasm-*.wasm` and `.mjs` files from `node_modules/onnxru
 
 ## Production Hosting & Cache Versioning
 
-Production deployments **must not** rely on gitignored `public/mlm/**/*.onnx` files on a developer machine. Instead, host the versioned asset tree in Supabase Storage (or any CORS-enabled public object storage / CDN bucket) and point `NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL` at the versioned prefix.
+Production deployments **must not** rely on gitignored `public/mlm/**/*.onnx` files on a developer machine. Instead, host the versioned asset tree in **Cloudflare R2** (10 GB free storage, $0 egress, preserves exact `.mjs`/`.wasm`/`.onnx` MIME types) or any CORS-enabled public object storage / CDN bucket, and point `NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL` at the versioned prefix.
 
-### Publishing to Supabase Storage
+### Publishing to Cloudflare R2
 
-1. Create a **public** Supabase Storage bucket named `thesaurus-assets` with CORS allowed for Chptr's production origin.
-2. Validate local artifacts first:
+1. In Cloudflare Dashboard → **R2 Object Storage**, create a bucket named `chptr-thesaurus-assets`.
+2. Under the bucket's **Settings**:
+   - Enable **Public Development URL** (`https://pub-<id>.r2.dev`) or attach a custom domain (e.g., `https://assets.chptr.app`).
+   - Add a **CORS Policy** allowing `GET` and `HEAD` from your Chptr origins (or `*` for public immutable static model assets):
+     ```json
+     [
+       {
+         "AllowedOrigins": ["*"],
+         "AllowedMethods": ["GET", "HEAD"],
+         "AllowedHeaders": ["*"],
+         "MaxAgeSeconds": 86400
+       }
+     ]
+     ```
+3. Under **R2 → Manage R2 API Tokens**, create an **Object Read & Write** token scoped to `chptr-thesaurus-assets`.
+4. Validate local artifacts first:
 
    ```bash
    npm run thesaurus:assets:upload -- --dry-run
    ```
 
-3. Upload the versioned `validator-v2` tree with immutable `Cache-Control: public, max-age=31536000`:
+5. Upload and verify the versioned `validator-v2` tree (immutable `Cache-Control: public, max-age=31536000, immutable`, exact MIME types, and post-upload digest + CORS + MIME verification):
 
    ```bash
-   NEXT_PUBLIC_SUPABASE_URL="https://<project>.supabase.co" \
-   SUPABASE_SERVICE_ROLE_KEY="<service-role-key>" \
-   npm run thesaurus:assets:upload -- --bucket thesaurus-assets --prefix validator-v2
+   R2_ACCOUNT_ID="<cloudflare-account-id>" \
+   R2_ACCESS_KEY_ID="<r2-access-key-id>" \
+   R2_SECRET_ACCESS_KEY="<r2-secret-access-key>" \
+   R2_PUBLIC_BASE_URL="https://pub-<id>.r2.dev" \
+   npm run thesaurus:assets:upload -- --bucket chptr-thesaurus-assets --prefix validator-v2
    ```
 
-4. Configure production environment variables in Vercel / deployment settings:
+6. Configure environment variables in Vercel / deployment settings:
 
    ```bash
-   NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL="https://<project>.supabase.co/storage/v1/object/public/thesaurus-assets/validator-v2"
+   NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL="https://pub-<id>.r2.dev/validator-v2"
    ```
 
 When `NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL` is unset (e.g., local development), the runtime falls back to serving from `/mlm/...`.
