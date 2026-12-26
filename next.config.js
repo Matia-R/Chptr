@@ -7,7 +7,12 @@ import "./src/env.js";
 /** @type {import("next").NextConfig} */
 const config = {
   reactStrictMode: false,
-  serverExternalPackages: ["onnxruntime-node", "sharp"],
+  serverExternalPackages: [
+    "onnxruntime-node",
+    "onnxruntime-web",
+    "@huggingface/transformers",
+    "sharp",
+  ],
   experimental: {
     turbo: {
       resolveAlias: {
