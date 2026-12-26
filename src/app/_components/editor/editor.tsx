@@ -10,6 +10,7 @@ import "~/app/_components/article/editor-article.css";
 // every UI glyph that resolves through Inter — header title + Aa — for a
 // frame while the ⋮ SVG stays put. next/font already provides Inter via
 // --font-inter; style.css points BlockNote at that.
+import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlockNoteSchema, defaultBlockSpecs } from "@blocknote/core";
@@ -52,6 +53,15 @@ interface EditorProps {
   provider: CollaborationProvider;
   editable?: boolean;
 }
+
+const ThesaurusInspector =
+  process.env.NODE_ENV === "development"
+    ? dynamic(
+        () =>
+          import("./thesaurus/inspector").then((mod) => mod.ThesaurusInspector),
+        { ssr: false },
+      )
+    : null;
 
 const schema = BlockNoteSchema.create({
   blockSpecs: {
@@ -240,6 +250,7 @@ export default function Editor({
           />
         </BlockNoteView>
       </div>
+      {ThesaurusInspector ? <ThesaurusInspector /> : null}
     </div>
   );
 }
