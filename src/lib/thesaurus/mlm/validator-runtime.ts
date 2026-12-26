@@ -5,7 +5,6 @@ import {
   THESAURUS_MODEL_CACHE_NAME,
   THESAURUS_UPSTREAM_MODEL,
   resolveMlmAssetUrl,
-  resolveTokenizerBasePath,
   resolveWasmBasePath,
 } from "./assets.ts";
 import { cosineSimilarity, substituteSentence } from "./contextual.ts";
@@ -620,6 +619,31 @@ export async function disposeValidatorRuntime() {
   }
 }
 
+async function loadTokenizer(): Promise<PreTrainedTokenizer> {
+  const tokenizerJsonRel = `${TOKENIZER_ID}/tokenizer.json`;
+  const tokenizerConfigRel = `${TOKENIZER_ID}/tokenizer_config.json`;
+  const decoder = new TextDecoder("utf-8");
+
+  const [tokenizerJsonLoaded, tokenizerConfigLoaded] = await Promise.all([
+    loadVerifiedModelBuffer(tokenizerJsonRel, async (buffer) =>
+      JSON.parse(decoder.decode(buffer)) as Record<string, unknown>,
+    ),
+    loadVerifiedModelBuffer(tokenizerConfigRel, async (buffer) =>
+      JSON.parse(decoder.decode(buffer)) as Record<string, unknown>,
+    ),
+  ]);
+
+  const transformers = await import("@huggingface/transformers");
+  // Construct DistilBertTokenizer directly from the fetched JSON files rather
+  // than calling AutoTokenizer.from_pretrained with an http(s) localModelPath:
+  // @huggingface/transformers v4 skips http(s) localModelPath entries in
+  // _get_file_metadata when allowRemoteModels is false.
+  return new transformers.DistilBertTokenizer(
+    tokenizerJsonLoaded.value,
+    tokenizerConfigLoaded.value,
+  );
+}
+
 export async function loadValidatorRuntime(options: {
   backend: MlmBackend;
   dtype: MlmDtype;
@@ -632,19 +656,7 @@ export async function loadValidatorRuntime(options: {
     return validator;
   }
   await disposeValidatorRuntime();
-  const transformers = await import("@huggingface/transformers");
-  transformers.env.allowRemoteModels = false;
-  transformers.env.allowLocalModels = true;
-  if (inBrowserLike()) {
-    transformers.env.localModelPath = resolveTokenizerBasePath({
-      origin: browserOrigin(),
-    });
-    transformers.env.useBrowserCache = true;
-  } else {
-    transformers.env.localModelPath = "public/mlm/";
-    transformers.env.useBrowserCache = false;
-  }
-  const tokenizer = await transformers.AutoTokenizer.from_pretrained(TOKENIZER_ID);
+  const tokenizer = await loadTokenizer();
   const padTokenId = tokenizer.pad_token_id ?? 0;
   const ort = await loadOrt();
   const wantsWebGpu =

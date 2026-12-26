@@ -74,9 +74,7 @@ export function getConfiguredAssetBaseUrl(
   const candidate =
     override !== undefined
       ? override
-      : typeof process !== "undefined"
-        ? process.env.NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL
-        : undefined;
+      : process.env.NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL;
   const trimmed = candidate?.trim();
   return trimmed ? stripTrailingSlashes(trimmed) : null;
 }

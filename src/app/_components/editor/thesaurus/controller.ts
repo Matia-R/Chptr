@@ -363,12 +363,14 @@ export class ThesaurusController {
 
       if (lookup.unavailable) {
         if (lookup.trace) emitThesaurusLookup(lookup.trace);
+        const detail =
+          lookup.unavailableReason ??
+          "Contextual thesaurus model is unavailable.";
+        console.warn("[thesaurus] unavailable:", detail);
         emitThesaurusSessionEvent({
           at: new Date().toISOString(),
           type: "unavailable",
-          detail:
-            lookup.unavailableReason ??
-            "Contextual thesaurus model is unavailable.",
+          detail,
         });
         setThesaurusNotice(after, null);
         toast({
