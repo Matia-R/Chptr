@@ -16,7 +16,8 @@ export const env = createEnv({
    * `NEXT_PUBLIC_`.
    */
   client: {
-    // NEXT_PUBLIC_CLIENTVAR: z.string(),
+    NEXT_PUBLIC_THESAURUS_ENABLED: z.enum(["true", "false"]).optional(),
+    NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL: z.string().url().optional(),
   },
 
   /**
@@ -25,7 +26,9 @@ export const env = createEnv({
    */
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
-    // NEXT_PUBLIC_CLIENTVAR: process.env.NEXT_PUBLIC_CLIENTVAR,
+    NEXT_PUBLIC_THESAURUS_ENABLED: process.env.NEXT_PUBLIC_THESAURUS_ENABLED,
+    NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL:
+      process.env.NEXT_PUBLIC_THESAURUS_ASSET_BASE_URL,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

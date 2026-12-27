@@ -36,6 +36,7 @@ import { useDocumentEditorStore } from "./document-editor-store";
 import { useDocumentFont } from "~/hooks/use-document-font";
 import { documentFontStyle } from "~/lib/document-fonts";
 import { cn } from "~/lib/utils";
+import { useThesaurus } from "./thesaurus/use-thesaurus";
 
 type Theme = "light" | "dark" | "system";
 
@@ -121,6 +122,8 @@ export default function Editor({
       setDocumentEditor(null);
     };
   }, [editor, setDocumentEditor]);
+
+  useThesaurus(editor, editable);
 
   // --- Theme handling ---
   useEffect(() => {

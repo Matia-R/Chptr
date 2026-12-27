@@ -1,0 +1,22 @@
+Local contextual thesaurus model & runtime attributions
+
+1. DistilBERT (`distilbert-base-uncased`)
+   Source: https://huggingface.co/distilbert-base-uncased
+   Pinned revision: 12040accade4e8a0f71eabdb258fecc2e7e948be
+   License: Apache License 2.0
+   Usage: Quantized into Validator v2 ONNX graphs (Q4-FP16 for WebGPU,
+   per-channel q8 for WASM) and bundled tokenizer metadata (`tokenizer.json`,
+   `tokenizer_config.json`, `vocab.txt`).
+
+2. ONNX Runtime Web (`onnxruntime-web`)
+   Source: https://github.com/microsoft/onnxruntime
+   License: MIT License
+
+3. Transformers.js (`@huggingface/transformers`)
+   Source: https://github.com/huggingface/transformers.js
+   License: Apache License 2.0
+
+4. Open English WordNet 2026 (`public/thesaurus/oewn-2026.json`,
+   `public/thesaurus/antonyms-oewn-2026.json`)
+   Source: https://en-word.net/
+   License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
