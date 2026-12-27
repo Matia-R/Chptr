@@ -14,6 +14,8 @@ import {
 } from "y-prosemirror";
 
 import { commitThesaurusReplacement, resolveTargetMarks } from "./marks.ts";
+import { createThesaurusPlugin, setThesaurusSession } from "./plugin.ts";
+import { thesaurusPluginKey } from "./plugin-key.ts";
 import { THESAURUS_META } from "./types.ts";
 
 const testSchema = new Schema({
@@ -198,5 +200,46 @@ describe("thesaurus collaborative undo integration", () => {
 
     assert.equal(undoCommand(view.state, view.dispatch), false);
     assert.equal(view.state.doc.textContent, "The bright room");
+  });
+
+  test("clears active preview session when selection moves away from target range", () => {
+    const plugin = createThesaurusPlugin({
+      onKeyDown: () => false,
+      onTextInput: () => false,
+      onBlur: () => {},
+    });
+    const doc = testSchema.node("doc", null, [
+      testSchema.node("paragraph", null, [testSchema.text("The bright room")]),
+    ]);
+    let state = EditorState.create({
+      schema: testSchema,
+      doc,
+      plugins: [plugin],
+    });
+    const view = {
+      get state() {
+        return state;
+      },
+      dispatch(tr: Parameters<EditorView["dispatch"]>[0]) {
+        state = state.apply(tr);
+      },
+    } as unknown as EditorView;
+
+    setThesaurusSession(view, {
+      from: 5,
+      to: 11,
+      original: "bright",
+      candidates: ["luminous", "bright"],
+      index: 0,
+      marks: [],
+      id: "sess-1",
+    });
+    assert.ok(thesaurusPluginKey.getState(view.state)?.session);
+
+    // Clicking elsewhere in the paragraph moves selection outside [5, 11]
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 15)),
+    );
+    assert.equal(thesaurusPluginKey.getState(view.state)?.session, null);
   });
 });

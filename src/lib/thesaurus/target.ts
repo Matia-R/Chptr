@@ -1,30 +1,20 @@
 import type { ThesaurusTarget } from "./types.ts";
 
-const WORD_CHAR = /[\p{L}'’-]/u;
 const WORD_RE = /[\p{L}]+(?:['’\-][\p{L}]+)*/gu;
-
-function isWordChar(char: string | undefined): boolean {
-  return Boolean(char && WORD_CHAR.test(char));
-}
 
 function wordAt(text: string, index: number): ThesaurusTarget | null {
   if (index < 0 || index > text.length) return null;
-  let start = index;
-  let end = index;
-  if (start === text.length || !isWordChar(text[start])) {
-    if (start > 0 && isWordChar(text[start - 1])) {
-      start -= 1;
-      end = start + 1;
-    } else {
-      return null;
+  WORD_RE.lastIndex = 0;
+  for (const found of text.matchAll(WORD_RE)) {
+    if (found.index == null) continue;
+    const start = found.index;
+    const end = start + found[0].length;
+    if (start <= index && index <= end) {
+      return { from: start, to: end, word: found[0] };
     }
+    if (start > index) break;
   }
-  while (start > 0 && isWordChar(text[start - 1])) start -= 1;
-  while (end < text.length && isWordChar(text[end])) end += 1;
-  const word = text.slice(start, end).replace(/^['’-]+|['’-]+$/g, "");
-  if (!word || !/\p{L}/u.test(word)) return null;
-  const innerStart = text.indexOf(word, start);
-  return { from: innerStart, to: innerStart + word.length, word };
+  return null;
 }
 
 function lastWordBefore(text: string, caret: number): ThesaurusTarget | null {

@@ -1,3 +1,4 @@
+import { isThesaurusTracingEnabled } from "../diagnostics.ts";
 import { cycleList, lookupSynonyms } from "../engine.ts";
 import type { LookupOptions } from "../trace-types.ts";
 import type {
@@ -19,6 +20,7 @@ import {
   getThesaurusConfig,
   resolveShortlistSizeForBackend,
 } from "./config.ts";
+import { rankerForMethod, selectContextualRanker } from "./learned-rankers.ts";
 import { maskTargetSpan } from "./mask.ts";
 import { isLearnedRankingMethod, rankCandidatePool } from "./ranking.ts";
 import {
@@ -79,7 +81,16 @@ export type InferenceAdapter = {
   }>;
 };
 
-const lookupCache = new Map<string, ThesaurusLookup>();
+type CachedLookupEntry = {
+  lookup: Omit<ThesaurusLookup, "trace">;
+  diagnostics: ModelLookupDiagnostics;
+};
+
+const lookupCache = new Map<string, CachedLookupEntry>();
+
+export function clearLookupCacheForTests() {
+  lookupCache.clear();
+}
 
 const browserAdapter: InferenceAdapter = {
   ensureReady: (config) => ensureMlmReady(config),
@@ -143,15 +154,27 @@ export async function lookupThesaurus(
   });
   const cached = lookupCache.get(cacheKey);
   if (cached) {
-    return {
-      ...cached,
-      trace: cached.trace
-        ? {
-            ...cached.trace,
-            durationMs: Math.round((now() - started) * 100) / 100,
-          }
-        : cached.trace,
+    const durationMs = Math.round((now() - started) * 100) / 100;
+    const tracing = options?.tracing ?? isThesaurusTracingEnabled();
+    if (!tracing) {
+      return { ...cached.lookup };
+    }
+    const baselineForTrace = lookupSynonyms(dictionary, input, options);
+    const hit: ThesaurusLookup = {
+      ...cached.lookup,
+      trace: baselineForTrace.trace,
     };
+    attachDiagnostics(hit, {
+      ...cached.diagnostics,
+      timing: {
+        ...cached.diagnostics.timing,
+        lookupMs: durationMs,
+      },
+    });
+    if (hit.trace) {
+      hit.trace.durationMs = durationMs;
+    }
+    return hit;
   }
   const baseline = lookupSynonyms(dictionary, input, options);
   if (!strategyNeedsModel(requested) || !baseline.analysis) {
@@ -234,6 +257,7 @@ export async function lookupThesaurus(
     let suggestions = baseline.synonyms;
     let traces = [] as ModelLookupDiagnostics["wordnetPool"];
     let validated: string[] = [];
+    let validationDegradedReason: string | null = null;
     let inferredSemantic: {
       rankingMs: number | null;
       semanticMs: number | null;
@@ -341,6 +365,11 @@ export async function lookupThesaurus(
         antonyms: assets.antonyms,
       });
       if (isLearnedRankingMethod(method)) {
+        if (!rankerForMethod(method)) {
+          throw new Error(
+            `Required learned ranker (${method}) could not be loaded.`,
+          );
+        }
         poolTraces = scoreLearnedUsefulness(poolTraces, method);
       }
       const semanticMs = Math.round((now() - semanticStarted) * 100) / 100;
@@ -386,6 +415,12 @@ export async function lookupThesaurus(
             ...contextualValidation!,
             skipReason: "Contextual validation is unavailable in this runtime.",
           };
+          ranked = rankCandidatePool(shortlist, {
+            method,
+            weights: options?.rank?.weights,
+            suggestionLimit,
+            suggestionThreshold: config.suggestionThreshold ?? null,
+          });
         } else if (!shortlist.length) {
           contextualValidation = {
             ...contextualValidation!,
@@ -409,6 +444,15 @@ export async function lookupThesaurus(
               validatedResult.result.scores.map((row) => [row.surface, row]),
             );
             const resolvedBackend = (adapter.status() ?? status)?.activeBackend;
+            const backendKey = resolvedBackend === "webgpu" ? "q4fp16" : "q8";
+            if (
+              !selectContextualRanker({
+                shortlistSize: effectiveShortlistSize,
+                backend: backendKey,
+              })
+            ) {
+              throw new Error("Required contextual ranker could not be loaded.");
+            }
             const rescored = scoreContextualUsefulness(
               shortlist.map((trace) => {
                 const score = scoreBySurface.get(trace.surface);
@@ -422,7 +466,7 @@ export async function lookupThesaurus(
               }),
               {
                 shortlistSize: effectiveShortlistSize,
-                backend: resolvedBackend === "webgpu" ? "q4fp16" : "q8",
+                backend: backendKey,
               },
             );
             ranked = rankCandidatePool(rescored, {
@@ -442,12 +486,13 @@ export async function lookupThesaurus(
               inputTokens: validatedResult.result.timing.inputTokens,
             };
           } catch (error) {
+            validationDegradedReason =
+              error instanceof Error
+                ? error.message
+                : "Contextual validation failed.";
             contextualValidation = {
               ...contextualValidation!,
-              skipReason:
-                error instanceof Error
-                  ? error.message
-                  : "Contextual validation failed.",
+              skipReason: validationDegradedReason,
             };
             ranked = rankCandidatePool(shortlist, {
               method: "lr-both",
@@ -494,8 +539,14 @@ export async function lookupThesaurus(
     const lookup: ThesaurusLookup = {
       ...baseline,
       synonyms: suggestions,
+      ...(validationDegradedReason
+        ? {
+            degraded: true,
+            degradedReason: validationDegradedReason,
+          }
+        : {}),
     };
-    attachDiagnostics(lookup, {
+    const diagnostics: ModelLookupDiagnostics = {
       strategy: requested,
       requestedStrategy: requested,
       fallback: Boolean((adapter.status() ?? status)?.fallback),
@@ -519,7 +570,9 @@ export async function lookupThesaurus(
       rankingMethod:
         requested === "combined"
           ? config.contextualValidation || config.rankingMethod === "lr-target"
-            ? "lr-target"
+            ? validationDegradedReason
+              ? "lr-both"
+              : "lr-target"
             : (config.rankingMethod ?? "concat-logprob")
           : null,
       suggestionThreshold:
@@ -542,14 +595,28 @@ export async function lookupThesaurus(
         cycleMs: null,
       },
       contextualValidation: inferredSemantic.contextualValidation,
-    });
+    };
+    attachDiagnostics(lookup, diagnostics);
     if (lookup.trace) {
       lookup.trace.durationMs = Math.round((now() - started) * 100) / 100;
     }
-    lookupCache.set(cacheKey, lookup);
-    if (lookupCache.size > 32) {
-      const oldest = lookupCache.keys().next().value;
-      if (oldest) lookupCache.delete(oldest);
+    if (!validationDegradedReason) {
+      const cacheableLookup: Omit<ThesaurusLookup, "trace"> = {
+        analysis: lookup.analysis,
+        synonyms: lookup.synonyms,
+        context: lookup.context,
+        ranked: lookup.ranked,
+        unavailable: lookup.unavailable,
+        unavailableReason: lookup.unavailableReason,
+      };
+      lookupCache.set(cacheKey, {
+        lookup: cacheableLookup,
+        diagnostics,
+      });
+      if (lookupCache.size > 32) {
+        const oldest = lookupCache.keys().next().value;
+        if (oldest) lookupCache.delete(oldest);
+      }
     }
     return lookup;
   } catch (error) {

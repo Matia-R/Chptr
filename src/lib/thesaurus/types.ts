@@ -115,6 +115,8 @@ export type ThesaurusLookup = {
   ranked: RankedCandidate[];
   unavailable?: boolean;
   unavailableReason?: string | null;
+  degraded?: boolean;
+  degradedReason?: string | null;
   trace?: LookupTrace;
 };
 

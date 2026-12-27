@@ -150,38 +150,66 @@ export async function loadSemanticAssets(options?: {
 }): Promise<SemanticAssets> {
   if (options?.skipEmbeddings) {
     if (cached) return cached;
-    cachedLight ??= (async () => {
-      const [vocab, antonyms, rankers, contextualRanker] = await Promise.all([
-        loadVocab(),
-        loadAntonyms(),
-        loadRankers(),
-        loadContextualRanker(),
-      ]);
+    if (!cachedLight) {
+      let request: Promise<SemanticAssets> | null = null;
+      request = (async () => {
+        const [vocab, antonyms, rankers, contextualRanker] = await Promise.all([
+          loadVocab(),
+          loadAntonyms(),
+          loadRankers(),
+          loadContextualRanker(),
+        ]);
+        setLearnedRankerBundle(rankers);
+        setContextualRankerBundle(contextualRanker);
+        const assets: SemanticAssets = {
+          vocab,
+          embeddings: null,
+          antonyms,
+          rankers,
+          contextualRanker,
+        };
+        if (!rankers || !contextualRanker) {
+          if (cachedLight === request) cachedLight = null;
+        }
+        return assets;
+      })().catch((error) => {
+        if (cachedLight === request) cachedLight = null;
+        throw error;
+      });
+      cachedLight = request;
+    }
+    return cachedLight;
+  }
+  if (!cached) {
+    let request: Promise<SemanticAssets> | null = null;
+    request = (async () => {
+      const [vocab, embeddings, antonyms, rankers, contextualRanker] =
+        await Promise.all([
+          loadVocab(),
+          loadEmbeddings(),
+          loadAntonyms(),
+          loadRankers(),
+          loadContextualRanker(),
+        ]);
       setLearnedRankerBundle(rankers);
       setContextualRankerBundle(contextualRanker);
-      return {
+      const assets: SemanticAssets = {
         vocab,
-        embeddings: null,
+        embeddings,
         antonyms,
         rankers,
         contextualRanker,
       };
-    })();
-    return cachedLight;
+      if (!rankers || !contextualRanker) {
+        if (cached === request) cached = null;
+      }
+      return assets;
+    })().catch((error) => {
+      if (cached === request) cached = null;
+      throw error;
+    });
+    cached = request;
   }
-  cached ??= (async () => {
-    const [vocab, embeddings, antonyms, rankers, contextualRanker] =
-      await Promise.all([
-        loadVocab(),
-        loadEmbeddings(),
-        loadAntonyms(),
-        loadRankers(),
-        loadContextualRanker(),
-      ]);
-    setLearnedRankerBundle(rankers);
-    setContextualRankerBundle(contextualRanker);
-    return { vocab, embeddings, antonyms, rankers, contextualRanker };
-  })();
   return cached;
 }
 
