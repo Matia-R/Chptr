@@ -1,4 +1,6 @@
 import { isSevereSemanticError, isUseful } from "./classify.ts";
+import { eligibleCandidates } from "./pool.ts";
+import { evaluationReferences } from "./references.ts";
 import type {
   CandidateJudgment,
   EvaluationExample,
@@ -123,6 +125,7 @@ export function computeStrategyMetrics(options: {
   let top1Excellent = 0;
   let top3 = 0;
   let judgedTop1 = 0;
+  let judgedTop3 = 0;
   const precision3: number[] = [];
   const cyclingPrecision: number[] = [];
   const mrr: number[] = [];
@@ -159,7 +162,9 @@ export function computeStrategyMetrics(options: {
         options.judgments.get(judgmentKey(example.id, candidate)),
       )
       .filter((item): item is CandidateJudgment => Boolean(item));
-    if (judgedSuggestions.length) judgedExamples += 1;
+    const completeList =
+      suggestions.length > 0 && judgedSuggestions.length === suggestions.length;
+    if (completeList) judgedExamples += 1;
 
     const usefulFlags = suggestions.map((candidate) => {
       const judgment = options.judgments.get(
@@ -167,18 +172,29 @@ export function computeStrategyMetrics(options: {
       );
       return judgment ? isUseful(judgment.derivedClassification) : false;
     });
-    if (judgedSuggestions.length === suggestions.length && suggestions.length) {
+    const first = suggestions.length
+      ? options.judgments.get(judgmentKey(example.id, suggestions[0] ?? ""))
+      : undefined;
+    if (first) {
+      judgedTop1 += 1;
+      if (isUseful(first.derivedClassification)) top1Useful += 1;
+      if (first.derivedClassification === "excellent") top1Excellent += 1;
+    }
+    const top3Judged = suggestions
+      .slice(0, 3)
+      .map((candidate) =>
+        options.judgments.get(judgmentKey(example.id, candidate)),
+      );
+    const top3Complete =
+      suggestions.length > 0 &&
+      top3Judged.every((item) => Boolean(item));
+    if (top3Complete) {
+      judgedTop3 += 1;
+      if (usefulFlags.slice(0, 3).some(Boolean)) top3 += 1;
+    }
+    if (completeList) {
       if (usefulFlags.some(Boolean)) withUseful += 1;
       else noUseful += 1;
-      const first = options.judgments.get(
-        judgmentKey(example.id, suggestions[0] ?? ""),
-      );
-      if (first) {
-        judgedTop1 += 1;
-        if (isUseful(first.derivedClassification)) top1Useful += 1;
-        if (first.derivedClassification === "excellent") top1Excellent += 1;
-      }
-      if (usefulFlags.slice(0, 3).some(Boolean)) top3 += 1;
       const top3Judged = suggestions.slice(0, 3);
       if (top3Judged.length) {
         precision3.push(
@@ -234,21 +250,21 @@ export function computeStrategyMetrics(options: {
       );
     }
 
-    const refs = (example.references?.replacements ?? []).map((item) =>
-      item.toLowerCase(),
-    );
+    const refs = evaluationReferences(example);
     if (refs.length) {
       const pool = new Set(
-        result.candidates.map((item) => item.surface.toLowerCase()),
+        eligibleCandidates(result).map((item) => item.surface),
       );
       const hit = refs.filter((item) => pool.has(item)).length;
       recalls.push(hit / refs.length);
-      const cycling = new Set(suggestions.map((item) => item.toLowerCase()));
-      suggestionRecalls.push(refs.filter((item) => cycling.has(item)).length / refs.length);
+      const cycling = new Set(suggestions);
+      suggestionRecalls.push(
+        refs.filter((item) => cycling.has(item)).length / refs.length,
+      );
     }
 
     poolSizes.push(result.candidates.length);
-    const judgedPool = result.candidates
+    const judgedPool = eligibleCandidates(result)
       .map((item) =>
         options.judgments.get(judgmentKey(example.id, item.surface)),
       )
@@ -260,11 +276,9 @@ export function computeStrategyMetrics(options: {
       );
       if (usefulInPool.length) usefulPool += 1;
       usefulRetrieved.push(usefulInPool.length);
-      const cycling = new Set(suggestions.map((item) => item.toLowerCase()));
+      const cycling = new Set(suggestions);
       usefulExcluded.push(
-        usefulInPool.filter(
-          (item) => !cycling.has(item.candidate.toLowerCase()),
-        ).length,
+        usefulInPool.filter((item) => !cycling.has(item.candidate)).length,
       );
     }
   }
@@ -280,7 +294,7 @@ export function computeStrategyMetrics(options: {
     appropriateAbstention: proportion(appropriateAbstain, abstainExpected),
     top1Useful: proportion(top1Useful, judgedTop1),
     top1Excellent: proportion(top1Excellent, judgedTop1),
-    top3Success: proportion(top3, judgedExamples),
+    top3Success: proportion(top3, judgedTop3),
     precisionAt3: mean(precision3),
     cyclingPrecision: mean(cyclingPrecision),
     mrr: mean(mrr),
@@ -336,9 +350,11 @@ export function contrastSensitivity(
   let rankingChanged = 0;
   for (const members of groups.values()) {
     if (members.length < 2) continue;
-    const lists = members
-      .map((example) => byId.get(example.id)?.suggestions.join("|") ?? "")
-      .filter(Boolean);
+    const lists = members.flatMap((example) => {
+      const result = byId.get(example.id);
+      if (!result) return [];
+      return [result.suggestions.join("|")];
+    });
     if (lists.length < 2) continue;
     groupsCompared += 1;
     if (new Set(lists).size > 1) rankingChanged += 1;

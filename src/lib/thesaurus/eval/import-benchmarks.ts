@@ -20,6 +20,23 @@ type SwordsDump = {
   substitute_labels: Record<string, string[]>;
 };
 
+/** SWORDS POS tags that contradict the target's use in its sentence. */
+const SWORDS_POS_OVERRIDES: Record<string, string> = {
+  "t:4254b25b0e6ef4576fe76c36f68aa9122f340c32": "verb",
+  "t:931be7b0a20eb2852c7b412194c62b4dd132f6b9": "adjective",
+  "t:dd4c87ea2cdf011db21f08f098d907ccebb32d8e": "verb",
+  "t:0f6b3c99780c2296ca8d0bf1d9c5ebe4ff0c9719": "noun",
+  "t:382d7401bb24ef84e68f99490fc1166c1edece3f": "noun",
+  "t:544663b4fb6e314a54e2dae610ca5c17528fd404": "noun",
+  "t:72457693750e698c03e6157252f0e616e9109e82": "verb",
+  "t:8b0e3c6a3e7ff83a13acd2c5645781600449a80f": "noun",
+  "t:a215b39f9a665860495e91d2bd735c47066fb12b": "verb",
+  "t:ca0aa835031a688a1fbd5a3fc18eea80021d1974": "noun",
+  "t:cb7c73eb5764c51e4668f80bd1ee9fd0484fa732": "noun",
+  "t:2895eaaf6c24a5c87b61bc8b3949d8f34559df96": "adjective",
+  "t:34dd9de87d96f739ab5822007e7e8ac6fc1e64b9": "noun",
+};
+
 const POS_MAP: Record<string, string> = {
   NOUN: "noun",
   VERB: "verb",
@@ -102,12 +119,15 @@ function swordsExample(
   conceivable.sort();
   unsupported.sort();
 
-  const pos = POS_MAP[target.pos] ?? target.pos.toLowerCase();
+  const pos =
+    SWORDS_POS_OVERRIDES[targetId] ??
+    POS_MAP[target.pos] ??
+    target.pos.toLowerCase();
   const categories = ["benchmark"];
   if (unsupported.length) categories.push("has-multiword-reference");
   if (replacements.length === 0) categories.push("sparse-human-references");
 
-  return {
+  return applySwordsCorrections({
     id: `${dataset}:${split}:${targetId}`,
     text,
     target: {
@@ -133,7 +153,31 @@ function swordsExample(
         "Human substitutes are non-exhaustive. Majority-TRUE single-word items are listed as references; multi-word items are retained separately.",
       provisional: false,
     },
-    expectedBehavior: replacements.length ? "suggest" : "ambiguous",
+    expectedBehavior: "suggest",
+  });
+}
+
+function applySwordsCorrections(example: EvaluationExample): EvaluationExample {
+  if (example.source.originalId !== "t:229e76042fa3479afca2cc4b824a0c4deb52173d") {
+    return example;
+  }
+  const replacements = (example.references?.replacements ?? []).filter(
+    (item) => item !== "contest" && item !== "event",
+  );
+  const categories = [...example.categories];
+  if (!replacements.length && !categories.includes("sparse-human-references")) {
+    categories.push("sparse-human-references");
+  }
+  return {
+    ...example,
+    categories,
+    references: {
+      ...example.references,
+      replacements,
+      notes:
+        "In this context race refers to a population, not a competition. Contest and event remain in the source vote counts but are excluded from replacement references.",
+    },
+    expectedBehavior: "suggest",
   };
 }
 
@@ -190,6 +234,7 @@ function importSwordsDumpFromObject(
   dump: SwordsDump,
   options: { dataset: string; split: string; limit?: number },
 ): EvaluationExample[] {
+  if (options.limit != null && options.limit <= 0) return [];
   const ids = Object.keys(dump.targets).sort();
   const substitutesByTarget = indexSubstitutes(dump);
   const examples: EvaluationExample[] = [];
@@ -202,7 +247,7 @@ function importSwordsDumpFromObject(
       substitutesByTarget,
     );
     if (example) examples.push(example);
-    if (options.limit && examples.length >= options.limit) break;
+    if (options.limit != null && examples.length >= options.limit) break;
   }
   return examples;
 }
@@ -264,6 +309,7 @@ export function importSemeval(
   goldPath: string,
   options?: { split?: string; limit?: number },
 ): EvaluationExample[] {
+  if (options?.limit != null && options.limit <= 0) return [];
   const xml = readFileSync(xmlPath, "utf8");
   const gold = parseSemevalGold(readFileSync(goldPath, "utf8"));
   const examples: EvaluationExample[] = [];
@@ -322,7 +368,9 @@ export function importSemeval(
           ? "suggest"
           : "ambiguous",
       });
-      if (options?.limit && examples.length >= options.limit) return examples;
+      if (options?.limit != null && examples.length >= options.limit) {
+        return examples;
+      }
     }
   }
   return examples;

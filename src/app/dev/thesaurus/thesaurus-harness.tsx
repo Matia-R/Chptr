@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { formSpacing } from "~/lib/form-spacing";
 import { formatDiagnosticReport } from "~/lib/thesaurus/diagnostics";
 import { loadThesaurusDictionary } from "~/lib/thesaurus/load";
 import {
@@ -137,6 +138,9 @@ export function ThesaurusHarness() {
   const [contextualValidation, setContextualValidation] = useState(
     getExperimentConfig().contextualValidation,
   );
+  const effectiveRankingMethod = contextualValidation
+    ? "lr-target"
+    : rankingMethod;
   const [shortlistSize, setShortlistSize] = useState(
     getExperimentConfig().shortlistSize ?? 5,
   );
@@ -268,7 +272,7 @@ export function ThesaurusHarness() {
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-      <label className="flex flex-col gap-1.5 text-sm">
+      <label className={`flex flex-col ${formSpacing.tightGap} text-sm`}>
         Sentence
         <textarea
           className="min-h-24 rounded-md border bg-background px-3 py-2"
@@ -277,7 +281,7 @@ export function ThesaurusHarness() {
         />
       </label>
 
-      <label className="flex flex-col gap-1.5 text-sm">
+      <label className={`flex flex-col ${formSpacing.tightGap} text-sm`}>
         Caret offset
         <input
           className="rounded-md border bg-background px-3 py-2"
@@ -289,7 +293,7 @@ export function ThesaurusHarness() {
         />
       </label>
 
-      <div className="flex flex-wrap gap-2">
+      <div className={`flex flex-wrap ${formSpacing.stackGap}`}>
         <select
           className="rounded-md border bg-background px-2 py-1 text-sm"
           value={strategy}
@@ -337,10 +341,12 @@ export function ThesaurusHarness() {
           <>
             <select
               className="rounded-md border bg-background px-2 py-1 text-sm"
-              value={rankingMethod}
+              value={effectiveRankingMethod}
               onChange={(event) => {
-                setRankingMethod(event.target.value as RankingMethod);
+                const next = event.target.value as RankingMethod;
+                setRankingMethod(next);
                 setSuggestionThreshold(null);
+                setContextualValidation(next === "lr-target");
               }}
             >
               {RANKING_METHODS.map((method) => (
@@ -353,12 +359,26 @@ export function ThesaurusHarness() {
               Threshold
               <input
                 type="range"
-                min={rankingMethodNeedsNormalizedScale(rankingMethod) ? 0 : -16}
-                max={rankingMethodNeedsNormalizedScale(rankingMethod) ? 1 : 0}
-                step={rankingMethodNeedsNormalizedScale(rankingMethod) ? 0.01 : 0.1}
+                min={
+                  rankingMethodNeedsNormalizedScale(effectiveRankingMethod)
+                    ? 0
+                    : -16
+                }
+                max={
+                  rankingMethodNeedsNormalizedScale(effectiveRankingMethod)
+                    ? 1
+                    : 0
+                }
+                step={
+                  rankingMethodNeedsNormalizedScale(effectiveRankingMethod)
+                    ? 0.01
+                    : 0.1
+                }
                 value={
                   suggestionThreshold ??
-                  (rankingMethodNeedsNormalizedScale(rankingMethod) ? 0 : -16)
+                  (rankingMethodNeedsNormalizedScale(effectiveRankingMethod)
+                    ? 0
+                    : -16)
                 }
                 onChange={(event) =>
                   setSuggestionThreshold(Number(event.target.value))
@@ -370,7 +390,7 @@ export function ThesaurusHarness() {
                 onClick={() => setSuggestionThreshold(null)}
               >
                 {suggestionThreshold == null
-                  ? "off · limit 8"
+                  ? `off · limit ${contextualValidation ? 3 : 8}`
                   : suggestionThreshold.toFixed(2)}
               </button>
             </label>
@@ -403,11 +423,12 @@ export function ThesaurusHarness() {
               type="button"
               className="rounded-md border px-2 py-1 text-sm"
               onClick={() => {
-                setContextualValidation((current) => !current);
+                const next = !contextualValidation;
+                setContextualValidation(next);
                 setModelId("distilbert");
                 setStrategy("combined");
                 setInputStrategy("concat");
-                setRankingMethod("lr-both");
+                setRankingMethod(next ? "lr-target" : "lr-both");
               }}
             >
               Proposed pipeline {contextualValidation ? "on" : "off"}
@@ -504,11 +525,15 @@ export function ThesaurusHarness() {
               type="button"
               className="rounded-md border px-2.5 py-1 text-sm"
               onClick={() => {
-                void navigator.clipboard.writeText(
-                  formatDiagnosticReport({ trace }),
-                );
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1200);
+                void navigator.clipboard
+                  .writeText(formatDiagnosticReport({ trace }))
+                  .then(() => {
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1200);
+                  })
+                  .catch(() => {
+                    setError("Clipboard write failed");
+                  });
               }}
             >
               {copied ? "Copied report" : "Copy diagnostic report"}

@@ -190,7 +190,7 @@ Open English WordNet, already used by Chptr, is CC BY 4.0. Sense definitions are
 
 ### Current architecture, verified in code
 
-Production lookup remains the WordNet baseline in `src/lib/thesaurus/rank.ts`. MLM strategies are development-only.
+This note describes the experiment-era product, when production lookup remained the WordNet baseline in `src/lib/thesaurus/rank.ts`. Current builds disable the thesaurus in production unless `NEXT_PUBLIC_THESAURUS_ENABLED` is set, and the enabled default is the contextual pipeline.
 
 Current MLM lookup:
 

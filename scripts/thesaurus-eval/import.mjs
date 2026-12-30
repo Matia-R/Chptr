@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, renameSync, unlinkSync } from "node:fs";
 import { mkdirSync, createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
@@ -41,7 +41,14 @@ async function download(url, dest) {
   if (!response.ok || !response.body) {
     throw new Error(`Failed to download ${url}: ${response.status}`);
   }
-  await pipeline(Readable.fromWeb(response.body), createWriteStream(dest));
+  const partial = `${dest}.partial`;
+  try {
+    await pipeline(Readable.fromWeb(response.body), createWriteStream(partial));
+    renameSync(partial, dest);
+  } catch (error) {
+    if (existsSync(partial)) unlinkSync(partial);
+    throw error;
+  }
 }
 
 const { flags } = parseArgs(process.argv.slice(2));

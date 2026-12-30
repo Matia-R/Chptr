@@ -1,6 +1,6 @@
 # Experiment 5: Production feasibility and pipeline consolidation
 
-This is a development-only feasibility experiment. Production lookups still default to the WordNet baseline. The proposed contextual pipeline is selectable only outside production. The held-out test partition was not used.
+This is a development-only feasibility experiment. Production-default claims below are historical: at the time of the experiment, lookups defaulted to the WordNet baseline, and the proposed contextual pipeline was selectable only outside production. Current builds disable the thesaurus in production unless `NEXT_PUBLIC_THESAURUS_ENABLED` is set, and the enabled default is the contextual pipeline. The held-out test partition was not used.
 
 The question: can the Experiment 4 quality gain be preserved inside Chptr's browser latency and asset-footprint constraints, without shipping the offline experimental stack?
 

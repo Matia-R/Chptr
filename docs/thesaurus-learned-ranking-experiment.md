@@ -1,6 +1,6 @@
 # Experiment 3: Semantic similarity and learned confidence-aware ranking
 
-This is a development-only ranking experiment. Production lookups still default to the WordNet baseline. Combined retrieval, DistilBERT ConCat input, candidate eligibility, morphology, normalization, provenance, and `rubric.v1` stay frozen from Experiment 2. The held-out test partition was not used.
+This is a development-only ranking experiment. Production-default claims below are historical: at the time of the experiment, lookups defaulted to the WordNet baseline. Current builds disable the thesaurus in production unless `NEXT_PUBLIC_THESAURUS_ENABLED` is set, and the enabled default is the contextual pipeline. Combined retrieval, DistilBERT ConCat input, candidate eligibility, morphology, normalization, provenance, and `rubric.v1` stay frozen from Experiment 2. The held-out test partition was not used.
 
 The question: can a lightweight usefulness estimator, trained on existing linguistic signals and evaluator judgments, improve suggestion ordering and support short adaptive cycling lists?
 

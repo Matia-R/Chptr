@@ -416,6 +416,7 @@ const SEEDS: CuratedSeed[] = [
     register: "informal",
     replacements: ["lightweight"],
     misleading: ["bright", "pale"],
+    contrastGroupId: "light-senses",
   },
   {
     id: "light-touch",
@@ -1381,7 +1382,8 @@ const SEEDS: CuratedSeed[] = [
     categories: ["opinion"],
     domain: "opinion",
     register: "neutral",
-    replacements: ["Alternatively"],
+    replacements: [],
+    expectedBehavior: "abstain",
   },
   {
     id: "however-small",

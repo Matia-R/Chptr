@@ -95,9 +95,14 @@ export type PreparedExample = {
   example: EvaluationExample;
   result: ExampleRunResult | undefined;
   traces: HybridCandidateTrace[];
+  poolTraces: HybridCandidateTrace[];
   rows: FeatureRow[];
   analysisFailed: boolean;
 };
+
+export function scoringTraces(pool: PreparedExample): HybridCandidateTrace[] {
+  return pool.poolTraces.length ? pool.poolTraces : pool.traces;
+}
 
 function mean(values: number[]): number | null {
   if (!values.length) return null;
@@ -109,10 +114,7 @@ function lookupJudgment(
   exampleId: string,
   surface: string,
 ) {
-  return (
-    judgments.get(judgmentKey(exampleId, surface)) ??
-    judgments.get(judgmentKey(exampleId, surface.toLowerCase()))
-  );
+  return judgments.get(judgmentKey(exampleId, surface)) ?? null;
 }
 
 function traceFromRecord(candidate: EvalCandidateRecord): HybridCandidateTrace {
@@ -207,7 +209,7 @@ export function prepareSemanticPools(options: {
   return options.examples.map((example) => {
     const result = byId.get(example.id);
     const sense = senseForExample(options.dictionary, example);
-    const traces = (result ? eligibleCandidates(result) : []).map((candidate) => {
+    const allTraces = (result?.candidates ?? []).map((candidate) => {
       const trace = traceFromRecord(candidate);
       const similarity = surfaceSimilarity(
         example.target.text,
@@ -234,8 +236,15 @@ export function prepareSemanticPools(options: {
         antonymLemma: antonym.lemma,
       };
     });
-    const percentiles = contextualPercentiles(traces);
-    const rows = traces.flatMap((trace, index) => {
+    const percentiles = contextualPercentiles(allTraces);
+    const percentileBySurface = new Map(
+      allTraces.map((trace, index) => [trace.surface, percentiles[index] ?? null]),
+    );
+    const eligible = new Set(
+      (result ? eligibleCandidates(result) : []).map((candidate) => candidate.surface),
+    );
+    const traces = allTraces.filter((trace) => eligible.has(trace.surface));
+    const rows = traces.flatMap((trace) => {
       const judgment = lookupJudgment(
         options.judgments,
         example.id,
@@ -256,7 +265,10 @@ export function prepareSemanticPools(options: {
             "antonym-or-contradiction",
           ),
           wrongSense: judgment.errorCategories.includes("wrong-word-sense"),
-          features: candidateFeatures(trace, percentiles[index] ?? null),
+          features: candidateFeatures(
+            trace,
+            percentileBySurface.get(trace.surface) ?? null,
+          ),
           trace,
         } satisfies FeatureRow,
       ];
@@ -265,6 +277,7 @@ export function prepareSemanticPools(options: {
       example,
       result,
       traces,
+      poolTraces: allTraces,
       rows,
       analysisFailed: !result || traces.length === 0,
     };
@@ -327,6 +340,11 @@ function fitConfig(options: {
   calibrationRows: number;
 } {
   const split = splitGroups(options.rows, options.seed);
+  if (!options.rows.length || !split.fit.length) {
+    throw new Error(
+      "Refusing to fit a ranker without usable training rows and a non-empty fit split.",
+    );
+  }
   const means = observedMeans(split.fit, options.config);
   const lambdas = [100, 10, 1, 0.1, 0.01];
   const groups = [...new Set(split.fit.map((row) => row.groupId))];
@@ -787,7 +805,10 @@ export function trainAndEvaluate(options: {
       config,
       validationPools.map((pool) => ({
         ...pool,
-        traces: scoreTraces(pool.traces, models[config], config),
+        traces: scoreTraces(scoringTraces(pool), models[config], config).filter(
+          (trace) =>
+            pool.traces.some((eligible) => eligible.surface === trace.surface),
+        ),
       })),
     ]),
   ) as Record<FeatureConfig, PreparedExample[]>;

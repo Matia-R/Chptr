@@ -1,6 +1,6 @@
 # Experiment 4: Contextual substitute validation
 
-This is a development-only quality experiment. Production lookups still default to the WordNet baseline. Combined retrieval, DistilBERT ConCat input, candidate eligibility, morphology, normalization, provenance, `rubric.v1`, and dataset partitions stay frozen from Experiments 2 and 3. The held-out test partition was not used.
+This is a development-only quality experiment. Production-default claims below are historical: at the time of the experiment, lookups defaulted to the WordNet baseline. Current builds disable the thesaurus in production unless `NEXT_PUBLIC_THESAURUS_ENABLED` is set, and the enabled default is the contextual pipeline. Combined retrieval, DistilBERT ConCat input, candidate eligibility, morphology, normalization, provenance, `rubric.v1`, and dataset partitions stay frozen from Experiments 2 and 3. The held-out test partition was not used.
 
 The question: after Experiment 3 ranking, does directly comparing contextual representations of the original and substituted sentences improve the identification of useful lexical substitutions enough to justify an efficient local implementation?
 

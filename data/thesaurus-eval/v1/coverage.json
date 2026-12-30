@@ -22,7 +22,7 @@
     "no-suitable-replacement": 14,
     "contrastive": 38,
     "benchmark": 1132,
-    "sparse-human-references": 228,
+    "sparse-human-references": 229,
     "has-multiword-reference": 984,
     "academic": 38,
     "everyday": 34,
@@ -34,9 +34,9 @@
     "regression": 22
   },
   "pos": {
-    "noun": 472,
-    "adjective": 361,
-    "verb": 486,
+    "noun": 475,
+    "adjective": 360,
+    "verb": 484,
     "adverb": 140
   },
   "duplicates": []

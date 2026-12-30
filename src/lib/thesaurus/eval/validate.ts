@@ -20,20 +20,48 @@ export function normalizeForDup(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+function stringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
 export function validateExample(example: EvaluationExample): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
-  const id = example.id || "(missing-id)";
-  if (!example.id) {
+  const id = example?.id || "(missing-id)";
+  if (!example || typeof example !== "object") {
+    return [
+      {
+        exampleId: "(missing-id)",
+        code: "invalid-example",
+        message: "Example must be an object",
+      },
+    ];
+  }
+  if (!example.id || typeof example.id !== "string") {
     issues.push({ exampleId: id, code: "missing-id", message: "Missing id" });
   }
-  if (!example.text) {
+  if (!example.text || typeof example.text !== "string") {
     issues.push({
       exampleId: id,
       code: "missing-text",
       message: "Missing text",
     });
   }
+  if (!example.target || typeof example.target !== "object") {
+    issues.push({
+      exampleId: id,
+      code: "missing-target",
+      message: "Missing target",
+    });
+    return issues;
+  }
   const { from, to, text } = example.target;
+  if (typeof text !== "string" || !text) {
+    issues.push({
+      exampleId: id,
+      code: "missing-target-text",
+      message: "Missing target text",
+    });
+  }
   if (
     !Number.isInteger(from) ||
     !Number.isInteger(to) ||
@@ -45,20 +73,24 @@ export function validateExample(example: EvaluationExample): ValidationIssue[] {
       code: "invalid-offsets",
       message: `Invalid offsets [${from}, ${to})`,
     });
-  } else if (to > example.text.length) {
+  } else if (typeof example.text === "string" && to > example.text.length) {
     issues.push({
       exampleId: id,
       code: "offsets-out-of-range",
       message: `Offsets [${from}, ${to}) exceed text length ${example.text.length}`,
     });
-  } else if (sliceTarget(example) !== text) {
+  } else if (
+    typeof example.text === "string" &&
+    typeof text === "string" &&
+    sliceTarget(example) !== text
+  ) {
     issues.push({
       exampleId: id,
       code: "offset-mismatch",
       message: `text.slice(${from}, ${to}) is ${JSON.stringify(sliceTarget(example))}, expected ${JSON.stringify(text)}`,
     });
   }
-  if (!WORD_RE.test(text)) {
+  if (typeof text !== "string" || !WORD_RE.test(text)) {
     issues.push({
       exampleId: id,
       code: "unsupported-target",
@@ -72,11 +104,64 @@ export function validateExample(example: EvaluationExample): ValidationIssue[] {
       message: "Missing source.type",
     });
   }
-  if (!Array.isArray(example.categories)) {
+  if (!Array.isArray(example.categories) || !stringArray(example.categories)) {
     issues.push({
       exampleId: id,
       code: "missing-categories",
-      message: "categories must be an array",
+      message: "categories must be an array of strings",
+    });
+  }
+  if (example.references != null) {
+    if (typeof example.references !== "object") {
+      issues.push({
+        exampleId: id,
+        code: "invalid-references",
+        message: "references must be an object",
+      });
+    } else if (!stringArray(example.references.replacements)) {
+      issues.push({
+        exampleId: id,
+        code: "invalid-references",
+        message: "references.replacements must be an array of strings",
+      });
+    } else {
+      for (const field of [
+        "conceivableReplacements",
+        "unsupportedReplacements",
+      ] as const) {
+        const value = example.references[field];
+        if (value != null && !stringArray(value)) {
+          issues.push({
+            exampleId: id,
+            code: "invalid-references",
+            message: `references.${field} must be an array of strings`,
+          });
+        }
+      }
+    }
+  }
+  if (example.organic != null) {
+    if (
+      typeof example.organic !== "object" ||
+      !stringArray(example.organic.suggestions) ||
+      (example.organic.preferredReplacements != null &&
+        !stringArray(example.organic.preferredReplacements))
+    ) {
+      issues.push({
+        exampleId: id,
+        code: "invalid-organic",
+        message: "organic suggestions must be arrays of strings",
+      });
+    }
+  }
+  if (
+    example.misleadingReplacements != null &&
+    !stringArray(example.misleadingReplacements)
+  ) {
+    issues.push({
+      exampleId: id,
+      code: "invalid-misleading",
+      message: "misleadingReplacements must be an array of strings",
     });
   }
   if (example.source.type === "generated") {
@@ -154,15 +239,30 @@ export function isSingleWordReplacement(value: string): boolean {
   return WORD_RE.test(value.trim());
 }
 
+function isWordChar(value: string | undefined): boolean {
+  return Boolean(value && /[A-Za-z0-9']/.test(value));
+}
+
 export function findTargetOccurrence(
   text: string,
   word: string,
   occurrence = 0,
 ): { from: number; to: number } | null {
-  let from = -1;
-  for (let i = 0; i <= occurrence; i += 1) {
-    from = text.indexOf(word, from + 1);
-    if (from < 0) return null;
+  if (!word) return null;
+  let seen = -1;
+  let from = 0;
+  while (from <= text.length - word.length) {
+    const index = text.indexOf(word, from);
+    if (index < 0) return null;
+    const before = index === 0 ? undefined : text[index - 1];
+    const after = text[index + word.length];
+    if (!isWordChar(before) && !isWordChar(after)) {
+      seen += 1;
+      if (seen === occurrence) {
+        return { from: index, to: index + word.length };
+      }
+    }
+    from = index + 1;
   }
-  return { from, to: from + word.length };
+  return null;
 }

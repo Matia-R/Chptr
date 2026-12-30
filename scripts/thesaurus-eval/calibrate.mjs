@@ -8,11 +8,15 @@ const dataset = selectExamples({
   dir: flagString(flags, "dataset", "data/thesaurus-eval/v1"),
   partition: "all",
 });
+const calibrationExamples = dataset.selected.filter((example) => {
+  const assignment = dataset.partitions.assignments[example.id];
+  return assignment === "train" || assignment === "validation";
+});
 const size = flagNumber(flags, "size", 100) ?? 100;
 const random = mulberry32(20261223);
 const items = [];
 
-for (const example of dataset.selected) {
+for (const example of calibrationExamples) {
   const goods = example.references?.replacements ?? [];
   const bads = example.misleadingReplacements ?? [];
   if (goods[0]) {

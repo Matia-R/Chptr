@@ -14,13 +14,23 @@ export function writeJson(path: string, value: unknown) {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-export function readJsonl<T>(path: string): T[] {
-  if (!existsSync(path)) return [];
+export function readJsonl<T>(
+  path: string,
+  options?: { optional?: boolean },
+): T[] {
+  if (!existsSync(path)) {
+    if (options?.optional) return [];
+    throw new Error(`Missing required JSONL input: ${path}`);
+  }
   return readFileSync(path, "utf8")
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => JSON.parse(line) as T);
+}
+
+export function readOptionalJsonl<T>(path: string): T[] {
+  return readJsonl<T>(path, { optional: true });
 }
 
 export function writeJsonl(path: string, rows: unknown[]) {

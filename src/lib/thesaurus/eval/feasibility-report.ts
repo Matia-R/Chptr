@@ -48,6 +48,7 @@ type Stage2Row = {
   severe: boolean;
   features: Stage2Features;
   firstStageScore: number | null;
+  judged?: boolean;
 };
 
 type RankedLookup = {
@@ -75,10 +76,7 @@ function lookupJudgment(
   exampleId: string,
   surface: string,
 ) {
-  return (
-    judgments.get(judgmentKey(exampleId, surface)) ??
-    judgments.get(judgmentKey(exampleId, surface.toLowerCase()))
-  );
+  return judgments.get(judgmentKey(exampleId, surface)) ?? null;
 }
 
 function loadFrozenRankers(): LearnedRankerBundle {
@@ -145,6 +143,11 @@ function fitStage2(
   seed: number,
 ): { model: LogisticModel; means: Record<string, number>; names: string[] } {
   const split = splitGroups(rows, seed);
+  if (!rows.length || !split.fit.length) {
+    throw new Error(
+      "Refusing to fit a contextual ranker without usable training rows and a non-empty fit split.",
+    );
+  }
   const means = observedMeans(split.fit, names);
   const lambdas = [100, 10, 1, 0.1, 0.01];
   const groups = [...new Set(split.fit.map((row) => row.groupId))];
@@ -295,14 +298,18 @@ function buildShortlist(options: {
   const ranked = new Map<string, HybridCandidateTrace[]>();
   const firstStage = new Map<string, HybridCandidateTrace[]>();
   for (const pool of options.pools) {
-    const scored = scoreFirstStage(pool.traces, options.model, options.config);
+    const scored = scoreFirstStage(
+      pool.poolTraces.length ? pool.poolTraces : pool.traces,
+      options.model,
+      options.config,
+    );
     const ordered = rankedEligible(scored, options.config);
     firstStage.set(pool.example.id, ordered);
     const chosen = ordered.slice(0, options.shortlist);
     ranked.set(pool.example.id, chosen);
-    const percentiles = contextualPercentiles(pool.traces);
+    const percentiles = contextualPercentiles(chosen);
     const percentileBySurface = new Map(
-      pool.traces.map((trace, index) => [trace.surface, percentiles[index] ?? null]),
+      chosen.map((trace, index) => [trace.surface, percentiles[index] ?? null]),
     );
     const groupId = pool.rows[0]?.groupId ?? pool.example.id;
     for (const trace of chosen) {
@@ -311,14 +318,14 @@ function buildShortlist(options: {
         pool.example.id,
         trace.surface,
       );
-      if (!judgment) continue;
       const contextual = contextualFor(options.scores, pool.example.id, trace.surface);
       rows.push({
         exampleId: pool.example.id,
         groupId,
         surface: trace.surface,
-        useful: isUseful(judgment.derivedClassification),
-        severe: isSevereSemanticError(judgment.scores),
+        useful: judgment ? isUseful(judgment.derivedClassification) : false,
+        severe: judgment ? isSevereSemanticError(judgment.scores) : false,
+        judged: Boolean(judgment),
         features: {
           ...candidateFeatures(trace, percentileBySurface.get(trace.surface) ?? null),
           targetLast: contextual?.targetLast ?? null,
@@ -737,7 +744,11 @@ export function evaluateSelectiveAndAdaptive(options: {
     config: options.firstStage,
     shortlist: options.shortlist,
   });
-  const fitted = fitStage2(train.rows, stage2Names(options.firstStage, true), seed);
+  const fitted = fitStage2(
+    train.rows.filter((row) => row.judged !== false),
+    stage2Names(options.firstStage, true),
+    seed,
+  );
   const trainIndex = new Map(
     train.rows.map((row) => [`${row.exampleId}\t${row.surface}`, row]),
   );
@@ -790,7 +801,11 @@ export function evaluateSelectiveAndAdaptive(options: {
       },
       validated: (exampleId) => {
         const decision = decisions.get(exampleId) ?? { validate: true, count: 0 };
-        return { validated: decision.validate, count: decision.validate ? decision.count : 0 };
+        const available = built.ranked.get(exampleId)?.length ?? 0;
+        return {
+          validated: decision.validate,
+          count: decision.validate ? Math.min(decision.count, available) : 0,
+        };
       },
     });
   };

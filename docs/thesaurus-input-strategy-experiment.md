@@ -1,6 +1,6 @@
 # Experiment 1: Target-aware lexical substitution
 
-This is a development-only experiment. Production lookups still default to the WordNet baseline, and the default input strategy remains full masking.
+This is a development-only experiment. Production-default claims below are historical: at the time of the experiment, lookups defaulted to the WordNet baseline and full masking. Current builds disable the thesaurus in production unless `NEXT_PUBLIC_THESAURUS_ENABLED` is set, and the enabled default is the contextual pipeline.
 
 The question: can the existing local masked language models retrieve better substitutes if the original target word stays visible, without changing ranking weights, WordNet filters, or model weights?
 

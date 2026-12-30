@@ -232,10 +232,7 @@ function lookupJudgment(
   exampleId: string,
   surface: string,
 ) {
-  return (
-    judgments.get(judgmentKey(exampleId, surface)) ??
-    judgments.get(judgmentKey(exampleId, surface.toLowerCase()))
-  );
+  return judgments.get(judgmentKey(exampleId, surface)) ?? null;
 }
 
 type JudgedCandidate = {

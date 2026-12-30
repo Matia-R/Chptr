@@ -1,6 +1,6 @@
 # Contextual language model thesaurus experiment
 
-This is a development-only proof of concept. Production thesaurus lookups still use the WordNet baseline and do not download or initialize a language model.
+This is a development-only proof of concept. The production-default claims below describe the product at the time of the experiment. Current builds disable the thesaurus in production unless `NEXT_PUBLIC_THESAURUS_ENABLED` is set, and the enabled default is the contextual pipeline.
 
 The question under test: can a small masked language model, executed locally in the browser, rank thesaurus candidates by sentence context without turning the inline thesaurus into a conventional AI feature?
 
@@ -22,7 +22,7 @@ That improvement does not yet justify a production change:
 - Several sense distinctions remain weak, including `happy child`, some `cold`/`bright` readings, `strong coffee`, and idioms.
 - Measurements come from one high-end development machine. Mobile and lower-powered devices were not tested.
 
-The current evidence supports keeping the contextual model as an experimental ranking backend while the product default remains the instantaneous WordNet path. Returning entirely to collocation datasets is premature, because a local MLM already solved the ranking failure that motivated this work. Adoption should wait until a model can keep warm lookup near 100 ms on ordinary hardware without a 65 MB download.
+At the time of this experiment, the evidence supported keeping the contextual model as an experimental ranking backend while the product default remained the instantaneous WordNet path. Returning entirely to collocation datasets was premature, because a local MLM already solved the ranking failure that motivated this work. Adoption was waiting until a model could keep warm lookup near 100 ms on ordinary hardware without a 65 MB download.
 
 ## Model selection
 
@@ -46,7 +46,7 @@ Selected experimental models, all with trained MLM heads, Apache-2.0 licensing, 
 
 Google BERT miniatures were exported locally with Optimum `--task fill-mask`, then dynamically quantized to q8. DistilBERT used the existing Xenova masked-LM ONNX build. Transformers.js 4.3.2 and ONNX Runtime Web run inference. WASM is required. WebGPU is optional and falls back to WASM.
 
-Rebuild local assets with `npm run mlm:prepare`. Attribution is in [`public/mlm/ATTRIBUTION.txt`](../public/mlm/ATTRIBUTION.txt).
+Rebuild local assets with `npm run thesaurus:mlm:export -- --publish` and `npm run thesaurus:mlm:wasm`. Attribution is in [`public/mlm/ATTRIBUTION.txt`](../public/mlm/ATTRIBUTION.txt).
 
 ## Architecture
 
@@ -55,8 +55,8 @@ The lexical database, morphology, editor controller, and diagnostic traces remai
 - `src/lib/thesaurus/mlm/runtime.ts` loads Transformers.js and runs masked inference.
 - `src/lib/thesaurus/mlm/inference.worker.ts` owns the model so the editor thread is not used for forward passes.
 - `src/lib/thesaurus/mlm/client.ts` lazily creates the worker, caches the initialized model, and drops obsolete generations.
-- `src/lib/thesaurus/mlm/lookup.ts` keeps the WordNet baseline as the default and fallback.
-- Experimental strategy selection is development-only. Production always resolves to baseline.
+- At the time of this experiment, `src/lib/thesaurus/mlm/lookup.ts` kept the WordNet baseline as the default and fallback.
+- Experimental strategy selection was development-only. Production then resolved to baseline.
 
 Inference uses the sentence containing the target, with original punctuation and word order. The exact target offsets are replaced with `[MASK]`, so repeated words stay distinct.
 
@@ -156,12 +156,14 @@ These numbers are not production-readiness evidence. Lower-powered laptops, phon
 
 ## How to evaluate
 
-1. Prepare assets with `npm run mlm:prepare` if `public/mlm/*/onnx/*.onnx` is missing.
+These commands belong to the archived experiment revision. Current evaluation uses `docs/thesaurus-eval.md`.
+
+1. Check out the archived experiment revision if the original `mlm:prepare`, `mlm:eval`, and `mlm:bench` scripts are required.
 2. Open `/dev/thesaurus` and switch Baseline / Model only / Hybrid.
 3. In a development document, use the thesaurus inspector to change strategy, model, backend, and context window. Changes apply to the next lookup, not an active cycling session.
 4. Use Compare to rerun the original lookup snapshot across strategies.
 5. Copy the diagnostic report for the masked input, tokens, predictions, candidate scores, and timings.
-6. Re-run `npm run mlm:eval` and `npm run mlm:bench` for the Node quality and timing reports.
+6. On the archived revision, re-run `npm run mlm:eval` and `npm run mlm:bench` for the Node quality and timing reports.
 
 ## Limitations
 
@@ -174,8 +176,12 @@ These numbers are not production-readiness evidence. Lower-powered laptops, phon
 
 ## Production safeguards
 
-- Default strategy remains baseline.
-- Production builds force baseline even if development experiment state is present.
-- Unsupported browsers keep the WordNet thesaurus.
-- No server inference, paid API, or document upload is used.
-- Model files are versioned by local path and checksummed indirectly through `public/mlm/manifest.json`.
+These safeguards describe the experiment-era product, not the current default:
+
+- Default strategy remained baseline.
+- Production builds forced baseline even if development experiment state was present.
+- Unsupported browsers kept the WordNet thesaurus.
+- No server inference, paid API, or document upload was used.
+- Model files were versioned by local path and checksummed indirectly through `public/mlm/manifest.json`.
+
+Current behavior: with `NEXT_PUBLIC_THESAURUS_ENABLED` unset, production disables the thesaurus. When the flag is enabled, the default configuration selects the contextual pipeline.

@@ -7,10 +7,7 @@ import { loadDictionary } from "../../src/lib/thesaurus/eval/runner.ts";
 import { prepareSemanticPools } from "../../src/lib/thesaurus/eval/learned-report.ts";
 import { judgmentsFromCache } from "../../src/lib/thesaurus/eval/ranking-report.ts";
 import { loadSemanticAssets } from "../../src/lib/thesaurus/mlm/semantic-assets.ts";
-import {
-  floatTableFromBuffer,
-  q8TableFromBuffer,
-} from "../../src/lib/thesaurus/mlm/embeddings.ts";
+import { floatTableFromBuffer } from "../../src/lib/thesaurus/mlm/embeddings.ts";
 import { readFileSync } from "node:fs";
 
 const assets = await loadSemanticAssets();
@@ -47,22 +44,14 @@ const fp32 = floatTableFromBuffer(
   readFileSync(".cache/thesaurus-eval/embeddings/distilbert-fp32.f32").buffer,
   "fp32",
 );
-const q8meta = JSON.parse(
-  readFileSync("public/mlm/distilbert/embeddings.q8.json", "utf8"),
-);
-const q8 = q8TableFromBuffer(
-  readFileSync("public/mlm/distilbert/embeddings.q8.bin").buffer,
-  q8meta.scale,
-  q8meta.zeroPoint,
-  "q8",
-);
+const shared = assets.embeddings;
 const q8Pools = prepareSemanticPools({
   examples,
   results,
   judgments,
   dictionary,
   vocab: assets.vocab,
-  embeddings: q8,
+  embeddings: shared,
   antonyms: assets.antonyms,
 });
 let abs = 0;
@@ -96,7 +85,7 @@ console.log(
       },
       embeddingBytes: {
         fp32: fp32.values.byteLength,
-        q8: q8.values.byteLength,
+        shared: shared.values.byteLength,
       },
     },
     null,

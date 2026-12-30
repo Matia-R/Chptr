@@ -1,4 +1,5 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
 import { readJsonl } from "../../src/lib/thesaurus/eval/io.ts";
@@ -19,6 +20,7 @@ if (!assets.vocab || !assets.embeddings || !assets.antonyms) {
 function loadPartition(partition, runDir) {
   const dataset = selectExamples({ partition });
   const results = readJsonl(`${runDir}/results.jsonl`);
+  if (!results.length) throw new Error(`No run results in ${runDir}`);
   const candidatesByExample = new Map(
     results.map((row) => [
       row.exampleId,
@@ -26,6 +28,7 @@ function loadPartition(partition, runDir) {
     ]),
   );
   const judgments = judgmentsFromCache(dataset.selected, candidatesByExample);
+  if (!judgments.size) throw new Error(`No training judgments for ${partition}`);
   return {
     judgments,
     pools: prepareSemanticPools({
@@ -56,8 +59,14 @@ const q4TrainPath = ".cache/thesaurus-eval/contextual/train-q4fp16-mixed.jsonl";
 const q4ValPath = ".cache/thesaurus-eval/contextual/validation-q4fp16-mixed.jsonl";
 
 function trainSet(trainScoresPath, valScoresPath) {
+  if (!existsSync(trainScoresPath) || !existsSync(valScoresPath)) {
+    throw new Error(`Missing contextual score files: ${trainScoresPath}, ${valScoresPath}`);
+  }
   const trainScores = readJsonl(trainScoresPath);
   const validationScores = readJsonl(valScoresPath);
+  if (!trainScores.length || !validationScores.length) {
+    throw new Error("Contextual score files are empty.");
+  }
   const entries = {};
   for (const shortlist of SHORTLISTS) {
     const trained = evaluateSelectiveAndAdaptive({
@@ -81,10 +90,13 @@ function trainSet(trainScoresPath, valScoresPath) {
   return entries;
 }
 
-const q8Entries = trainSet(
-  existsSync(q8TrainPath) ? q8TrainPath : ".cache/thesaurus-eval/contextual/train.jsonl",
-  existsSync(q8ValPath) ? q8ValPath : ".cache/thesaurus-eval/contextual/validation.jsonl",
-);
+const q8Train = existsSync(q8TrainPath)
+  ? q8TrainPath
+  : ".cache/thesaurus-eval/contextual/train.jsonl";
+const q8Val = existsSync(q8ValPath)
+  ? q8ValPath
+  : ".cache/thesaurus-eval/contextual/validation.jsonl";
+const q8Entries = trainSet(q8Train, q8Val);
 const byBackend = { q8: q8Entries };
 if (existsSync(q4TrainPath) && existsSync(q4ValPath)) {
   byBackend.q4fp16 = trainSet(q4TrainPath, q4ValPath);
@@ -106,8 +118,14 @@ const bundle = {
   byBackend,
 };
 const json = `${JSON.stringify(bundle, null, 2)}\n`;
-writeFileSync("src/lib/thesaurus/mlm/rankers/contextual-ranker.json", json);
-writeFileSync("public/thesaurus/contextual-ranker.json", json);
+const sourcePath = "src/lib/thesaurus/mlm/rankers/contextual-ranker.json";
+const publicPath = "public/thesaurus/contextual-ranker.json";
+mkdirSync(dirname(sourcePath), { recursive: true });
+mkdirSync(dirname(publicPath), { recursive: true });
+writeFileSync(`${sourcePath}.tmp`, json);
+writeFileSync(`${publicPath}.tmp`, json);
+renameSync(`${sourcePath}.tmp`, sourcePath);
+renameSync(`${publicPath}.tmp`, publicPath);
 console.log(
   JSON.stringify(
     {

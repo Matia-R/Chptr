@@ -94,12 +94,30 @@ export const useThesaurusInspectorStore = create<InspectorState>(
     },
     setCollapsed: (collapsed) => set({ collapsed }),
     setSize: (width, height) => set({ width, height }),
-    selectLookup: (lookupId) => set({ selectedLookupId: lookupId }),
-    selectLatest: () =>
-      set({ selectedLookupId: get().history[0]?.lookupId ?? null }),
+    selectLookup: (lookupId) => {
+      const trace = get().history.find((item) => item.lookupId === lookupId);
+      set({
+        selectedLookupId: lookupId,
+        comparisonInput: trace?.input ?? null,
+        comparison: null,
+      });
+    },
+    selectLatest: () => {
+      const trace = get().history[0] ?? null;
+      set({
+        selectedLookupId: trace?.lookupId ?? null,
+        comparisonInput: trace?.input ?? null,
+        comparison: null,
+      });
+    },
     clearHistory: () => {
       clearLookupHistory();
-      set({ history: [], selectedLookupId: null });
+      set({
+        history: [],
+        selectedLookupId: null,
+        comparisonInput: null,
+        comparison: null,
+      });
     },
     recordLookup: (trace) => {
       const history = [
@@ -138,6 +156,7 @@ export const useThesaurusInspectorStore = create<InspectorState>(
           selectedLookupId: trace.lookupId,
           session: nextSession,
           comparisonInput: trace.input,
+          comparison: null,
         });
         return;
       }
@@ -145,6 +164,7 @@ export const useThesaurusInspectorStore = create<InspectorState>(
         history,
         selectedLookupId: trace.lookupId,
         comparisonInput: trace.input,
+        comparison: null,
       });
     },
     recordSessionStart: (session) => {

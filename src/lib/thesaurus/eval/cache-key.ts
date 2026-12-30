@@ -36,6 +36,9 @@ export type InferenceCacheKeyInput = {
   maskedText: string;
   candidates: string[];
   inputStrategy?: string;
+  sentence?: string;
+  targetFrom?: number;
+  targetTo?: number;
 };
 
 export function inferenceCacheKey(input: InferenceCacheKeyInput): string {
@@ -45,6 +48,9 @@ export function inferenceCacheKey(input: InferenceCacheKeyInput): string {
     contextWindowTokens: input.contextWindowTokens,
     maskedText: input.maskedText,
     inputStrategy: input.inputStrategy ?? "mask",
+    sentence: input.sentence ?? null,
+    targetFrom: input.targetFrom ?? null,
+    targetTo: input.targetTo ?? null,
     candidates: [...input.candidates].map((item) => item.toLowerCase()).sort(),
   });
   return `i-${hashString(payload)}-${hashString(`${payload.length}:${payload}`)}`;

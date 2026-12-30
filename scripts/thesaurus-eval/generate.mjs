@@ -9,7 +9,7 @@ import {
   materializeGeneratedExamples,
 } from "../../src/lib/thesaurus/eval/generate.ts";
 import { generationBatches } from "../../src/lib/thesaurus/eval/generation-plan.ts";
-import { appendJsonl, readJsonl, writeJson } from "../../src/lib/thesaurus/eval/io.ts";
+import { readOptionalJsonl, writeJson, writeJsonl } from "../../src/lib/thesaurus/eval/io.ts";
 
 loadLocalEnv();
 const { flags } = parseArgs(process.argv.slice(2));
@@ -18,19 +18,33 @@ const total = flagNumber(flags, "count", 640) ?? 640;
 const maxBatches = flagNumber(flags, "max-batches");
 const dryRun = flagBool(flags, "dry-run");
 const out = flagString(flags, "out", ".cache/thesaurus-eval/generated/examples.jsonl");
-const checkpoint = ".cache/thesaurus-eval/generated/checkpoint.json";
+const checkpoint = `${out}.checkpoint.json`;
 
 if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && !dryRun) {
   throw new Error("GOOGLE_GENERATIVE_AI_API_KEY is required unless --dry-run is set.");
 }
 
 const batches = generationBatches(total).slice(0, maxBatches ?? undefined);
-const done = new Set(
-  existsSync(checkpoint)
-    ? JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(checkpoint, "utf8"))).done
-    : [],
-);
-const existing = readJsonl(out);
+const generationId = JSON.stringify({ out, model, total, prompt: "generate-prompt.v1" });
+const saved = existsSync(checkpoint)
+  ? JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(checkpoint, "utf8")))
+  : null;
+if (saved && saved.generationId !== generationId) {
+  throw new Error(
+    "Generation checkpoint belongs to a different output path or configuration.",
+  );
+}
+if (!saved && existsSync(out)) {
+  throw new Error(
+    "Existing generation output has no matching checkpoint for this path and configuration.",
+  );
+}
+const done = new Set(saved?.done ?? []);
+let existing = readOptionalJsonl(out);
+for (const row of existing) {
+  const batchId = String(row.id ?? "").split(":")[1];
+  if (batchId) done.add(batchId);
+}
 console.log(`generation batches=${batches.length} existing=${existing.length} dryRun=${dryRun}`);
 
 let accepted = existing.length;
@@ -55,11 +69,24 @@ for (const batch of batches) {
         model,
         payload: generated.value,
       });
-      for (const example of materialized.examples) appendJsonl(out, example);
-      accepted += materialized.examples.length;
+      if (!materialized.examples.length) {
+        throw new Error(`${batch.id} produced no usable examples`);
+      }
+      const seen = new Set(existing.map((row) => row.id));
+      existing = [
+        ...existing,
+        ...materialized.examples.filter((example) => !seen.has(example.id)),
+      ];
+      writeJsonl(out, existing);
+      accepted = existing.length;
       rejected.push(...materialized.rejected);
       done.add(batch.id);
-      writeJson(checkpoint, { done: [...done], accepted, rejected });
+      writeJson(checkpoint, {
+        generationId,
+        done: [...done],
+        accepted,
+        rejected,
+      });
       console.log(
         batch.id,
         `accepted ${materialized.examples.length}/${batch.count}`,

@@ -46,10 +46,17 @@ export function rerankHybridCandidates(
       prior: priorNorm[index] ?? 0,
       freq: freqNorm[index] ?? 0,
     };
-    let exclusion =
-      item.comparableScore == null
-        ? (item.exclusion ?? "missing-contextual-score")
+    const structural =
+      item.exclusion &&
+      item.exclusion !== "suggestion-limit" &&
+      item.exclusion !== "below-threshold"
+        ? item.exclusion
         : null;
+    let exclusion =
+      structural ??
+      (item.comparableScore == null
+        ? (item.exclusion ?? "missing-contextual-score")
+        : null);
     if (
       exclusion == null &&
       options.minLexicalConfidence != null &&

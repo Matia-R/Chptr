@@ -57,7 +57,7 @@ npm run thesaurus:eval:ranking -- --partition validation --run .cache/thesaurus-
 npm run thesaurus:eval:ranking -- --partition train --run .cache/thesaurus-eval/runs/train-combined-ranking --fit 0
 
 # Semantic similarity, antonym evidence, and learned ranking
-npm run thesaurus:embeddings
+python3 scripts/extract-distilbert-embeddings.py
 npm run thesaurus:antonyms
 npm run thesaurus:eval:learned -- --partition validation
 node --experimental-strip-types scripts/thesaurus-eval/semantic-latency.mjs
@@ -75,6 +75,8 @@ Interrupted generation, thesaurus runs, and judging resume from checkpoints and 
 1. In development, open the thesaurus inspector, run a lookup, and use **Add to evaluation dataset**.
 2. Save the copied or downloaded JSONL.
 3. Re-run `npm run thesaurus:eval:prepare -- --organic path/to/organic.jsonl`.
+
+The default organic destination is `.cache/thesaurus-eval/datasets/organic-v1`, not the frozen `v1` snapshot. Pass `--out` only for a private directory. Do not commit unpublished document sentences. Judging an organic row can send the original sentence to the evaluator, and agent export includes the original and replacement sentences.
 
 The browser never writes evaluation files automatically and never uploads document content.
 
@@ -128,18 +130,39 @@ Use `thesaurus:eval:rerank` to try alternative weights, suggestion limits, or th
    npm run thesaurus:mlm:export -- --publish
    npm run thesaurus:mlm:wasm
    ```
-2. Run candidate generation on `train` and `validation`:
+2. Prepare the offline fp32 embedding table used by learned ranking:
+   ```bash
+   python3 scripts/extract-distilbert-embeddings.py
+   ```
+3. Run candidate generation on `train` and `validation`:
    ```bash
    npm run thesaurus:eval:run -- --partition train --strategies distilbert-concat-combined --run-id train-combined-ranking
    npm run thesaurus:eval:run -- --partition validation --strategies distilbert-concat-combined --run-id validation-combined-ranking
    ```
-3. Fit and evaluate Stage-1 learned ranking (`public/thesaurus/learned-rankers.json`) and Stage-2 contextual validation ranking (`public/thesaurus/contextual-ranker.json`):
+4. Acquire training and validation judgments. Candidate generation does not create labels. Export blinded batches, judge them, then import:
+   ```bash
+   npm run thesaurus:eval:judge:export -- --run .cache/thesaurus-eval/runs/train-combined-ranking --partition train --eligible-pool
+   npm run thesaurus:eval:judge:export -- --run .cache/thesaurus-eval/runs/validation-combined-ranking --partition validation --eligible-pool
+   npm run thesaurus:eval:judge:import -- --run .cache/thesaurus-eval/runs/train-combined-ranking
+   npm run thesaurus:eval:judge:import -- --run .cache/thesaurus-eval/runs/validation-combined-ranking
+   ```
+5. Fit and evaluate Stage-1 learned ranking (`public/thesaurus/learned-rankers.json`):
    ```bash
    npm run thesaurus:eval:learned -- --partition validation
+   ```
+6. Generate backend-specific contextual scores, then write Stage-2 contextual validation ranking (`public/thesaurus/contextual-ranker.json` and `src/lib/thesaurus/mlm/rankers/contextual-ranker.json`):
+   ```bash
+   node --experimental-strip-types scripts/thesaurus-eval/contextual-jobs.mjs --partition train
+   node --experimental-strip-types scripts/thesaurus-eval/contextual-jobs.mjs --partition validation
+   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/train-jobs.jsonl --out .cache/thesaurus-eval/contextual/train-v2pc-mixed.jsonl
+   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/validation-jobs.jsonl --out .cache/thesaurus-eval/contextual/validation-v2pc-mixed.jsonl
+   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/train-jobs.jsonl --out .cache/thesaurus-eval/contextual/train-q4fp16-mixed.jsonl
+   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/validation-jobs.jsonl --out .cache/thesaurus-eval/contextual/validation-q4fp16-mixed.jsonl
    npm run thesaurus:eval:contextual -- --partition validation
    node --experimental-strip-types scripts/thesaurus-eval/save-contextual-ranker.mjs
    ```
-4. Freeze configuration before touching the held-out `test` partition (`data/thesaurus-eval/v1/examples.jsonl`, `partition === "test"`). Never tune weights or thresholds on `test`.
+   The Python extractor currently scores the fp32 DistilBERT checkpoint. Keep the v2pc and q4fp16 filenames expected by `save-contextual-ranker.mjs`; supply quantized score files when those runs are available. `save-contextual-ranker.mjs` writes both ranker copies together and refuses to replace them if scores, results, or judgments are missing.
+7. Freeze configuration before touching the held-out `test` partition (`data/thesaurus-eval/v1/examples.jsonl`, `partition === "test"`). Never tune weights or thresholds on `test`. `thesaurus:eval:run --partition test` requires `--allow-held-out`.
 
 ## Historical experiment reports
 

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 
+import { formSpacing } from "~/lib/form-spacing";
+
 type Report = {
   datasetVersion?: string;
   partition?: string;
@@ -122,11 +124,12 @@ export function ThesaurusEvalResults() {
   const examples = report?.examples ?? [];
   const diagnosticExample =
     diagnosticExamples.find((example) => example.exampleId === selectedId) ??
-    diagnosticExamples[0] ??
-    null;
-  const selected =
+    (!selectedId ? (diagnosticExamples[0] ?? null) : null);
+  const reportExample =
     examples.find((example) => example.exampleId === selectedId) ??
-    examples[0] ??
+    (!selectedId ? (examples[0] ?? null) : null);
+  const selected =
+    reportExample ??
     (diagnosticExample
       ? {
           exampleId: diagnosticExample.exampleId,
@@ -156,7 +159,7 @@ export function ThesaurusEvalResults() {
         `diagnostic-examples.jsonl`. This view does not fetch production
         documents or run paid evaluation.
       </p>
-      <label className="block space-y-1 text-sm">
+      <label className={`block ${formSpacing.tight} text-sm`}>
         Evaluation report
         <input
           type="file"
@@ -175,7 +178,7 @@ export function ThesaurusEvalResults() {
           }}
         />
       </label>
-      <label className="block space-y-1 text-sm">
+      <label className={`block ${formSpacing.tight} text-sm`}>
         Judgments
         <input
           type="file"
@@ -192,13 +195,14 @@ export function ThesaurusEvalResults() {
                   .filter(Boolean)
                   .map((line) => JSON.parse(line) as Judgment),
               );
+              setError(null);
             } catch (err) {
               setError(err instanceof Error ? err.message : String(err));
             }
           }}
         />
       </label>
-      <label className="block space-y-1 text-sm">
+      <label className={`block ${formSpacing.tight} text-sm`}>
         Diagnostic report
         <input
           type="file"
@@ -210,7 +214,7 @@ export function ThesaurusEvalResults() {
               const parsed = JSON.parse(await file.text()) as Diagnostic;
               setDiagnostic(parsed);
               setSelectedId(
-                parsed.examples?.[0]?.exampleId ?? selectedId ?? null,
+                (current) => current ?? parsed.examples?.[0]?.exampleId ?? null,
               );
               setError(null);
             } catch (err) {
@@ -219,7 +223,7 @@ export function ThesaurusEvalResults() {
           }}
         />
       </label>
-      <label className="block space-y-1 text-sm">
+      <label className={`block ${formSpacing.tight} text-sm`}>
         Diagnostic examples
         <input
           type="file"
@@ -235,7 +239,7 @@ export function ThesaurusEvalResults() {
                 .filter(Boolean)
                 .map((line) => JSON.parse(line) as DiagnosticExample);
               setDiagnosticExamples(rows);
-              setSelectedId(rows[0]?.exampleId ?? selectedId ?? null);
+              setSelectedId((current) => current ?? rows[0]?.exampleId ?? null);
               setError(null);
             } catch (err) {
               setError(err instanceof Error ? err.message : String(err));
@@ -418,9 +422,11 @@ export function ThesaurusEvalResults() {
             </tbody>
           </table>
           </div>
-          {examples.length || diagnosticExamples.length ? (
+        </section>
+      ) : null}
+      {examples.length || diagnosticExamples.length ? (
             <section className="space-y-3 rounded-lg border p-4 text-sm">
-              <label className="block space-y-1">
+              <label className={`block ${formSpacing.tight}`}>
                 Example
                 <select
                   className="w-full rounded-md border bg-background px-2 py-1"
@@ -552,17 +558,19 @@ export function ThesaurusEvalResults() {
                     </div>
                   ) : null}
                 </>
-              ) : null}
+              ) : (
+                <p className="text-muted-foreground">
+                  Diagnostics for the selected example are unavailable.
+                </p>
+              )}
             </section>
           ) : null}
-          {report.notes?.length ? (
-            <ul className="list-disc pl-5 text-sm text-muted-foreground">
-              {report.notes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          ) : null}
-        </section>
+      {report?.notes?.length ? (
+        <ul className="list-disc pl-5 text-sm text-muted-foreground">
+          {report.notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
       ) : null}
     </main>
   );

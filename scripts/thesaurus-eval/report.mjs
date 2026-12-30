@@ -5,12 +5,13 @@ import {
   parseExampleIds,
   selectExamples,
 } from "../../src/lib/thesaurus/eval/dataset.ts";
-import { readJson, readJsonl, writeJson } from "../../src/lib/thesaurus/eval/io.ts";
+import { readJson, readJsonl, readOptionalJsonl, writeJson } from "../../src/lib/thesaurus/eval/io.ts";
 import {
   agreementReport,
   buildExampleComparisons,
   buildStrategyReport,
   failureAnalysis,
+  judgmentsForExamples,
   pairedStrategyComparisons,
   renderMarkdownReport,
 } from "../../src/lib/thesaurus/eval/report.ts";
@@ -25,10 +26,14 @@ const dataset = selectExamples({ dir: datasetDir, partition, exampleIds });
 const results = readJsonl(`${runDir}/results.jsonl`);
 const judgmentsPath = flagString(flags, "judgments", `${runDir}/judgments.jsonl`);
 const judgments = existsSync(judgmentsPath)
-  ? readJsonl(judgmentsPath)
-  : existsSync(".cache/thesaurus-eval/judgments/cache.jsonl")
-    ? readJsonl(".cache/thesaurus-eval/judgments/cache.jsonl").map((row) => row.judgment)
-    : [];
+  ? judgmentsForExamples(dataset.selected, readJsonl(judgmentsPath), {
+      requireKey: true,
+    })
+  : judgmentsForExamples(
+      dataset.selected,
+      readOptionalJsonl(".cache/thesaurus-eval/judgments/cache.jsonl"),
+      { requireKey: true },
+    );
 const manifest = existsSync(`${runDir}/manifest.json`)
   ? readJson(`${runDir}/manifest.json`)
   : null;
@@ -36,20 +41,25 @@ const dictionary = existsSync("public/thesaurus/oewn-2026.json")
   ? JSON.parse(readFileSync("public/thesaurus/oewn-2026.json", "utf8"))
   : { freq: {} };
 
-const strategies = [...new Set(results.map((row) => row.strategy))];
+const selectedIds = new Set(dataset.selected.map((example) => example.id));
+const selectedResults = results.filter((row) => selectedIds.has(row.exampleId));
+const strategies = [...new Set(selectedResults.map((row) => row.strategy))];
 const reports = strategies.map((strategy) =>
   buildStrategyReport({
     strategy,
-    modelId: results.find((row) => row.strategy === strategy)?.modelId ?? null,
+    modelId:
+      selectedResults.find((row) => row.strategy === strategy)?.modelId ?? null,
     examples: dataset.selected,
-    results: results.filter((row) => row.strategy === strategy),
+    results: selectedResults.filter((row) => row.strategy === strategy),
     judgments,
     targetFreq: dictionary.freq ?? {},
   }),
 );
 
-const baseline = results.filter((row) => row.strategy === "baseline");
-const hybrid = results.filter((row) => row.strategy === "distilbert-hybrid");
+const baseline = selectedResults.filter((row) => row.strategy === "baseline");
+const hybrid = selectedResults.filter(
+  (row) => row.strategy === "distilbert-hybrid",
+);
 const failures =
   baseline.length && hybrid.length
     ? failureAnalysis({
@@ -67,12 +77,12 @@ const agreement =
     : null;
 const paired = pairedStrategyComparisons({
   examples: dataset.selected,
-  results,
+  results: selectedResults,
   strategies,
 });
 const examples = buildExampleComparisons({
   examples: dataset.selected,
-  results,
+  results: selectedResults,
 });
 const cost = existsSync(`${runDir}/judge-cost.json`)
   ? readJson(`${runDir}/judge-cost.json`)
@@ -81,9 +91,10 @@ const cost = existsSync(`${runDir}/judge-cost.json`)
     : null;
 
 const lookupMs = {};
+const selectedIds = new Set(dataset.selected.map((example) => example.id));
 for (const strategy of strategies) {
   const values = results
-    .filter((row) => row.strategy === strategy)
+    .filter((row) => row.strategy === strategy && selectedIds.has(row.exampleId))
     .map((row) => row.lookupMs);
   lookupMs[strategy] = values.length
     ? values.reduce((sum, value) => sum + value, 0) / values.length

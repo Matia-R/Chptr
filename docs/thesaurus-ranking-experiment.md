@@ -1,6 +1,6 @@
 # Experiment 2: Combined candidate retrieval and confidence-aware ranking
 
-This is a development-only ranking experiment. Production lookups still default to the WordNet baseline, and the default input strategy remains full masking. Ranking scores in this report are uncalibrated ordering signals.
+This is a development-only ranking experiment. Production-default claims below are historical: at the time of the experiment, lookups defaulted to the WordNet baseline and full masking. Current builds disable the thesaurus in production unless `NEXT_PUBLIC_THESAURUS_ENABLED` is set, and the enabled default is the contextual pipeline. Ranking scores in this report are uncalibrated ordering signals.
 
 The question: after DistilBERT ConCat and WordNet already retrieve a useful combined pool, how well do the existing ranking signals select those useful candidates, and can those scores support adaptive suggestion counts?
 

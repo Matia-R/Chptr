@@ -8,7 +8,8 @@ import { curatedExamples } from "./curated.ts";
 import { partitionExamples } from "./partition.ts";
 import { regressionExamples } from "./regression.ts";
 import { organicExampleFromTrace } from "./organic.ts";
-import { pairedStrategyComparisons } from "./report.ts";
+import { contextReadyReplacement } from "./references.ts";
+import { judgmentsForExamples, pairedStrategyComparisons } from "./report.ts";
 import { LINGUISTIC_CATEGORIES } from "./schema.ts";
 import {
   findTargetOccurrence,
@@ -48,6 +49,27 @@ describe("thesaurus evaluation schema", () => {
       }),
     );
     assert.equal(issues.length, 0);
+  });
+
+  test("inflects replacements into the target form", () => {
+    const looked = example({
+      id: "looked",
+      text: "She looked at the map.",
+      target: { text: "looked", from: 4, to: 10, pos: "verb" },
+    });
+    assert.equal(contextReadyReplacement(looked, "gaze"), "gazed");
+    const imperative = example({
+      id: "let",
+      text: "Let me see if I can find him.",
+      target: { text: "Let", from: 0, to: 3, pos: "verb" },
+    });
+    assert.equal(contextReadyReplacement(imperative, "allow"), "Allow");
+    const eager = example({
+      id: "eager",
+      text: "The interns were eager to start.",
+      target: { text: "eager", from: 17, to: 22, pos: "adjective" },
+    });
+    assert.equal(contextReadyReplacement(eager, "keen"), "keen");
   });
 
   test("rejects mismatched offsets", () => {
@@ -201,6 +223,67 @@ describe("thesaurus evaluation judgments", () => {
 });
 
 describe("thesaurus evaluation cache", () => {
+  test("drops cached judgments whose key does not match the current example", () => {
+    const current = example({
+      id: "happy",
+      text: "I'm happy with the product.",
+      target: { text: "happy", from: 4, to: 9, pos: "adjective" },
+    });
+    const judgment = {
+      schema: "chptr.thesaurus.eval.judgment.v1" as const,
+      exampleId: "happy",
+      candidate: "pleased",
+      scores: {
+        semanticEquivalence: 4,
+        grammaticalCorrectness: 4,
+        contextualNaturalness: 4,
+        registerCompatibility: 4,
+      },
+      classification: "excellent" as const,
+      derivedClassification: "excellent" as const,
+      classificationDisagreement: false,
+      errorCategories: [],
+      explanation: "test",
+      uncertain: false,
+      evaluator: {
+        provider: "agent",
+        model: "grok-build",
+        promptVersion: "agent-eval-prompt.v1",
+        rubricVersion: "rubric.v1",
+      },
+      cached: true,
+      judgedAt: "2026-01-01T00:00:00.000Z",
+    };
+    const staleKey = judgmentCacheKey({
+      text: "I'm sad with the product.",
+      from: 4,
+      to: 7,
+      candidate: "pleased",
+      provider: "agent",
+      model: "grok-build",
+      promptVersion: "agent-eval-prompt.v1",
+      rubricVersion: "rubric.v1",
+    });
+    assert.deepEqual(
+      judgmentsForExamples([current], [{ key: staleKey, judgment }]),
+      [],
+    );
+    const currentKey = judgmentCacheKey({
+      text: current.text,
+      from: current.target.from,
+      to: current.target.to,
+      candidate: "pleased",
+      provider: "agent",
+      model: "grok-build",
+      promptVersion: "agent-eval-prompt.v1",
+      rubricVersion: "rubric.v1",
+    });
+    assert.equal(
+      judgmentsForExamples([current], [{ key: currentKey, judgment }]).length,
+      1,
+    );
+  });
+
   test("judgment keys ignore ranking configuration", () => {
     const base = {
       text: "I'm happy with the product.",

@@ -24,11 +24,25 @@ TOKENIZER_DIR = ROOT / "public" / "mlm" / "distilbert"
 VOCAB = TOKENIZER_DIR / "vocab.txt"
 
 
+def positive_int(value: str) -> int:
+    parsed = int(value)
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return parsed
+
+
+def utf16_to_index(text: str, offset: int) -> int:
+    encoded = text.encode("utf-16-le")
+    if offset < 0 or offset * 2 > len(encoded):
+        raise ValueError(f"UTF-16 offset {offset} is outside the text")
+    return len(encoded[: offset * 2].decode("utf-16-le"))
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--jobs", required=True, help="JSONL of validation jobs")
     parser.add_argument("--out", required=True, help="Output JSONL path")
-    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--batch-size", type=positive_int, default=16)
     parser.add_argument("--max-length", type=int, default=256)
     parser.add_argument("--device", default="auto")
     parser.add_argument("--resume", action="store_true")
@@ -203,11 +217,14 @@ def percentile(values: list[float], p: float) -> float | None:
 def main() -> None:
     args = parse_args()
     device = resolve_device(args.device)
-    jobs = [
-        json.loads(line)
-        for line in Path(args.jobs).read_text().splitlines()
-        if line.strip()
-    ]
+    jobs = []
+    for line in Path(args.jobs).read_text().splitlines():
+        if not line.strip():
+            continue
+        job = json.loads(line)
+        job["from"] = utf16_to_index(job["text"], int(job["from"]))
+        job["to"] = utf16_to_index(job["text"], int(job["to"]))
+        jobs.append(job)
     tokenizer = AutoTokenizer.from_pretrained(str(TOKENIZER_DIR), use_fast=True)
     model = AutoModel.from_pretrained(
         DEFAULT_MODEL,

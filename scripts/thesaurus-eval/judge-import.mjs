@@ -18,7 +18,9 @@ const runDir = flagString(flags, "run");
 if (!runDir) throw new Error("--run is required");
 const exportDir = flagString(flags, "export", join(runDir, "agent-judge"));
 const datasetDir = flagString(flags, "dataset", "data/thesaurus-eval/v1");
-const partition = flagString(flags, "partition", "validation");
+const manifest = readJson(join(exportDir, "manifest.json"));
+const partition =
+  flagString(flags, "partition") ?? manifest.partition ?? "validation";
 const outPath = flagString(flags, "out", `${runDir}/judgments.jsonl`);
 const reviewPath = flagString(flags, "review", `${runDir}/judgments-review.md`);
 
@@ -26,7 +28,6 @@ if (!existsSync(join(exportDir, "item-index.jsonl"))) {
   throw new Error(`No agent export found in ${exportDir}`);
 }
 
-const manifest = readJson(join(exportDir, "manifest.json"));
 const evaluator = defaultAgentEvaluator(manifest.evaluator);
 const result = importAgentJudgments({
   exportDir,

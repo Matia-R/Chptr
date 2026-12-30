@@ -1,7 +1,7 @@
 {
   "schema": "chptr.thesaurus.eval.dataset.v1",
   "version": "v1",
-  "createdAt": "2026-12-23T18:08:03.241Z",
+  "createdAt": "2026-12-29T20:54:33.966Z",
   "seed": 20261223,
   "offsetConvention": "utf16-js-half-open",
   "exampleCount": 1437,
@@ -30,7 +30,9 @@
     "Held-out test examples must not be used to tune ranking or filtering.",
     "SemEval-2007 LS is importable locally but omitted from the committed snapshot because redistribution terms are unclear.",
     "CoInCo can be imported as an optional subset; SWORDS already reannotates a CoInCo sample with denser judgments.",
-    "Organic examples are added incrementally from the development inspector export.",
-    "Curated coverage examples fill linguistic categories that SWORDS does not label, and remain until LLM generation is available."
+    "Organic examples stay in a private cache directory unless --out names another destination. Do not commit unpublished document sentences.",
+    "Curated coverage examples fill linguistic categories that SWORDS does not label, and remain until LLM generation is available.",
+    "Sparse SWORDS reference lists are not treated as contextual ambiguity.",
+    "Evaluation inflects stored benchmark lemmas into the target form and drops identity or same-lemma references."
   ]
 }

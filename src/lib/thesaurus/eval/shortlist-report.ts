@@ -63,9 +63,7 @@ function lookupUseful(
   exampleId: string,
   surface: string,
 ) {
-  const judgment =
-    judgments.get(judgmentKey(exampleId, surface)) ??
-    judgments.get(judgmentKey(exampleId, surface.toLowerCase()));
+  const judgment = judgments.get(judgmentKey(exampleId, surface));
   return judgment ? isUseful(judgment.derivedClassification) : false;
 }
 
@@ -76,7 +74,12 @@ function rankedPool(
   model: LogisticModel,
 ): RankedPool {
   const traces =
-    method === "lr-both" ? scoreLearned(pool.traces, model) : pool.traces;
+    method === "lr-both"
+      ? scoreLearned(
+          pool.poolTraces.length ? pool.poolTraces : pool.traces,
+          model,
+        )
+      : pool.traces;
   const ranked = rankCandidatePool(traces, {
     method,
     suggestionLimit: 10_000,

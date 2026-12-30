@@ -20,6 +20,7 @@ import { createPortal } from "react-dom";
 
 import { Button } from "~/app/_components/ui/button";
 import { Input } from "~/app/_components/ui/input";
+import { formSpacing } from "~/lib/form-spacing";
 import { cn } from "~/lib/utils";
 import { registerThesaurusDiagnosticsObserver } from "~/lib/thesaurus/diagnostics-hook";
 import { loadThesaurusDictionary } from "~/lib/thesaurus/load";
@@ -62,7 +63,7 @@ function formatScore(value: number | undefined) {
 
 function keepEditorFocus(event: MouseEvent) {
   const target = event.target as HTMLElement | null;
-  if (target?.closest("input, textarea, button, select")) return;
+  if (target?.closest("input, textarea, select")) return;
   event.preventDefault();
 }
 
@@ -769,7 +770,7 @@ function EvalTab({
     );
 
   return (
-    <div className="space-y-2 text-xs">
+    <div className={`${formSpacing.stack} text-xs`}>
       <p className="text-muted-foreground">
         Export this lookup as an organic evaluation example. Nothing is written
         to disk or sent to a server unless you save the downloaded file.
@@ -780,7 +781,7 @@ function EvalTab({
       <p className="text-muted-foreground">
         {trace.suggestions.join(", ") || "No suggestions"}
       </p>
-      <label className="block space-y-1">
+      <label className={`block ${formSpacing.tight}`}>
         Preferred replacements
         <Input
           value={preferred}
@@ -789,7 +790,7 @@ function EvalTab({
           className="h-7 text-xs"
         />
       </label>
-      <label className="block space-y-1">
+      <label className={`block ${formSpacing.tight}`}>
         Notes
         <textarea
           value={notes}
@@ -869,6 +870,14 @@ export function ThesaurusInspector() {
   const [evalNotes, setEvalNotes] = useState("");
   const [evalPreferred, setEvalPreferred] = useState("");
   const [evalExported, setEvalExported] = useState(false);
+  const [evalLookupId, setEvalLookupId] = useState<string | null>(null);
+  useEffect(() => {
+    if (evalLookupId === selectedLookupId) return;
+    setEvalLookupId(selectedLookupId);
+    setEvalNotes("");
+    setEvalPreferred("");
+    setEvalExported(false);
+  }, [evalLookupId, selectedLookupId]);
   const resizeRef = useRef<{
     x: number;
     y: number;
@@ -958,6 +967,7 @@ export function ThesaurusInspector() {
   const panel = collapsed ? (
     <button
       type="button"
+      data-thesaurus-inspector=""
       className="fixed bottom-4 right-4 z-[60] rounded-full border bg-background px-3 py-1.5 text-xs shadow-md"
       onMouseDown={keepEditorFocus}
       onClick={() => setCollapsed(false)}
@@ -968,6 +978,7 @@ export function ThesaurusInspector() {
     <aside
       className="fixed bottom-4 right-4 z-[60] flex flex-col overflow-hidden rounded-lg border bg-background shadow-lg"
       style={{ width, height }}
+      data-thesaurus-inspector=""
       onMouseDown={keepEditorFocus}
     >
       <header className="flex items-center justify-between gap-2 border-b px-2 py-1.5">
@@ -1088,13 +1099,14 @@ export function ThesaurusInspector() {
               <select
                 className="h-7 rounded-md border bg-background px-1"
                 value={experiment.rankingMethod}
-                onMouseDown={(event) => event.preventDefault()}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const rankingMethod = event.target.value as RankingMethod;
                   setExperiment({
-                    rankingMethod: event.target.value as RankingMethod,
+                    rankingMethod,
                     suggestionThreshold: null,
-                  })
-                }
+                    contextualValidation: rankingMethod === "lr-target",
+                  });
+                }}
               >
                 {RANKING_METHODS.map((method) => (
                   <option key={method} value={method}>
@@ -1163,7 +1175,9 @@ export function ThesaurusInspector() {
                     strategy: "combined",
                     inputStrategy: "concat",
                     modelId: "distilbert",
-                    rankingMethod: "lr-target",
+                    rankingMethod: experiment.contextualValidation
+                      ? "lr-both"
+                      : "lr-target",
                     contextualValidation: !experiment.contextualValidation,
                     shortlistSize: 10,
                     suggestionLimit: 3,

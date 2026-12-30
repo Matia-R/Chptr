@@ -4,7 +4,7 @@ import {
   parseArgs,
   flagString,
 } from "../../src/lib/thesaurus/eval/cli.ts";
-import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
+import { assertTuningSelection, selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
 import {
   summarizeStrategyPool,
   summarizeUnionPool,
@@ -15,6 +15,7 @@ import {
   judgmentKey,
   pairedBinaryDifference,
 } from "../../src/lib/thesaurus/eval/metrics.ts";
+import { judgmentsForExamples } from "../../src/lib/thesaurus/eval/report.ts";
 import { eligibleCandidates } from "../../src/lib/thesaurus/eval/pool.ts";
 import { isUseful } from "../../src/lib/thesaurus/eval/classify.ts";
 
@@ -25,17 +26,19 @@ const runDir = flagString(
   ".cache/thesaurus-eval/runs/validation-input-strategy",
 );
 const partition = flagString(flags, "partition", "validation");
-if (partition === "test") {
-  throw new Error("Refusing to report the held-out test partition.");
-}
 
 const dataset = selectExamples({ partition });
+assertTuningSelection({
+  partition,
+  selected: dataset.selected,
+  assignments: dataset.partitions.assignments,
+});
 const results = readJsonl(`${runDir}/results.jsonl`);
 const judgmentRows = readJsonl(
   flagString(flags, "judgments", `${runDir}/judgments.jsonl`),
 );
 const judgments = indexJudgments(
-  judgmentRows.map((row) => (row.judgment ? row.judgment : row)),
+  judgmentsForExamples(dataset.selected, judgmentRows, { requireKey: true }),
 );
 const baseline = results.filter((row) => row.strategy === "baseline");
 const strategies = [...new Set(results.map((row) => row.strategy))].filter(

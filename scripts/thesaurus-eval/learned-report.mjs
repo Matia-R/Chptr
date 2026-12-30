@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 import { parseArgs, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
-import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
+import { assertTuningSelection, selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
 import { readJsonl, writeJson } from "../../src/lib/thesaurus/eval/io.ts";
 import {
   judgmentsFromCache,
@@ -13,8 +13,13 @@ import { loadSemanticAssets } from "../../src/lib/thesaurus/mlm/semantic-assets.
 
 const { flags } = parseArgs(process.argv.slice(2));
 const partition = flagString(flags, "partition", "validation");
-if (partition === "test") {
-  throw new Error("Refusing to report the held-out test partition.");
+{
+  const requested = selectExamples({ partition });
+  assertTuningSelection({
+    partition,
+    selected: requested.selected,
+    assignments: requested.partitions.assignments,
+  });
 }
 
 const assets = await loadSemanticAssets();
@@ -24,6 +29,11 @@ if (!assets.vocab || !assets.embeddings || !assets.antonyms) {
 
 function judgmentsFor(partitionName, runDir) {
   const dataset = selectExamples({ partition: partitionName });
+  assertTuningSelection({
+    partition: partitionName,
+    selected: dataset.selected,
+    assignments: dataset.partitions.assignments,
+  });
   const results = readJsonl(`${runDir}/results.jsonl`);
   const candidatesByExample = new Map();
   for (const row of results) {

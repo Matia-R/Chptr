@@ -1416,7 +1416,7 @@ export const EXTRA_CURATED_SEEDS: CuratedSeed[] = [
     categories: ["grammatical-construction", "creative"],
     domain: "creative",
     register: "neutral",
-    replacements: ["worried", "fearful", "anxious"],
+    replacements: ["fearful"],
     misleading: ["brave", "bold"],
   },
   {
@@ -1428,7 +1428,8 @@ export const EXTRA_CURATED_SEEDS: CuratedSeed[] = [
     categories: ["grammatical-construction", "technical"],
     domain: "technical",
     register: "formal",
-    replacements: ["able", "competent", "fit"],
+    replacements: [],
+    expectedBehavior: "abstain",
     misleading: ["unable", "incapable"],
   },
   {

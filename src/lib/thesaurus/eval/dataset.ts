@@ -18,7 +18,18 @@ export function loadDataset(dir = DEFAULT_DATASET_DIR) {
   ];
   const organicPath = `${dir}/organic.jsonl`;
   if (existsSync(organicPath)) {
-    examples.push(...readJsonl<EvaluationExample>(organicPath));
+    const seen = new Map(examples.map((example) => [example.id, example]));
+    for (const example of readJsonl<EvaluationExample>(organicPath)) {
+      const existing = seen.get(example.id);
+      if (!existing) {
+        examples.push(example);
+        seen.set(example.id, example);
+        continue;
+      }
+      if (JSON.stringify(existing) !== JSON.stringify(example)) {
+        throw new Error(`Conflicting organic example ${example.id}`);
+      }
+    }
   }
   const partitions = readJson<DatasetPartitions>(`${dir}/partitions.json`);
   const manifest = readJson<DatasetManifest>(`${dir}/manifest.json`);
@@ -84,4 +95,26 @@ export function selectExamples(options: {
   if (options.maxExamples != null)
     examples = examples.slice(0, options.maxExamples);
   return { ...dataset, selected: examples };
+}
+
+export function assertTuningSelection(options: {
+  partition?: string;
+  selected: EvaluationExample[];
+  assignments: DatasetPartitions["assignments"];
+  allowHeldOut?: boolean;
+}) {
+  if (options.allowHeldOut) return;
+  if (options.partition === "test" || options.partition === "all") {
+    throw new Error(
+      `Refusing partition ${options.partition}: held-out test examples require --allow-held-out.`,
+    );
+  }
+  const leaked = options.selected.filter(
+    (example) => options.assignments[example.id] === "test",
+  );
+  if (leaked.length) {
+    throw new Error(
+      `Selection includes ${leaked.length} held-out test examples.`,
+    );
+  }
 }

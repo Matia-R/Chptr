@@ -12,9 +12,10 @@ import {
   importAgentJudgments,
   pendingJudgeItems,
   writeAgentExport,
+  type AgentExportManifest,
 } from "./agent-judge.ts";
 import { judgmentCacheKey } from "./cache-key.ts";
-import { writeJsonl } from "./io.ts";
+import { readJson, writeJsonl } from "./io.ts";
 import type { EvaluationExample, ExampleRunResult } from "./schema.ts";
 
 const example: EvaluationExample = {
@@ -213,6 +214,59 @@ describe("agent judgment export", () => {
     const stored = readFileSync(join(dir, "judgments.jsonl"), "utf8");
     assert.match(stored, /agent-eval-prompt.v1/);
     assert.match(stored, /rubric.v1/);
+  });
+
+  test("rebuilds batches when a resumed export has newly pending items", () => {
+    const dir = mkdtempSync(join(tmpdir(), "agent-judge-resume-"));
+    const evaluator = defaultAgentEvaluator();
+    const items = collectJudgeItems({
+      examples: [example],
+      results: [result],
+      evaluator,
+    });
+    assert.ok(items.length > 1);
+    const cached = items[0]!;
+    const pending = items.slice(1);
+    writeAgentExport({
+      outDir: dir,
+      runDir: dir,
+      datasetVersion: "v1",
+      partition: "validation",
+      examples: [example],
+      items,
+      pending,
+      evaluator,
+      batchSize: 8,
+      seed: 1,
+      exhaustive: false,
+    });
+    const first = readJson<AgentExportManifest>(join(dir, "manifest.json"));
+    assert.equal(
+      first.batches.some((batch) => batch.itemIds.includes(cached.itemId)),
+      false,
+    );
+
+    const resumed = writeAgentExport({
+      outDir: dir,
+      runDir: dir,
+      datasetVersion: "v1",
+      partition: "validation",
+      examples: [example],
+      items,
+      pending: items,
+      evaluator,
+      batchSize: 8,
+      seed: 1,
+      exhaustive: false,
+      resume: true,
+    });
+    assert.equal(resumed.pendingCount, items.length);
+    assert.equal(
+      resumed.batches.some((batch) => batch.itemIds.includes(cached.itemId)),
+      true,
+    );
+    const index = readFileSync(join(dir, "item-index.jsonl"), "utf8");
+    assert.match(index, new RegExp(cached.itemId));
   });
 
   test("rejects a candidate mismatch", () => {

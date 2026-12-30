@@ -10,12 +10,31 @@ export type PartitionOptions = {
   ratios?: { train: number; validation: number; test: number };
 };
 
+function tokens(text: string): string[] {
+  return normalizeForDup(text).split(" ").filter(Boolean);
+}
+
 function groupKeys(example: EvaluationExample): string[] {
   const keys = [`text:${normalizeForDup(example.text)}`];
   if (example.contrastGroupId) keys.push(`contrast:${example.contrastGroupId}`);
-  const lemma = example.target.lemma?.toLowerCase();
-  if (lemma) keys.push(`lemma:${lemma}`);
+  if (example.source.originalId) {
+    keys.push(`source:${example.source.dataset ?? ""}:${example.source.originalId}`);
+  }
+  const words = tokens(example.text);
+  for (let index = 0; index + 12 <= words.length; index += 1) {
+    keys.push(`window:${words.slice(index, index + 12).join(" ")}`);
+  }
   return keys;
+}
+
+function nearDuplicateText(left: EvaluationExample, right: EvaluationExample): boolean {
+  const a = new Set(tokens(left.text));
+  const b = new Set(tokens(right.text));
+  if (!a.size || !b.size) return false;
+  let overlap = 0;
+  for (const token of a) if (b.has(token)) overlap += 1;
+  const union = a.size + b.size - overlap;
+  return overlap / union >= 0.72;
 }
 
 function nearDuplicateKey(example: EvaluationExample): string {
@@ -50,6 +69,13 @@ export function buildGroups(
   }
   for (const ids of byGroup.values()) {
     for (let i = 1; i < ids.length; i += 1) union(ids[0]!, ids[i]!);
+  }
+  for (let i = 0; i < examples.length; i += 1) {
+    for (let j = i + 1; j < examples.length; j += 1) {
+      if (nearDuplicateText(examples[i]!, examples[j]!)) {
+        union(examples[i]!.id, examples[j]!.id);
+      }
+    }
   }
 
   const groups: Record<string, string[]> = {};

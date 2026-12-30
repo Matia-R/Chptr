@@ -1,5 +1,5 @@
 import { parseArgs, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
-import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
+import { assertTuningSelection, selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
 import { readJsonl, writeJsonl } from "../../src/lib/thesaurus/eval/io.ts";
 import { judgmentsFromCache } from "../../src/lib/thesaurus/eval/learned-report.ts";
 import { eligibleCandidates } from "../../src/lib/thesaurus/eval/pool.ts";
@@ -8,9 +8,6 @@ import { judgmentKey } from "../../src/lib/thesaurus/eval/metrics.ts";
 
 const { flags } = parseArgs(process.argv.slice(2));
 const partition = flagString(flags, "partition", "validation");
-if (partition === "test") {
-  throw new Error("Refusing to dump the held-out test partition.");
-}
 const runDir = flagString(
   flags,
   "run",
@@ -24,6 +21,11 @@ const outPath = flagString(
   `.cache/thesaurus-eval/contextual/${partition}-labels.jsonl`,
 );
 const dataset = selectExamples({ partition });
+assertTuningSelection({
+  partition,
+  selected: dataset.selected,
+  assignments: dataset.partitions.assignments,
+});
 const results = readJsonl(`${runDir}/results.jsonl`);
 const candidatesByExample = new Map(
   results.map((row) => [

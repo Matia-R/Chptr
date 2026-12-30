@@ -112,6 +112,7 @@ type Stage2Row = {
   firstStageScore: number | null;
   text: string;
   target: string;
+  judged?: boolean;
 };
 
 const BOTH_NAMES = FEATURE_NAMES.both;
@@ -146,10 +147,7 @@ function lookupJudgment(
   exampleId: string,
   surface: string,
 ) {
-  return (
-    judgments.get(judgmentKey(exampleId, surface)) ??
-    judgments.get(judgmentKey(exampleId, surface.toLowerCase()))
-  );
+  return judgments.get(judgmentKey(exampleId, surface)) ?? null;
 }
 
 function loadFrozenBothRanker(): LogisticModel {
@@ -255,6 +253,11 @@ function splitGroups(rows: Stage2Row[], seed: number, calibrationShare = 0.2) {
 function fitStage2(rows: Stage2Row[], config: Stage2Config, seed: number) {
   const names = CONFIG_FEATURES[config];
   const split = splitGroups(rows, seed);
+  if (!rows.length || !split.fit.length) {
+    throw new Error(
+      "Refusing to fit a contextual ranker without usable training rows and a non-empty fit split.",
+    );
+  }
   const means = observedMeans(split.fit, names);
   const lambdas = [100, 10, 1, 0.1, 0.01];
   const groups = [...new Set(split.fit.map((row) => row.groupId))];
@@ -377,14 +380,22 @@ function buildRows(options: {
   const rows: Stage2Row[] = [];
   const ranked = new Map<string, HybridCandidateTrace[]>();
   for (const pool of options.pools) {
-    const scored = scoreFrozen(pool.traces, options.frozen);
+    const scored = scoreFrozen(
+      pool.poolTraces.length ? pool.poolTraces : pool.traces,
+      options.frozen,
+    );
     const ordered = rankedEligible(scored);
     const chosen =
       options.shortlist == null ? ordered : ordered.slice(0, options.shortlist);
     ranked.set(pool.example.id, chosen);
-    const percentiles = contextualPercentiles(pool.traces);
+    const percentilePopulation =
+      options.shortlist == null ? pool.traces : chosen;
+    const percentiles = contextualPercentiles(percentilePopulation);
     const percentileBySurface = new Map(
-      pool.traces.map((trace, index) => [trace.surface, percentiles[index] ?? null]),
+      percentilePopulation.map((trace, index) => [
+        trace.surface,
+        percentiles[index] ?? null,
+      ]),
     );
     const groupId = pool.rows[0]?.groupId ?? pool.example.id;
     for (const trace of chosen) {
@@ -393,7 +404,6 @@ function buildRows(options: {
         pool.example.id,
         trace.surface,
       );
-      if (!judgment) continue;
       const contextual =
         options.scores.get(`${pool.example.id}\t${trace.surface}`) ??
         options.scores.get(`${pool.example.id}\t${trace.surface.toLowerCase()}`) ??
@@ -407,14 +417,15 @@ function buildRows(options: {
         groupId,
         surface: trace.surface,
         origin: trace.origin,
-        useful: isUseful(judgment.derivedClassification),
-        severe: isSevereSemanticError(judgment.scores),
-        semantic: judgment.scores.semanticEquivalence,
-        naturalness: judgment.scores.contextualNaturalness,
-        antonymError: judgment.errorCategories.includes("antonym-or-contradiction"),
-        wrongSense: judgment.errorCategories.includes("wrong-word-sense"),
-        contradiction: judgment.errorCategories.includes("antonym-or-contradiction"),
-        drift: judgment.errorCategories.includes("semantic-drift"),
+        useful: judgment ? isUseful(judgment.derivedClassification) : false,
+        severe: judgment ? isSevereSemanticError(judgment.scores) : false,
+        semantic: judgment?.scores.semanticEquivalence ?? 0,
+        naturalness: judgment?.scores.contextualNaturalness ?? 0,
+        antonymError: judgment?.errorCategories.includes("antonym-or-contradiction") ?? false,
+        wrongSense: judgment?.errorCategories.includes("wrong-word-sense") ?? false,
+        contradiction: judgment?.errorCategories.includes("antonym-or-contradiction") ?? false,
+        drift: judgment?.errorCategories.includes("semantic-drift") ?? false,
+        judged: Boolean(judgment),
         categories: pool.example.categories,
         features: contextualFeatures(
           candidateFeatures(trace, percentileBySurface.get(trace.surface) ?? null),
@@ -436,7 +447,9 @@ function signalMetrics(
   name: string,
   getter: (row: Stage2Row) => number | null,
 ) {
-  const available = rows.filter((row) => getter(row) != null);
+  const available = rows.filter(
+    (row) => row.judged !== false && getter(row) != null,
+  );
   const scores = available.map((row) => getter(row)!);
   const useful = available.map((row) => row.useful);
   const byLookup = new Map<string, Stage2Row[]>();
@@ -1059,22 +1072,22 @@ export function evaluateContextualExperiment(options: {
       name,
       auroc(
         trainShort.rows
-          .filter((row) => row.features[name] != null)
+          .filter((row) => row.judged !== false && row.features[name] != null)
           .map((row) => row.features[name]!),
         trainShort.rows
-          .filter((row) => row.features[name] != null)
+          .filter((row) => row.judged !== false && row.features[name] != null)
           .map((row) => row.useful),
       ),
     ]),
   );
 
   const trained = {
-    both: fitStage2(trainShort.rows, "both", seed),
-    "both-target": fitStage2(trainShort.rows, "both-target", seed),
-    "both-surround": fitStage2(trainShort.rows, "both-surround", seed),
-    "both-combo": fitStage2(trainShort.rows, "both-combo", seed),
-    "both-nli": fitStage2(trainShort.rows, "both-nli", seed),
-    "both-target-nli": fitStage2(trainShort.rows, "both-target-nli", seed),
+    both: fitStage2(trainShort.rows.filter((row) => row.judged !== false), "both", seed),
+    "both-target": fitStage2(trainShort.rows.filter((row) => row.judged !== false), "both-target", seed),
+    "both-surround": fitStage2(trainShort.rows.filter((row) => row.judged !== false), "both-surround", seed),
+    "both-combo": fitStage2(trainShort.rows.filter((row) => row.judged !== false), "both-combo", seed),
+    "both-nli": fitStage2(trainShort.rows.filter((row) => row.judged !== false), "both-nli", seed),
+    "both-target-nli": fitStage2(trainShort.rows.filter((row) => row.judged !== false), "both-target-nli", seed),
   };
 
   const featureIndex = new Map(

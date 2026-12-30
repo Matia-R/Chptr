@@ -2,6 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { SaveFeedbackLabel } from "~/app/_components/save-feedback-label";
+import {
+  SAVE_FEEDBACK_SETTLE_MS,
+  useSaveFeedback,
+} from "~/hooks/use-save-feedback";
+import { formSpacing } from "~/lib/form-spacing";
 import { deriveClassification } from "~/lib/thesaurus/eval/classify";
 import { ERROR_CATEGORIES } from "~/lib/thesaurus/eval/schema";
 
@@ -56,6 +62,13 @@ const SCORE_FIELDS = [
   ["registerCompatibility", "Register compatibility"],
 ] as const;
 
+const CLASSIFICATIONS = [
+  "excellent",
+  "acceptable",
+  "marginal",
+  "incorrect",
+] as const;
+
 export function ThesaurusCalibration() {
   const [items, setItems] = useState<CalibrationItem[]>([]);
   const [judgments, setJudgments] = useState<HumanJudgment[]>([]);
@@ -64,6 +77,10 @@ export function ThesaurusCalibration() {
   const [explanation, setExplanation] = useState("");
   const [errorCategories, setErrorCategories] = useState<string[]>([]);
   const [reviewer, setReviewer] = useState("local-dev");
+  const [pendingClassification, setPendingClassification] =
+    useState<Classification | null>(null);
+  const restoreFeedback = useSaveFeedback();
+  const recordFeedback = useSaveFeedback();
   const current = items[judgments.length] ?? null;
   const derived = deriveClassification(scores);
   const replaced = useMemo(() => {
@@ -92,7 +109,7 @@ export function ThesaurusCalibration() {
     setScores(DEFAULT_SCORES);
   };
 
-  const record = (classification: Classification) => {
+  const appendJudgment = (classification: Classification) => {
     if (!current) return;
     setJudgments((prev) => [
       ...prev,
@@ -112,6 +129,42 @@ export function ThesaurusCalibration() {
     setScores(DEFAULT_SCORES);
   };
 
+  const record = async (classification: Classification) => {
+    if (!current || recordFeedback.inFlight) return;
+    setPendingClassification(classification);
+    recordFeedback.start();
+    await recordFeedback.settle("saved");
+    recordFeedback.runAfterResult(() => {
+      appendJudgment(classification);
+      setPendingClassification(null);
+    }, SAVE_FEEDBACK_SETTLE_MS);
+  };
+
+  const restoreDraft = async () => {
+    if (restoreFeedback.inFlight) return;
+    restoreFeedback.start();
+    try {
+      const raw = window.localStorage.getItem(DRAFT_KEY);
+      if (!raw) {
+        await restoreFeedback.settle("failed");
+        return;
+      }
+      const draft = JSON.parse(raw) as {
+        items?: CalibrationItem[];
+        judgments?: HumanJudgment[];
+        notes?: string | null;
+        reviewer?: string;
+      };
+      setItems(draft.items ?? []);
+      setJudgments(draft.judgments ?? []);
+      setNotes(draft.notes ?? null);
+      if (draft.reviewer) setReviewer(draft.reviewer);
+      await restoreFeedback.settle("saved");
+    } catch {
+      await restoreFeedback.settle("failed");
+    }
+  };
+
   const download = (filename: string, contents: string, type: string) => {
     const blob = new Blob([contents], { type });
     const url = URL.createObjectURL(blob);
@@ -122,8 +175,17 @@ export function ThesaurusCalibration() {
     URL.revokeObjectURL(url);
   };
 
+  const undoLast = () => {
+    const previous = judgments.at(-1);
+    if (!previous || recordFeedback.inFlight) return;
+    setJudgments((prev) => prev.slice(0, -1));
+    setScores(previous.scores);
+    setExplanation(previous.explanation);
+    setErrorCategories(previous.errorCategories);
+  };
+
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
+    <main className={`mx-auto flex max-w-3xl flex-col ${formSpacing.stack} p-6`}>
       <h1 className="text-xl font-semibold">Thesaurus evaluator calibration</h1>
       <p className="text-sm text-muted-foreground">
         Load `data/thesaurus-eval/v1/calibration.json`, review each candidate,
@@ -131,38 +193,38 @@ export function ThesaurusCalibration() {
         judgments. Record your own classification; the derived rubric label is
         shown only for comparison and is not frozen.
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className={`flex flex-wrap ${formSpacing.stackGap}`}>
         <input
           type="file"
           accept="application/json"
           onChange={async (event) => {
             const file = event.target.files?.[0];
             if (!file) return;
-            loadCalibration(JSON.parse(await file.text()) as CalibrationFile);
+            try {
+              loadCalibration(JSON.parse(await file.text()) as CalibrationFile);
+            } catch (err) {
+              setNotes(err instanceof Error ? err.message : String(err));
+            }
           }}
         />
         <button
           type="button"
-          className="rounded-md border px-2 py-1 text-sm"
+          className="rounded-md border px-2 py-1 text-sm disabled:opacity-100"
+          disabled={restoreFeedback.inFlight}
           onClick={() => {
-            const raw = window.localStorage.getItem(DRAFT_KEY);
-            if (!raw) return;
-            const draft = JSON.parse(raw) as {
-              items?: CalibrationItem[];
-              judgments?: HumanJudgment[];
-              notes?: string | null;
-              reviewer?: string;
-            };
-            setItems(draft.items ?? []);
-            setJudgments(draft.judgments ?? []);
-            setNotes(draft.notes ?? null);
-            if (draft.reviewer) setReviewer(draft.reviewer);
+            void restoreDraft();
           }}
         >
-          Restore draft
+          <SaveFeedbackLabel
+            state={restoreFeedback.state}
+            idleLabel="Restore draft"
+            savingLabel="Restoring"
+            savedLabel="Restored"
+            failedLabel="Restore failed"
+          />
         </button>
       </div>
-      <label className="block max-w-xs space-y-1 text-sm">
+      <label className={`block max-w-xs ${formSpacing.tight} text-sm`}>
         Reviewer
         <input
           className="w-full rounded-md border bg-background px-2 py-1"
@@ -172,7 +234,7 @@ export function ThesaurusCalibration() {
       </label>
       {notes ? <p className="text-sm text-muted-foreground">{notes}</p> : null}
       {current ? (
-        <section className="space-y-3 rounded-lg border p-4 text-sm">
+        <section className={`${formSpacing.stack} rounded-lg border p-4 text-sm`}>
           <p className="text-muted-foreground">
             {judgments.length + 1} / {items.length} · {current.stratum}
           </p>
@@ -182,9 +244,9 @@ export function ThesaurusCalibration() {
             <strong>{current.candidate}</strong>
           </p>
           <p className="text-muted-foreground">{replaced}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className={`grid ${formSpacing.stackGap} sm:grid-cols-2`}>
             {SCORE_FIELDS.map(([key, label]) => (
-              <label key={key} className="block space-y-1">
+              <label key={key} className={`block ${formSpacing.tight}`}>
                 {label}
                 <select
                   className="w-full rounded-md border bg-background px-2 py-1"
@@ -214,9 +276,9 @@ export function ThesaurusCalibration() {
               ? " · naturalness 2 still counts as acceptable"
               : ""}
           </p>
-          <fieldset className="space-y-1">
+          <fieldset className={formSpacing.tight}>
             <legend>Error categories</legend>
-            <div className="flex flex-wrap gap-2">
+            <div className={`flex flex-wrap ${formSpacing.tightGap}`}>
               {ERROR_CATEGORIES.map((category) => {
                 const checked = errorCategories.includes(category);
                 return (
@@ -238,7 +300,7 @@ export function ThesaurusCalibration() {
               })}
             </div>
           </fieldset>
-          <label className="block space-y-1">
+          <label className={`block ${formSpacing.tight}`}>
             Explanation
             <textarea
               className="min-h-16 w-full rounded-md border bg-background px-2 py-1"
@@ -246,34 +308,31 @@ export function ThesaurusCalibration() {
               onChange={(event) => setExplanation(event.target.value)}
             />
           </label>
-          <div className="flex flex-wrap gap-2">
-            {(
-              ["excellent", "acceptable", "marginal", "incorrect"] as const
-            ).map((classification) => (
+          <div className={`flex flex-wrap ${formSpacing.tightGap}`}>
+            {CLASSIFICATIONS.map((classification) => (
               <button
                 key={classification}
                 type="button"
-                className="rounded-md border px-2 py-1"
-                onClick={() => record(classification)}
+                className="rounded-md border px-2 py-1 disabled:opacity-100"
+                disabled={
+                  recordFeedback.inFlight || pendingClassification != null
+                }
+                onClick={() => {
+                  void record(classification);
+                }}
               >
-                {classification}
+                {pendingClassification === classification ? (
+                  <SaveFeedbackLabel
+                    state={recordFeedback.state}
+                    idleLabel={classification}
+                    savingLabel="Recording"
+                    savedLabel="Recorded"
+                  />
+                ) : (
+                  classification
+                )}
               </button>
             ))}
-            <button
-              type="button"
-              className="rounded-md border px-2 py-1"
-              disabled={!judgments.length}
-              onClick={() => {
-                const previous = judgments.at(-1);
-                if (!previous) return;
-                setJudgments((prev) => prev.slice(0, -1));
-                setScores(previous.scores);
-                setExplanation(previous.explanation);
-                setErrorCategories(previous.errorCategories);
-              }}
-            >
-              Undo last
-            </button>
           </div>
         </section>
       ) : items.length ? (
@@ -282,7 +341,17 @@ export function ThesaurusCalibration() {
           this page.
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      {judgments.length ? (
+        <button
+          type="button"
+          className="w-fit rounded-md border px-2 py-1 text-sm"
+          disabled={recordFeedback.inFlight || pendingClassification != null}
+          onClick={undoLast}
+        >
+          Undo last
+        </button>
+      ) : null}
+      <div className={`flex flex-wrap ${formSpacing.tightGap}`}>
         <button
           type="button"
           className="w-fit rounded-md border px-3 py-1.5 text-sm"

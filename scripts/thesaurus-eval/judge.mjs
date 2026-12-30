@@ -7,7 +7,7 @@ import {
   selectExamples,
 } from "../../src/lib/thesaurus/eval/dataset.ts";
 import { loadLocalEnv } from "../../src/lib/thesaurus/eval/env.ts";
-import { appendJsonl, readJsonl, writeJson, writeJsonl } from "../../src/lib/thesaurus/eval/io.ts";
+import { appendJsonl, readJsonl, readOptionalJsonl, writeJson, writeJsonl } from "../../src/lib/thesaurus/eval/io.ts";
 import {
   buildJudgePrompt,
   chunkCandidates,
@@ -41,10 +41,8 @@ const dataset = selectExamples({
   maxExamples,
   exampleIds,
 });
-const results = existsSync(`${runDir}/results.jsonl`)
-  ? readJsonl(`${runDir}/results.jsonl`)
-  : [];
-const cacheRows = readJsonl(cachePath);
+const results = readOptionalJsonl(`${runDir}/results.jsonl`);
+const cacheRows = readOptionalJsonl(cachePath);
 const cache = new Map(cacheRows.map((row) => [row.key, row.judgment]));
 
 const providerMeta = {
@@ -80,10 +78,15 @@ for (const example of dataset.selected) {
   if (missing.length) jobs.push({ example, missing });
 }
 
+const requestCount = jobs.reduce(
+  (sum, job) => sum + Math.ceil(job.missing.length / batchSize),
+  0,
+);
 const estimate = estimateJudgeCost({
   uncachedCandidates: unique - cached,
   batchSize,
   model,
+  batches: requestCount,
 });
 console.log({
   examples: dataset.selected.length,
@@ -118,56 +121,69 @@ if (maxBudget == null) {
 
 const provider = createGeminiProvider(model);
 let spent = 0;
+let reserved = 0;
 let inputTokens = 0;
 let outputTokens = 0;
 const price = estimate.price;
+const requestEstimate =
+  (900 / 1_000_000) * price.inputPerMillion +
+  (280 / 1_000_000) * price.outputPerMillion;
+
+function addUsage(usage) {
+  inputTokens += usage.inputTokens ?? 0;
+  outputTokens += usage.outputTokens ?? 0;
+  spent =
+    (inputTokens / 1_000_000) * price.inputPerMillion +
+    (outputTokens / 1_000_000) * price.outputPerMillion;
+}
 
 async function judgeJob(job) {
   for (const chunk of chunkCandidates(job.missing, batchSize)) {
-    const projected =
-      spent +
-      ((900 / 1_000_000) * price.inputPerMillion +
-        (280 / 1_000_000) * price.outputPerMillion);
-    if (projected > maxBudget) {
+    if (spent + reserved + requestEstimate > maxBudget) {
       console.log("budget reached; stopping safely");
       return false;
     }
+    reserved += requestEstimate;
     const { prompt } = buildJudgePrompt({
       example: job.example,
       candidates: chunk,
       seed: 20261223 + job.example.id.length,
     });
     let parsed = null;
-    let usage = { inputTokens: 0, outputTokens: 0 };
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
-      try {
-        const response = await provider.completeJson(prompt);
-        usage = response;
-        parsed = parseJudgeResponse(response.text);
-        const returned = new Set(parsed.map((item) => item.candidate.toLowerCase()));
-        if (chunk.some((candidate) => !returned.has(candidate.toLowerCase()))) {
-          throw new Error("Evaluator omitted one or more candidates");
+    try {
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        try {
+          if (attempt > 1 && spent + reserved > maxBudget) {
+            throw new Error("budget reached before retry");
+          }
+          const response = await provider.completeJson(prompt);
+          addUsage(response);
+          parsed = parseJudgeResponse(response.text);
+          const returned = parsed.map((item) => item.candidate);
+          const expected = new Set(chunk);
+          if (
+            returned.length !== chunk.length ||
+            new Set(returned).size !== returned.length ||
+            returned.some((candidate) => !expected.has(candidate))
+          ) {
+            throw new Error("Evaluator candidates must match the requested surface forms exactly");
+          }
+          break;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          console.error(job.example.id, "attempt", attempt, message);
+          if (attempt === 3) throw error;
+          const delayMs = /429|rate.?limit|RESOURCE_EXHAUSTED/i.test(message)
+            ? 2000 * attempt
+            : 500 * attempt;
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
         }
-        break;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error(job.example.id, "attempt", attempt, message);
-        if (attempt === 3) throw error;
-        const delayMs = /429|rate.?limit|RESOURCE_EXHAUSTED/i.test(message)
-          ? 2000 * attempt
-          : 500 * attempt;
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
+    } finally {
+      reserved -= requestEstimate;
     }
-    inputTokens += usage.inputTokens;
-    outputTokens += usage.outputTokens;
-    spent =
-      (inputTokens / 1_000_000) * price.inputPerMillion +
-      (outputTokens / 1_000_000) * price.outputPerMillion;
     for (const raw of parsed) {
-      const candidate =
-        chunk.find((item) => item.toLowerCase() === raw.candidate.toLowerCase()) ??
-        raw.candidate;
+      const candidate = raw.candidate;
       const judgment = toStoredJudgment({
         exampleId: job.example.id,
         candidate,
@@ -216,7 +232,10 @@ for (const example of dataset.selected) {
     const judgment = cache.get(key);
     if (!judgment || seen.has(key)) continue;
     seen.add(key);
-    exported.push(judgment);
+    exported.push({
+      key,
+      judgment: { ...judgment, exampleId: example.id },
+    });
   }
 }
 writeJsonl(outPath, exported);

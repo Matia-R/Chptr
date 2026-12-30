@@ -1,5 +1,5 @@
 import { parseArgs, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
-import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
+import { assertTuningSelection, selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
 import { readJsonl, writeJson } from "../../src/lib/thesaurus/eval/io.ts";
 import {
   judgmentsFromCache,
@@ -15,9 +15,6 @@ import { loadSemanticAssets } from "../../src/lib/thesaurus/mlm/semantic-assets.
 
 const { flags } = parseArgs(process.argv.slice(2));
 const partition = flagString(flags, "partition", "validation");
-if (partition === "test") {
-  throw new Error("Refusing to report the held-out test partition.");
-}
 
 const assets = await loadSemanticAssets();
 if (!assets.vocab || !assets.embeddings || !assets.antonyms) {
@@ -32,6 +29,11 @@ const runDir = flagString(
     : ".cache/thesaurus-eval/runs/validation-combined-ranking",
 );
 const dataset = selectExamples({ partition });
+assertTuningSelection({
+  partition,
+  selected: dataset.selected,
+  assignments: dataset.partitions.assignments,
+});
 const results = readJsonl(`${runDir}/results.jsonl`);
 const candidatesByExample = new Map(
   results.map((row) => [

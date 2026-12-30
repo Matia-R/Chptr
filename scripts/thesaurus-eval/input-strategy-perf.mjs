@@ -10,7 +10,7 @@ import {
 const TEXT =
   'The conventional wisdom you hear about app development is to "ship before you\'re ready" and if "you\'re happy with the product, it\'s too late"';
 const FROM = TEXT.indexOf("happy");
-const MODELS = ["distilbert", "bert-mini"];
+const MODELS = ["distilbert"];
 const STRATEGIES = ["mask", "keep", "duplicate", "concat"];
 const WARM_RUNS = 20;
 

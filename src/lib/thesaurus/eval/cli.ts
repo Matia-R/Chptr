@@ -22,8 +22,11 @@ export function flagString(
   fallback?: string,
 ) {
   const value = flags[key];
-  if (typeof value === "string") return value;
-  return fallback;
+  if (value === undefined) return fallback;
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`--${key} requires a value`);
+  }
+  return value;
 }
 
 export function flagNumber(
@@ -32,8 +35,28 @@ export function flagNumber(
   fallback?: number,
 ) {
   const value = flags[key];
-  if (typeof value === "string" && value.trim()) return Number(value);
-  return fallback;
+  if (value === undefined) return fallback;
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`--${key} requires a numeric value`);
+  }
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new Error(`--${key} must be a finite number`);
+  }
+  return parsed;
+}
+
+export function flagInteger(
+  flags: Record<string, string | boolean>,
+  key: string,
+  fallback?: number,
+) {
+  const value = flagNumber(flags, key, fallback);
+  if (value == null) return fallback;
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`--${key} must be a nonnegative integer`);
+  }
+  return value;
 }
 
 export function flagBool(flags: Record<string, string | boolean>, key: string) {

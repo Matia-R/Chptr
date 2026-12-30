@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { z } from "zod";
 
 import { judgmentCacheKey } from "./cache-key.ts";
-import { normalizeScores } from "./classify.ts";
+import { assertBatchSize } from "./judge.ts";
 import {
   appendJsonl,
   readJson,
@@ -148,10 +148,18 @@ export const AGENT_OUTPUT_SCHEMA = {
   },
 } as const;
 
+const scoreSchema = z.number().int().min(0).max(4);
+
 const agentJudgmentSchema = judgmentResponseSchema.shape.judgments.element.extend(
   {
-    itemId: z.string().optional(),
+    itemId: z.string().min(1),
     exampleId: z.string().optional(),
+    scores: z.object({
+      semanticEquivalence: scoreSchema,
+      grammaticalCorrectness: scoreSchema,
+      contextualNaturalness: scoreSchema,
+      registerCompatibility: scoreSchema,
+    }),
   },
 );
 
@@ -297,6 +305,7 @@ export function judgmentCacheLookupKey(
 export function loadJudgmentCache(cachePath = DEFAULT_JUDGMENT_CACHE) {
   const rows = readJsonl<{ key: string; judgment: CandidateJudgment }>(
     cachePath,
+    { optional: true },
   );
   return new Map(rows.map((row) => [row.key, row.judgment]));
 }
@@ -318,7 +327,7 @@ export function batchJudgeItems(
   items: AgentJudgeItem[],
   batchSize: number,
 ): AgentJudgeItem[][] {
-  const size = Math.max(1, batchSize);
+  const size = assertBatchSize(batchSize);
   const batches: AgentJudgeItem[][] = [];
   for (let i = 0; i < items.length; i += size) {
     batches.push(items.slice(i, i + size));
@@ -386,7 +395,7 @@ export function parseAgentJudgment(value: unknown): AgentJudgmentInput {
     itemId: parsed.itemId,
     exampleId: parsed.exampleId,
     candidate: parsed.candidate,
-    scores: normalizeScores(parsed.scores),
+    scores: parsed.scores,
     classification: parsed.classification,
     errorCategories: parsed.errorCategories.filter((category) =>
       (ERROR_CATEGORIES as readonly string[]).includes(category),
@@ -401,29 +410,19 @@ export function matchJudgmentToItem(
   items: Map<string, AgentJudgeItem>,
   byExampleCandidate: Map<string, AgentJudgeItem>,
 ): AgentJudgeItem {
-  if (judgment.itemId) {
-    const item = items.get(judgment.itemId);
-    if (!item) {
-      throw new Error(`Unknown itemId ${judgment.itemId}`);
-    }
-    if (item.candidate !== judgment.candidate) {
-      throw new Error(
-        `Candidate mismatch for ${judgment.itemId}: expected ${item.candidate}, got ${judgment.candidate}`,
-      );
-    }
-    return item;
+  if (!judgment.itemId) {
+    throw new Error("Judgment requires itemId");
   }
-  if (!judgment.exampleId) {
-    throw new Error("Judgment requires itemId or exampleId");
-  }
-  const item = byExampleCandidate.get(
-    `${judgment.exampleId}::${judgment.candidate}`,
-  );
+  const item = items.get(judgment.itemId);
   if (!item) {
+    throw new Error(`Unknown itemId ${judgment.itemId}`);
+  }
+  if (item.candidate !== judgment.candidate) {
     throw new Error(
-      `No exported item for ${judgment.exampleId} / ${judgment.candidate}`,
+      `Candidate mismatch for ${judgment.itemId}: expected ${item.candidate}, got ${judgment.candidate}`,
     );
   }
+  void byExampleCandidate;
   return item;
 }
 
@@ -539,6 +538,16 @@ export function renderJudgmentReview(options: {
   return `${lines.join("\n")}\n`;
 }
 
+function pendingCoveredByBatches(
+  manifest: AgentExportManifest,
+  pending: AgentJudgeItem[],
+): boolean {
+  const batched = new Set(
+    (manifest.batches ?? []).flatMap((batch) => batch.itemIds ?? []),
+  );
+  return pending.every((item) => batched.has(item.itemId));
+}
+
 export function writeAgentExport(options: {
   outDir: string;
   runDir: string;
@@ -563,7 +572,12 @@ export function writeAgentExport(options: {
       existing.evaluator.rubricVersion === options.evaluator.rubricVersion &&
       existing.partition === options.partition &&
       existing.exampleIds.join("\n") ===
-        options.examples.map((example) => example.id).join("\n")
+        options.examples.map((example) => example.id).join("\n") &&
+      existsSync(join(options.outDir, "item-index.jsonl")) &&
+      readJsonl<AgentJudgeItem>(join(options.outDir, "item-index.jsonl"))
+        .map((item) => item.itemId)
+        .join("\n") === options.items.map((item) => item.itemId).join("\n") &&
+      pendingCoveredByBatches(existing, options.pending)
     ) {
       const completed = options.items.length - options.pending.length;
       const next = {
@@ -618,8 +632,8 @@ export function writeAgentExport(options: {
     completedCount: options.items.length - options.pending.length,
     batches,
   };
-  writeJson(manifestPath, manifest);
   writeJsonl(join(options.outDir, "item-index.jsonl"), options.items);
+  writeJson(manifestPath, manifest);
   writeJsonl(
     join(options.outDir, "pending.jsonl"),
     options.pending.map(toBlindBatchItem),
@@ -644,7 +658,25 @@ export function importAgentJudgments(options: {
   pending: number;
   errors: string[];
 } {
+  const manifestPathEarly = join(options.exportDir, "manifest.json");
   const items = readJsonl<AgentJudgeItem>(join(options.exportDir, "item-index.jsonl"));
+  if (existsSync(manifestPathEarly)) {
+    const manifest = readJson<AgentExportManifest>(manifestPathEarly);
+    const indexed = new Set(items.map((item) => item.itemId));
+    const declared = manifest.batches.flatMap((batch) => batch.itemIds);
+    if (
+      manifest.itemCount !== items.length ||
+      declared.some((itemId) => !indexed.has(itemId)) ||
+      manifest.evaluator.provider !== options.evaluator.provider ||
+      manifest.evaluator.model !== options.evaluator.model ||
+      manifest.evaluator.promptVersion !== options.evaluator.promptVersion ||
+      manifest.evaluator.rubricVersion !== options.evaluator.rubricVersion
+    ) {
+      throw new Error(
+        "Export manifest and item index describe different generations.",
+      );
+    }
+  }
   const itemMap = new Map(items.map((item) => [item.itemId, item]));
   const byExampleCandidate = new Map(
     items.map((item) => [
@@ -691,15 +723,18 @@ export function importAgentJudgments(options: {
   }
 
   const exportedJudgments: CandidateJudgment[] = [];
+  const exportedRows: Array<{ key: string; judgment: CandidateJudgment }> = [];
   const exportedSeen = new Set<string>();
   for (const item of items) {
     const key = judgmentCacheLookupKey(item, options.evaluator);
     const judgment = cache.get(key);
     if (!judgment || exportedSeen.has(key)) continue;
     exportedSeen.add(key);
-    exportedJudgments.push(judgment);
+    const rebound = { ...judgment, exampleId: item.exampleId };
+    exportedJudgments.push(rebound);
+    exportedRows.push({ key, judgment: rebound });
   }
-  writeJsonl(options.outPath, exportedJudgments);
+  writeJsonl(options.outPath, exportedRows);
 
   const manifestPath = join(options.exportDir, "manifest.json");
   if (existsSync(manifestPath)) {

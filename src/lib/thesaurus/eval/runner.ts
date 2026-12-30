@@ -20,7 +20,14 @@ import type {
 } from "../mlm/types.ts";
 import type { ThesaurusDictionary, ThesaurusLookup } from "../types.ts";
 import { inferenceCacheKey } from "./cache-key.ts";
-import { appendJsonl, ensureDir, readJsonl, writeJson, writeJsonl } from "./io.ts";
+import {
+  appendJsonl,
+  ensureDir,
+  readJson,
+  readJsonl,
+  writeJson,
+  writeJsonl,
+} from "./io.ts";
 import type {
   EvalCandidateRecord,
   EvaluationExample,
@@ -237,6 +244,9 @@ class CachedInferenceAdapter implements InferenceAdapter {
       maskedText: options.maskedText,
       candidates: options.candidates,
       inputStrategy: options.inputStrategy ?? config.inputStrategy ?? "mask",
+      sentence: options.sentence,
+      targetFrom: options.targetFrom,
+      targetTo: options.targetTo,
     });
     const cached = this.readCache().get(key);
     if (cached) {
@@ -257,6 +267,7 @@ class CachedInferenceAdapter implements InferenceAdapter {
     if (!this.loaded) {
       for (const row of readJsonl<{ key: string; result: MlmInferenceResult }>(
         this.cachePath,
+        { optional: true },
       )) {
         this.cache.set(row.key, row.result);
       }
@@ -272,9 +283,42 @@ export async function runEvaluation(options: RunnerOptions) {
   if (!options.resume) {
     writeJsonl(resultsPath, []);
   }
+  const manifestPath = `${options.outDir}/manifest.json`;
+  const requestedIdentity = {
+    datasetVersion: options.datasetVersion,
+    partition: options.partition,
+    strategies: options.strategies.map((item) => ({
+      id: item.id,
+      modelId: item.modelId ?? null,
+      dtype: item.dtype ?? null,
+      inputStrategy: item.inputStrategy ?? null,
+    })),
+    contextWindowTokens: options.contextWindowTokens ?? null,
+    weights: options.weights ?? null,
+    suggestionLimit: options.suggestionLimit ?? 8,
+  };
   const existing = options.resume
-    ? readJsonl<ExampleRunResult>(resultsPath)
+    ? readJsonl<ExampleRunResult>(resultsPath, { optional: true })
     : [];
+  if (options.resume && existing.length) {
+    if (!existsSync(manifestPath)) {
+      throw new Error(
+        "Refusing to resume: saved run identity is missing.",
+      );
+    }
+    const previous = readJson<{
+      config?: Record<string, unknown>;
+    }>(manifestPath);
+    const previousIdentity = previous.config?.runIdentity;
+    if (
+      !previousIdentity ||
+      JSON.stringify(previousIdentity) !== JSON.stringify(requestedIdentity)
+    ) {
+      throw new Error(
+        "Refusing to resume: saved run identity does not match the requested dataset, strategies, or settings.",
+      );
+    }
+  }
   const done = new Set(
     existing.map((row) => `${row.exampleId}::${row.strategy}`),
   );
@@ -376,6 +420,7 @@ export async function runEvaluation(options: RunnerOptions) {
       contextWindowTokens: options.contextWindowTokens ?? null,
       weights: options.weights ?? null,
       suggestionLimit: options.suggestionLimit ?? 8,
+      runIdentity: requestedIdentity,
     },
   };
   writeJson(`${options.outDir}/manifest.json`, manifest);

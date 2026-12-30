@@ -1,5 +1,5 @@
 import { parseArgs, flagBool, flagNumber, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
-import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
+import { assertTuningSelection, selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
 import {
   defaultStrategies,
   loadDictionary,
@@ -10,9 +10,6 @@ import {
 const { flags } = parseArgs(process.argv.slice(2));
 const datasetDir = flagString(flags, "dataset", "data/thesaurus-eval/v1");
 const partition = flagString(flags, "partition", "validation");
-if (partition === "test") {
-  throw new Error("Refusing to run the held-out test partition.");
-}
 const maxExamples = flagNumber(flags, "max-examples");
 const categories = flagString(flags, "categories")
   ?.split(",")
@@ -23,6 +20,12 @@ const selected = selectExamples({
   partition,
   categories,
   maxExamples,
+});
+assertTuningSelection({
+  partition,
+  selected: selected.selected,
+  assignments: selected.partitions.assignments,
+  allowHeldOut: flagBool(flags, "allow-held-out"),
 });
 const strategyFilter = flagString(flags, "strategies");
 const model = flagString(flags, "model");
@@ -39,11 +42,11 @@ if (strategyFilter) {
     return parsed;
   });
 }
-if (model) {
-  strategies = strategies.map((item) =>
-    item.strategy === "baseline" ? item : { ...item, modelId: model, dtype },
-  );
-}
+strategies = strategies.map((item) =>
+  item.strategy === "baseline"
+    ? item
+    : { ...item, ...(model ? { modelId: model } : {}), dtype },
+);
 const runId =
   flagString(flags, "run-id") ??
   `${partition}-${strategies.map((item) => item.id).join("_")}`;

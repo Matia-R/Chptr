@@ -89,7 +89,11 @@ export class ThesaurusController {
     const plugin = createThesaurusPlugin({
       onKeyDown: (pluginView, event) => this.handleKeyDown(pluginView, event),
       onTextInput: (pluginView) => this.handleTextInput(pluginView),
-      onBlur: (pluginView) => this.accept(pluginView, "blur"),
+      onBlur: (pluginView) => {
+        const active = pluginView.dom.ownerDocument.activeElement;
+        if (active?.closest("[data-thesaurus-inspector]")) return;
+        this.accept(pluginView, "blur");
+      },
       onViewUpdate: (pluginView, prevState) =>
         this.handleViewUpdate(pluginView, prevState),
     });

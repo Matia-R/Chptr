@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 
 import { parseArgs, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
-import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
+import { assertTuningSelection, selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
 import { readJsonl, writeJson } from "../../src/lib/thesaurus/eval/io.ts";
 import {
   buildRankingReport,
@@ -12,9 +12,6 @@ import { eligibleCandidates } from "../../src/lib/thesaurus/eval/pool.ts";
 
 const { flags } = parseArgs(process.argv.slice(2));
 const partition = flagString(flags, "partition", "validation");
-if (partition === "test") {
-  throw new Error("Refusing to report the held-out test partition.");
-}
 const runDir = flagString(
   flags,
   "run",
@@ -28,6 +25,11 @@ const trainRun = flagString(
 const fit = flagString(flags, "fit", partition === "validation" ? "1" : "0") !== "0";
 
 const dataset = selectExamples({ partition });
+assertTuningSelection({
+  partition,
+  selected: dataset.selected,
+  assignments: dataset.partitions.assignments,
+});
 const results = readJsonl(`${runDir}/results.jsonl`);
 const candidatesByExample = new Map();
 for (const row of results) {
@@ -42,6 +44,11 @@ let weights;
 let trainFit = null;
 if (fit) {
   const train = selectExamples({ partition: "train" });
+  assertTuningSelection({
+    partition: "train",
+    selected: train.selected,
+    assignments: train.partitions.assignments,
+  });
   const trainResults = readJsonl(`${trainRun}/results.jsonl`);
   const trainCandidates = new Map();
   for (const row of trainResults) {

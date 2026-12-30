@@ -1,3 +1,4 @@
+import { judgmentCacheKey } from "./cache-key.ts";
 import {
   computeStrategyMetrics,
   contrastSensitivity,
@@ -5,12 +6,65 @@ import {
   pairedBinaryDifference,
   type StrategyMetrics,
 } from "./metrics.ts";
+import { evaluationReferences } from "./references.ts";
 import {
   REPORT_SCHEMA,
   type CandidateJudgment,
   type EvaluationExample,
   type ExampleRunResult,
 } from "./schema.ts";
+
+type JudgmentRow = Partial<CandidateJudgment> & {
+  key?: string;
+  judgment?: CandidateJudgment;
+};
+
+function judgmentFromRow(row: JudgmentRow): CandidateJudgment {
+  return (row.judgment ?? row) as CandidateJudgment;
+}
+
+function judgmentKeyForExample(
+  example: EvaluationExample,
+  judgment: CandidateJudgment,
+) {
+  return judgmentCacheKey({
+    text: example.text,
+    from: example.target.from,
+    to: example.target.to,
+    candidate: judgment.candidate,
+    provider: judgment.evaluator?.provider ?? "agent",
+    model: judgment.evaluator?.model ?? "grok-build",
+    promptVersion:
+      judgment.evaluator?.promptVersion ?? "agent-eval-prompt.v1",
+    rubricVersion: judgment.evaluator?.rubricVersion ?? "rubric.v1",
+  });
+}
+
+/** Keep labels whose stored key matches the current example text and span. */
+export function judgmentsForExamples(
+  examples: EvaluationExample[],
+  rows: JudgmentRow[],
+  options?: { requireKey?: boolean },
+): CandidateJudgment[] {
+  const byId = new Map(examples.map((example) => [example.id, example]));
+  const selected: CandidateJudgment[] = [];
+  for (const row of rows) {
+    const judgment = judgmentFromRow(row);
+    if (!judgment?.exampleId || !judgment.candidate) continue;
+    if (options?.requireKey && !row.key) continue;
+    if (row.key) {
+      const matched = examples.find(
+        (example) => judgmentKeyForExample(example, judgment) === row.key,
+      );
+      if (!matched) continue;
+      selected.push({ ...judgment, exampleId: matched.id });
+      continue;
+    }
+    if (!byId.has(judgment.exampleId)) continue;
+    selected.push(judgment);
+  }
+  return selected;
+}
 
 export type StrategyReport = {
   strategy: string;
@@ -227,7 +281,7 @@ export function buildExampleComparisons(options: {
       exampleId: example.id,
       text: example.text,
       target: example.target,
-      references: example.references?.replacements ?? [],
+      references: evaluationReferences(example),
       categories: example.categories,
       strategies,
     };
@@ -239,13 +293,11 @@ function cyclingReferenceHit(
   result: ExampleRunResult | undefined,
 ): boolean {
   if (!result) return false;
-  const refs = new Set(
-    (example.references?.replacements ?? []).map((item) => item.toLowerCase()),
-  );
+  const refs = new Set(evaluationReferences(example));
   if (!refs.size) return false;
   return result.suggestions
     .slice(0, 3)
-    .some((suggestion) => refs.has(suggestion.toLowerCase()));
+    .some((suggestion) => refs.has(suggestion));
 }
 
 export function pairedStrategyComparisons(options: {
@@ -264,13 +316,12 @@ export function pairedStrategyComparisons(options: {
       const leftFlags: boolean[] = [];
       const rightFlags: boolean[] = [];
       for (const example of options.examples) {
-        if (!(example.references?.replacements.length)) continue;
-        leftFlags.push(
-          cyclingReferenceHit(example, byKey.get(`${example.id}::${left}`)),
-        );
-        rightFlags.push(
-          cyclingReferenceHit(example, byKey.get(`${example.id}::${right}`)),
-        );
+        if (!evaluationReferences(example).length) continue;
+        const leftRow = byKey.get(`${example.id}::${left}`);
+        const rightRow = byKey.get(`${example.id}::${right}`);
+        if (!leftRow || !rightRow) continue;
+        leftFlags.push(cyclingReferenceHit(example, leftRow));
+        rightFlags.push(cyclingReferenceHit(example, rightRow));
       }
       const paired = pairedBinaryDifference(leftFlags, rightFlags);
       comparisons.push({
@@ -313,10 +364,18 @@ export function failureAnalysis(options: {
     const base = baseline.get(example.id);
     const hyb = hybrid.get(example.id);
     if (!base || !hyb) continue;
+    const judgedTop3 = (suggestions: string[]) =>
+      suggestions
+        .slice(0, 3)
+        .every((candidate) => judgments.has(`${example.id}::${candidate}`));
     const baseUseful = useful(example.id, base.suggestions.slice(0, 3));
     const hybUseful = useful(example.id, hyb.suggestions.slice(0, 3));
-    if (hybUseful && !baseUseful) hybridWins.push(example.id);
-    if (baseUseful && !hybUseful) hybridLosses.push(example.id);
+    const baseResolved = baseUseful || judgedTop3(base.suggestions);
+    const hybResolved = hybUseful || judgedTop3(hyb.suggestions);
+    if (baseResolved && hybResolved) {
+      if (hybUseful && !baseUseful) hybridWins.push(example.id);
+      if (baseUseful && !hybUseful) hybridLosses.push(example.id);
+    }
 
     const usefulPool = hyb.candidates.filter((candidate) => {
       const judgment = judgments.get(`${example.id}::${candidate.surface}`);
@@ -328,15 +387,11 @@ export function failureAnalysis(options: {
     if (usefulPool.some((candidate) => !candidate.survived) && !hybUseful) {
       retrievedButPoorlyRanked.push(example.id);
     }
-    const refs = example.references?.replacements ?? [];
+    const refs = evaluationReferences(example);
     if (
       refs.length &&
       refs.every(
-        (ref) =>
-          !hyb.candidates.some(
-            (candidate) =>
-              candidate.surface.toLowerCase() === ref.toLowerCase(),
-          ),
+        (ref) => !hyb.candidates.some((candidate) => candidate.surface === ref),
       )
     ) {
       neverRetrieved.push(example.id);

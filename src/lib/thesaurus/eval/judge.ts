@@ -9,6 +9,7 @@ import {
   type CandidateJudgment,
   type EvaluationExample,
 } from "./schema.ts";
+import { evaluationReferences } from "./references.ts";
 import { mulberry32, shuffleInPlace } from "./rng.ts";
 
 export const EVALUATOR_PRICING: Record<
@@ -104,7 +105,7 @@ export function selectCandidatesForJudging(options: {
       for (const candidate of sample) add(candidate.surface);
     }
   }
-  for (const replacement of options.example.references?.replacements ?? []) {
+  for (const replacement of evaluationReferences(options.example)) {
     add(replacement);
   }
   return [...selected];
@@ -227,10 +228,11 @@ export function estimateJudgeCost(options: {
   model: string;
   averageInputTokens?: number;
   averageOutputTokens?: number;
+  batches?: number;
 }) {
-  const batches = Math.ceil(
-    options.uncachedCandidates / Math.max(1, options.batchSize),
-  );
+  const batchSize = assertBatchSize(options.batchSize);
+  const batches =
+    options.batches ?? Math.ceil(options.uncachedCandidates / batchSize);
   const inputTokens = batches * (options.averageInputTokens ?? 900);
   const outputTokens = batches * (options.averageOutputTokens ?? 280);
   const price = EVALUATOR_PRICING[options.model] ?? {
@@ -243,10 +245,18 @@ export function estimateJudgeCost(options: {
   return { batches, inputTokens, outputTokens, estimatedCostUsd: cost, price };
 }
 
+export function assertBatchSize(batchSize: number): number {
+  if (!Number.isInteger(batchSize) || batchSize < 1) {
+    throw new Error("batchSize must be a positive integer");
+  }
+  return batchSize;
+}
+
 export function chunkCandidates(candidates: string[], batchSize: number) {
+  const size = assertBatchSize(batchSize);
   const chunks: string[][] = [];
-  for (let i = 0; i < candidates.length; i += batchSize) {
-    chunks.push(candidates.slice(i, i + batchSize));
+  for (let i = 0; i < candidates.length; i += size) {
+    chunks.push(candidates.slice(i, i + size));
   }
   return chunks;
 }

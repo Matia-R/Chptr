@@ -124,7 +124,10 @@ export function buildOracleSuggestions(options: {
 } {
   const limit = Math.max(0, options.suggestionLimit);
   if (options.kind === "final-list-rank") {
-    const surfaces = uniqueSurfaces(options.result?.suggestions ?? []);
+    if (!options.result) {
+      return { suggestions: [], incomplete: true, unjudged: [] };
+    }
+    const surfaces = uniqueSurfaces(options.result.suggestions);
     const completeness = poolCompleteness(
       options.exampleId,
       surfaces,
@@ -139,6 +142,14 @@ export function buildOracleSuggestions(options: {
       incomplete: !completeness.complete,
       unjudged: completeness.unjudged,
     };
+  }
+
+  if (
+    options.kind !== "union-pool-rank" &&
+    options.kind !== "union-pool-rank-filter" &&
+    !options.result
+  ) {
+    return { suggestions: [], incomplete: true, unjudged: [] };
   }
 
   const surfaces =

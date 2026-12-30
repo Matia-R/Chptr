@@ -1,5 +1,5 @@
-import { parseArgs, flagString, flagNumber } from "../../src/lib/thesaurus/eval/cli.ts";
-import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
+import { parseArgs, flagInteger, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
+import { assertTuningSelection, selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
 import { readJsonl } from "../../src/lib/thesaurus/eval/io.ts";
 import {
   judgmentsFromCache,
@@ -21,10 +21,7 @@ import { dirname } from "node:path";
 
 const { flags } = parseArgs(process.argv.slice(2));
 const partition = flagString(flags, "partition", "validation");
-if (partition === "test") {
-  throw new Error("Refusing to extract the held-out test partition.");
-}
-const shortlist = flagNumber(flags, "shortlist", 0);
+const shortlist = flagInteger(flags, "shortlist", 0) ?? 0;
 const outPath = flagString(
   flags,
   "out",
@@ -44,6 +41,11 @@ const runDir = flagString(
     : ".cache/thesaurus-eval/runs/validation-combined-ranking",
 );
 const dataset = selectExamples({ partition });
+assertTuningSelection({
+  partition,
+  selected: dataset.selected,
+  assignments: dataset.partitions.assignments,
+});
 const results = readJsonl(`${runDir}/results.jsonl`);
 const candidatesByExample = new Map(
   results.map((row) => [

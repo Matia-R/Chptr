@@ -1,914 +1,81 @@
 {
   "schema": "chptr.thesaurus.eval.calibration.v1",
-  "createdAt": "2026-12-23T18:08:03.473Z",
+  "createdAt": "2026-12-29T20:54:34.095Z",
   "items": [
     {
-      "exampleId": "swords-v1.1:test:t:a0025f94b46152e1ba36408f35b17103cc7a438a",
-      "text": "Instead, I asked, \"Is he handsome?\" \n                 \"You're jealous.\" \n                 \"A tiny bit.",
+      "exampleId": "swords-v1.1:test:t:5f9aa253dc211a7643014fd692ac5c9bf3f79672",
+      "text": "The sufferer says no, only those which cause no\n                    pain. And the artist says no, only those which cause the most pain, for those\n                    would be the truest memories. \n                 So I shall soothe my quarreling selves with a compromise.",
       "target": {
-        "text": "jealous",
-        "from": 62,
-        "to": 69,
-        "lemma": "jealous",
-        "pos": "adjective"
-      },
-      "candidate": "envious",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:construction-eager-to",
-      "text": "The interns were eager to start, even though the staging environment was still missing two services.",
-      "target": {
-        "text": "eager",
-        "from": 17,
-        "to": 22,
-        "pos": "adjective"
-      },
-      "candidate": "reluctant",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:d8076851d85eda6e30987b59dd0ea36975906465",
-      "text": "“What would convince you to part with it?”\n            She considered this, looking him over. “You wouldn’t give me the human, would you?",
-      "target": {
-        "text": "considered",
-        "from": 59,
-        "to": 69,
-        "lemma": "consider",
-        "pos": "verb"
-      },
-      "candidate": "contemplate",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:58daf176e422a3b9d8ebf127372d2b90db62d409",
-      "text": "I didn’t know how they could miss such exotic features, even in that distorting light.\n            I caught a taxi back to the church. It was still a mess, but everything bigger than a soda can had disappeared.",
-      "target": {
-        "text": "church",
-        "from": 127,
-        "to": 133,
-        "lemma": "church",
+        "text": "artist",
+        "from": 82,
+        "to": 88,
+        "lemma": "artist",
         "pos": "noun"
       },
-      "candidate": "chapel",
+      "candidate": "artisan",
       "stratum": "reference-positive"
     },
     {
-      "exampleId": "swords-v1.1:test:t:392c5553383bf22cb8f485bb2666df748f47e8ac",
-      "text": "Valley Federal also added $18 million to realestate loan reserves and eliminated $9.9 million of good will.  \n\nThe thrift said that \"after these charges and assuming no dramatic fluctuation in interest rates, the association expects to achieve near record earnings in 1990.\"  \n\nValley Federal is currently being examined by regulators.",
+      "exampleId": "curated:patient-adj",
+      "text": "She was patient with the new volunteer, repeating the intake steps until the screen made sense.",
       "target": {
-        "text": "assuming",
-        "from": 157,
-        "to": 165,
-        "lemma": "assume",
-        "pos": "verb"
-      },
-      "candidate": "estimate",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:4eaabec966e116e22bb3abb28c6e13034d01f49a",
-      "text": "So, I think, did she. The subject shifted from music to Tasha's obsession with\n                    fame, undoubtedly by a leap that I made. She had no choice but to follow.",
-      "target": {
-        "text": "obsession",
-        "from": 64,
-        "to": 73,
-        "lemma": "obsession",
-        "pos": "noun"
-      },
-      "candidate": "mania",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:4ebc9c1e2937b18fef1b50b291947f0f38608930",
-      "text": "Magna International Inc. 's chief financial officer, James McAlpine, resigned and its chairman, Frank Stronach, is stepping in to help turn the automotive-parts manufacturer around, the company said.  \n\nMr. Stronach will direct an effort to reduce overhead and curb capital spending \"until a more satisfactory level of profit is achieved and maintained,\" Magna said.  \n\nStephen Akerfeldt, currently vice president finance, will succeed Mr. McAlpine.",
-      "target": {
-        "text": "level",
-        "from": 310,
-        "to": 315,
-        "lemma": "level",
-        "pos": "noun"
-      },
-      "candidate": "amount",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:7f83d3328eb35225d14fc1b24b03c364d21d8cf8",
-      "text": "Ralston attributed its fourth-quarter slump partly to higher costs of ingredients in the pet food business as well as competitive pressures, which required higher advertising spending. For the year, pet food volume was flat, the company said.  \n\nIts cereal division realized higher operating profit on volume increases, but also spent more on promotion.",
-      "target": {
-        "text": "flat",
-        "from": 219,
-        "to": 223,
-        "lemma": "flat",
-        "pos": "adjective"
-      },
-      "candidate": "stagnant",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:almost-finished",
-      "text": "The migration is almost finished, but the last replica is still catching up.",
-      "target": {
-        "text": "almost",
-        "from": 17,
-        "to": 23,
-        "pos": "adverb"
-      },
-      "candidate": "nearly",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:d60be03b1d6f9c99368a2facafe307aeb590d428",
-      "text": "The scout ship re-emerged from the hole - a brilliant speck emerging from a\nsphere of velvety blackness. It's hail crackled across the comm, and Tara spun\nto retake her seat at the helm. \"Launch the second probe.",
-      "target": {
-        "text": "helm",
-        "from": 181,
-        "to": 185,
-        "lemma": "helm",
-        "pos": "noun"
-      },
-      "candidate": "cockpit",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:8c34d210e1f808bfa23b467c581ad232ebfc70c5",
-      "text": "Other works also have been exceeding price estimates. In part, prices reflect development of a market structure based on such variables as the number of prints. This information used to be poorly documented and largely anecdotal, says Beth Gates-Warren of Sotheby's.",
-      "target": {
-        "text": "development",
-        "from": 78,
-        "to": 89,
-        "lemma": "development",
-        "pos": "noun"
-      },
-      "candidate": "progression",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:2afb0a15b5b5f5f293343ae16afcf8c0f7f0f9d5",
-      "text": "Even if you did find this vampire cat, he’d tear you apart! If he got your girl, she’s probably dead!” I shook him off and squeezed between two dancing nymphs, getting almost to the edge of the dance floor.",
-      "target": {
-        "text": "probably",
-        "from": 87,
-        "to": 95,
-        "lemma": "probably",
-        "pos": "adverb"
-      },
-      "candidate": "likely",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:121e21c9c7d990d67a753b38f21caa82d68a5841",
-      "text": "I did not listen. I took the capturador, a matte black Tiempo\n                    Capturado, from his grip and studied it, not really thinking about it or\n                    Malaquez or Tasha. I think I was wondering what it meant to say that a thing was\n                    art, so we accepted it as art.",
-      "target": {
-        "text": "black",
-        "from": 49,
-        "to": 54,
-        "lemma": "black",
-        "pos": "adjective"
-      },
-      "candidate": "ebony",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:1db51d32b6e575ddd2a603a81591c1223ecb3471",
-      "text": "I looked at Malaquez. His eyes opened wider while we watched\n                    each other. His lips contorted as if they had lost their ability to shape sound.",
-      "target": {
-        "text": "wider",
-        "from": 38,
-        "to": 43,
-        "lemma": "wide",
-        "pos": "adjective"
-      },
-      "candidate": "largely",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:a037b35f55b85ef2c091835e529612f07f168ee8",
-      "text": "I stand up, I walk around, I pretend someone makes a vid about\n                    a writer and I must enact every cliche. I cannot decide what's important. But I\n                    have learned something: writing trivializes.",
-      "target": {
-        "text": "decide",
-        "from": 132,
-        "to": 138,
-        "lemma": "decide",
-        "pos": "verb"
-      },
-      "candidate": "conclude",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:b401011007cfcf55842302aa3f25cd2bc66af5d6",
-      "text": "\"I'm glad you came after dark.\" \n                 Tasha, by accident or design, had found an innocently erotic posture on the\n                    couch, where she lay with a book of M'duvian prints. \"Emil!\"",
-      "target": {
-        "text": "erotic",
-        "from": 104,
-        "to": 110,
-        "lemma": "erotic",
-        "pos": "adjective"
-      },
-      "candidate": "sexual",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:interest-loan",
-      "text": "The interest on the bridge loan would erase the savings from shipping a month earlier.",
-      "target": {
-        "text": "interest",
-        "from": 4,
-        "to": 12,
-        "pos": "noun"
-      },
-      "candidate": "curiosity",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "curated:simpler-rule",
-      "text": "A simpler rule would be to reject any upload without a checksum, rather than guessing from the filename.",
-      "target": {
-        "text": "simpler",
-        "from": 2,
-        "to": 9,
-        "lemma": "simple",
-        "pos": "adjective",
-        "grammaticalForm": "comparative"
-      },
-      "candidate": "harder",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:1704c5ba1bd128b0844f170942a71f5fff6eed7c",
-      "text": "I stood, and one of her servants took me and Amy to the door. I looked back to see Nepthys whispering something to her. He stood to go, but she caught his sleeve and pulled him back for a moment.",
-      "target": {
-        "text": "looked",
-        "from": 64,
-        "to": 70,
-        "lemma": "look",
-        "pos": "verb"
-      },
-      "candidate": "gaze",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:major-revision",
-      "text": "The major revision was not the model, but the decision to score the cycling list rather than a top-three hit.",
-      "target": {
-        "text": "major",
-        "from": 4,
-        "to": 9,
-        "pos": "adjective"
-      },
-      "candidate": "significant",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:ceb80fcbd5574b4bf5e3eacd11c70de37425eeb5",
-      "text": "Her brows drew\n                    together, creasing the lovely, caramel-colored skin around her eyes and showing\n                    the pattern for an old woman's wrinkles on her forehead. Her lower lip (a trifle\n                    too narrow for her face, perhaps her only physical flaw) thrust forward slightly\n                    as she started to speak. She caught herself, slid her jaw infinitesimally back\n                    into place, and said, \"You don't like it?\"",
-      "target": {
-        "text": "flaw",
-        "from": 287,
-        "to": 291,
-        "lemma": "flaw",
-        "pos": "noun"
-      },
-      "candidate": "weakness",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:24a3917d480bb3bc77ff4172331f51219d27b047",
-      "text": "Revenue declined 8% to $85.7 million, from $93.3 million a year earlier. Savin cited \"a general softening in the demand for office products in the market segments in which Savin competes.\"",
-      "target": {
-        "text": "cited",
-        "from": 79,
-        "to": 84,
-        "lemma": "cite",
-        "pos": "verb"
-      },
-      "candidate": "mention",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:45356e04f830fe76804289b418735c5b87e052dd",
-      "text": "She returned to her watch, regarding her own reflection in the long window.\nMahogany-black curly hair, cut short in the typical military style framed a\ncareworn, dark-skinned face. It was not an attractive face right now; her ebony\neyes shadowed by hours on the watch, full lips pursed with frustration.",
-      "target": {
-        "text": "hair",
-        "from": 97,
-        "to": 101,
-        "lemma": "hair",
-        "pos": "noun"
-      },
-      "candidate": "mane",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:develop-plan",
-      "text": "The team will develop a migration plan before anyone touches the production replica.",
-      "target": {
-        "text": "develop",
-        "from": 14,
-        "to": 21,
-        "pos": "verb"
-      },
-      "candidate": "process",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:fe0af76a6d67729a41d8e68b1302326f524c01cd",
-      "text": "\"What we call the lab-to-fab time should be as close to zero as\npossible,\" Kelly said. \"If our strategy were anything but to be\non the leading edge, we'd have put the plant in Asia.\"\n\n\n   The new factory, which will begin normal production early next\nyear, will employ about 1,000 people.",
-      "target": {
-        "text": "edge",
-        "from": 143,
-        "to": 147,
-        "lemma": "edge",
-        "pos": "noun"
-      },
-      "candidate": "frontier",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:never-quite-convinced",
-      "text": "The appendix never quite convinced the reviewers, even after the extra robustness checks were added.",
-      "target": {
-        "text": "convinced",
-        "from": 25,
-        "to": 34,
-        "lemma": "convince",
-        "pos": "verb",
-        "grammaticalForm": "past"
-      },
-      "candidate": "confused",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "curated:ephemeral-moment-extra",
-      "text": "The photograph caught an ephemeral moment: steam, a turned shoulder, and the last of the afternoon light.",
-      "target": {
-        "text": "ephemeral",
-        "from": 25,
-        "to": 34,
-        "pos": "adjective"
-      },
-      "candidate": "eternal",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:5a2aae50f0cb141a3ebc38b29feb453badf2e353",
-      "text": "“All right, then. Let me see if I can find him.”\n            Isis closed her eyes and lifted her hands.",
-      "target": {
-        "text": "Let",
-        "from": 18,
-        "to": 21,
-        "lemma": "let",
-        "pos": "verb"
-      },
-      "candidate": "allow",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:4c58420703fe93e23cc95b20ba39714c88e1075a",
-      "text": "“Nepthys!” said the woman, slithering up across the furs to sit up. As she rose, her robes fell open and I realized that, except for what looked like a red silk kimono, she was naked – naked and stunning.",
-      "target": {
-        "text": "slithering",
-        "from": 27,
-        "to": 37,
-        "lemma": "slither",
-        "pos": "verb"
-      },
-      "candidate": "slide",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:865f10fc1e345f43f2ae600c0a5e89e59d068de3",
-      "text": "Then we\n                    went out for a late swim. \n                 I had drunk too much, I confess, though we all had. Somehow, Tasha and I began\n                    to argue the worth of Solevgrad jazz, as inconsequential a topic as I can\n                    imagine.",
-      "target": {
-        "text": "much",
-        "from": 88,
-        "to": 92,
-        "lemma": "much",
-        "pos": "adjective"
-      },
-      "candidate": "heavy",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:ab02a0d94fc4f76758b5130f8119cc403fd92ba8",
-      "text": "East is that way.” He pointed at the wall to our right. “Don’t let the sun fool you.",
-      "target": {
-        "text": "pointed",
-        "from": 22,
-        "to": 29,
-        "lemma": "point",
-        "pos": "verb"
-      },
-      "candidate": "gesture",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:3432328157f0bb8fbf7e53c377da5e0adb9b829a",
-      "text": "\"I'm sorry.\" \n                 \" --who took me to -- What?\" \n                 \"I'm sorry.",
-      "target": {
-        "text": "took",
-        "from": 39,
-        "to": 43,
-        "lemma": "take",
-        "pos": "verb"
-      },
-      "candidate": "escort",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:hard-question",
-      "text": "That is a hard question, and anyone who answers it quickly is probably guessing.",
-      "target": {
-        "text": "hard",
-        "from": 10,
-        "to": 14,
-        "pos": "adjective"
-      },
-      "candidate": "solid",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:e5ac8fef341b069c2913770c8f48bfda81f578fa",
-      "text": "After these payments, about $225,000 will be available for the 20 million common shares outstanding.  \n\nThe Avon, Conn., company's stock hit a high in 1983 after it unveiled its Adam home computer, but the product was plagued with glitches and the company's fortunes plunged. But Coleco bounced back with the introduction of the Cabbage Patch dolls, whose sales hit $600 million in 1985.",
-      "target": {
-        "text": "company",
-        "from": 248,
-        "to": 255,
-        "lemma": "company",
-        "pos": "noun"
-      },
-      "candidate": "organization",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:7432734e034affd426c1a61b22f99792d3a175d5",
-      "text": "I\n                    haven't socialized with hardly anyone for hardly any of my life! And I invite a\n                    neighbor, one nice, lonely man --\" \n                 \"I'm sorry.\"",
-      "target": {
-        "text": "man",
-        "from": 149,
-        "to": 152,
-        "lemma": "man",
-        "pos": "noun"
-      },
-      "candidate": "person",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:issue-magazine",
-      "text": "The March issue included a correction on page four and a longer letter from the hospital board.",
-      "target": {
-        "text": "issue",
-        "from": 10,
-        "to": 15,
-        "pos": "noun"
-      },
-      "candidate": "problem",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "curated:draft-paper",
-      "text": "Please send a draft of the methods section before the figures are locked.",
-      "target": {
-        "text": "draft",
-        "from": 14,
-        "to": 19,
-        "pos": "noun"
-      },
-      "candidate": "breeze",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "curated:large-gap",
-      "text": "There is a large gap between retrieving a useful candidate and ranking it into the cycling list.",
-      "target": {
-        "text": "large",
-        "from": 11,
-        "to": 16,
-        "pos": "adjective"
-      },
-      "candidate": "big",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:policies-plural",
-      "text": "The new policies require a second signature before any contractor can change a production setting.",
-      "target": {
-        "text": "policies",
+        "text": "patient",
         "from": 8,
-        "to": 16,
-        "lemma": "policy",
-        "pos": "noun",
-        "grammaticalForm": "plural"
+        "to": 15,
+        "pos": "adjective"
       },
-      "candidate": "policy",
+      "candidate": "client",
       "stratum": "misleading"
     },
     {
-      "exampleId": "swords-v1.1:test:t:47ec665256793eb8177ea41363bc55f40b4dfe59",
-      "text": "U.S. trade officials said the Philippines and Thailand would be the main beneficiaries of the president's action.  \n\nImports of the types of watches that now will be eligible for duty-free treatment totaled about $37.3 million in 1988, a relatively small share of the $1.5 billion in U.S. watch imports that year, according to an aide to U.S. Trade Representative Carla Hills.",
+      "exampleId": "curated:construction-ready-for",
+      "text": "The draft is ready for review, provided legal has finished with the indemnity clause.",
       "target": {
-        "text": "now",
-        "from": 154,
-        "to": 157,
-        "lemma": "now",
-        "pos": "adverb"
+        "text": "ready",
+        "from": 13,
+        "to": 18,
+        "pos": "adjective"
       },
-      "candidate": "presently",
+      "candidate": "prepared",
       "stratum": "reference-positive"
     },
     {
-      "exampleId": "swords-v1.1:test:t:f67821d8e2bb563c7493b7c15ebe05f3d798de6d",
-      "text": "Sandinistas Thomas Borge and the Ortega brothers are Castro proteges; he backed their takeover of Nicaragua.\nIn Colombia, the drug-financed guerrillas trying to seize the country and destroy democracy include M-19, which Castro has clearly backed.\n\nRobert Merkel, a former U.S. attorney handling drug indictments in Florida, doesn't think for a minute that Castro's much publicized trials of high officials engaged in the drug trade mean he has broken off with the Medellin drug cartel.",
-      "target": {
-        "text": "clearly",
-        "from": 232,
-        "to": 239,
-        "lemma": "clearly",
-        "pos": "adverb"
-      },
-      "candidate": "certainly",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:a37db6c4dc5560fabcb679c2facbb2ac63cb878b",
-      "text": "I\n\t\t\t\t\tneed to forecast the money today, so please let me know what you would\n\t\t\t\t\tlike to do.\n\t\t\t\tFYI-I will be out of the office all next week.\n\t\t\t\tMegan",
+      "exampleId": "swords-v1.1:dev:t:375f18bc6f2b69baa34903157637ae39e76064cf",
+      "text": "In 1996 the WHO found that much of the population existed in a state of\n\t\t\t\t``semi starvation.''\n\t\t\tHall will be only the second member of Congress to travel in Iraq since\n\t\t\t\tthe war, according to Hall's office. The last visitor was then-U.S. Rep.\n\t\t\t\tBill Richardson of New Mexico, who went to help a pair of U.S. oilmen in\n\t\t\t\tdiplomatic trouble.",
       "target": {
         "text": "office",
-        "from": 124,
-        "to": 130,
+        "from": 205,
+        "to": 211,
         "lemma": "office",
         "pos": "noun"
       },
-      "candidate": "workplace",
+      "candidate": "office",
       "stratum": "reference-positive"
     },
     {
-      "exampleId": "swords-v1.1:test:t:9b8e298923137432f1baafd6d1d0b93e83ccc5e8",
-      "text": "The N'apulcans are mostly emigrants from\n                    Polaris II; the only difference between them and their Carribbean ancestors is\n                    that the ancestors fleeced NorAm tourists. Now the N'apulcans profit from their\n                    Hispanic siblings. \n                 I don't mean to sound cynical.",
+      "exampleId": "swords-v1.1:dev:t:16d59a440f185eb43dfc0c260c5324e23e2a9857",
+      "text": "Hall, an Ohio Democrat and one of very few U.S. congressmen to visit\n\t\t\t\tIraq since the 1991 Gulf War over Kuwait, is scheduled to embark Sunday\n\t\t\t\tthe 12-hour overland trip to the Iraqi capital, Baghdad.\n\t\t\tHe did not speak to reporters in Jordan, but he told The Associated\n\t\t\t\tPress before leaving the United States that he hopes to \"separate the\n\t\t\t\thumanitarian work from the political issues.\" \n\t\t\tDuring his four days in Iraq, Hall said he wanted to investigate\n\t\t\t\treports from relief agencies that a quarter of Iraqi children may be\n\t\t\t\tsuffering from chronic malnutrition.",
       "target": {
-        "text": "profit",
-        "from": 222,
-        "to": 228,
-        "lemma": "profit",
+        "text": "separate",
+        "from": 338,
+        "to": 346,
+        "lemma": "separate",
         "pos": "verb"
       },
-      "candidate": "benefit",
+      "candidate": "detach",
       "stratum": "reference-positive"
     },
     {
-      "exampleId": "swords-v1.1:test:t:ec3502b3403e1958da0ad30bafedf9a441b4fa18",
-      "text": "Under terms of the new proposal, Equus, managed by Equus Capital Corp., Houston, would pay $12 cash and one new preferred share with a liquidation preference of $1.65 a share for each of Tony Lama's 2.1 million shares outstanding. Previously, it offered $13.65 a share in cash, or $29 million.  \n\nThe El Paso, Texas, maker of Western boots and leather accessories said the preferred stock would accrue dividends at a 12% rate, but wouldn't be paid for the first two years.",
+      "exampleId": "swords-v1.1:test:t:ba622e322435465f18ff7f073f306fc4578ad2a2",
+      "text": "Hot ballot topics are expected to be abortion, the environment and insurance reform.  \n\nTaking a cue from California, more politicians will launch their campaigns by backing initiatives, says David Magleby of Brigham Young University.  \n\nPHOTOGRAPH COLLECTING gains new stature as prices rise.",
       "target": {
-        "text": "cash",
-        "from": 272,
-        "to": 276,
-        "lemma": "cash",
+        "text": "cue",
+        "from": 97,
+        "to": 100,
+        "lemma": "cue",
         "pos": "noun"
       },
-      "candidate": "currency",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:05ced25b5fa935574ed6222358762a66d1eea562",
-      "text": "God knows what you might do to it next.\" Reluctantly, I released her\n                    hand. \n                 The interior of The Flamingo was a welcome surprise.",
-      "target": {
-        "text": "hand",
-        "from": 89,
-        "to": 93,
-        "lemma": "hand",
-        "pos": "noun"
-      },
-      "candidate": "palm",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:258bb6fb3374aa978bcd0a09076156a8dda02b86",
-      "text": "I pulled my T-shirt’s sleeves down my arms as far as they’d go, but I wasn’t ready for cold. \n            Walking didn’t build up much heat; it just moved the air enough to chill me more. After I’d walked about a block, a car rolled up behind me.",
-      "target": {
-        "text": "heat",
-        "from": 135,
-        "to": 139,
-        "lemma": "heat",
-        "pos": "noun"
-      },
-      "candidate": "warmth",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:b7c06a3c8c356ea62561dddb74154c1bb5081b3b",
-      "text": "He also rejected reports that his departure stemmed from disappointment the general manager's post hadn't also led to a board directorship at the London-based news organization.  \n\nMr. Reupke was one of three executives on Reuters's eight-person executive committee who didn't also serve on the company's board of directors. \"If I were choosing the people of tomorrow, I would have chosen the people who are now on the board,\" he said.",
-      "target": {
-        "text": "company",
-        "from": 295,
-        "to": 302,
-        "lemma": "company",
-        "pos": "noun"
-      },
-      "candidate": "corporation",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:c7c04b288d709b2907a4d967668477d7cfd1fb58",
-      "text": "Tasha said. \"It's an honor --\" \n                 \"Of course,\" I said.",
-      "target": {
-        "text": "honor",
-        "from": 21,
-        "to": 26,
-        "lemma": "honor",
-        "pos": "noun"
-      },
-      "candidate": "pleasure",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:mean-average",
-      "text": "The mean latency hid a long tail: a few requests stalled for more than two seconds.",
-      "target": {
-        "text": "mean",
-        "from": 4,
-        "to": 8,
-        "pos": "adjective"
-      },
-      "candidate": "average",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:267b250cbc5612011abb82fad3f7c1c6672b4b4b",
-      "text": "I\n                    didn't anticipate last night --\" \n                 \"I'm very good at making things happen this way. But if Tasha will forgive me\n                    --\"",
-      "target": {
-        "text": "things",
-        "from": 98,
-        "to": 104,
-        "lemma": "thing",
-        "pos": "noun"
-      },
-      "candidate": "anything",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:is-running-late",
-      "text": "The contractor is running late, so we moved the inspection to the loading dock and kept the lobby clear.",
-      "target": {
-        "text": "running",
-        "from": 18,
-        "to": 25,
-        "lemma": "run",
-        "pos": "verb",
-        "grammaticalForm": "present-participle"
-      },
-      "candidate": "falling",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:broad-support",
-      "text": "The proposal has broad support among teachers, even though the budget office remains skeptical.",
-      "target": {
-        "text": "broad",
-        "from": 17,
-        "to": 22,
-        "pos": "adjective"
-      },
-      "candidate": "wide",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:weird-experience",
-      "text": "It was a weird experience, watching the demo freeze on the exact slide we had rehearsed all week.",
-      "target": {
-        "text": "weird",
-        "from": 9,
-        "to": 14,
-        "pos": "adjective"
-      },
-      "candidate": "strange",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:2cf450b3723b78380cf5127c18975cdb385d953b",
-      "text": "“If the tree isn’t around, the dryad isn’t around. It’s as simple as that.”\n            That made me a little sad.",
-      "target": {
-        "text": "simple",
-        "from": 59,
-        "to": 65,
-        "lemma": "simple",
-        "pos": "adjective"
-      },
-      "candidate": "easy",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:f4ad4a715b9bff19816154cc915b94c638edec9f",
-      "text": "He was searching for a remote installation to\ntrain bomber crews and support units in total secrecy.\n\n\n   Tibbets instantly liked the isolation and vast size of Wendover\nand the surrounding Bonneville Salt Flats. And he immediately liked\nKarnes, who showed him around the base.",
-      "target": {
-        "text": "size",
-        "from": 153,
-        "to": 157,
-        "lemma": "size",
-        "pos": "noun"
-      },
-      "candidate": "proportions",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:aa821b0f168a67baf82b411a9d95c4fc9015cf69",
-      "text": "So it was as I wrote the preceding. My heart convulsed, and I left this\n                    manuscript for a three-day spree. Apparently I was so successful that it lasted\n                    a week and a half.",
-      "target": {
-        "text": "spree",
-        "from": 119,
-        "to": 124,
-        "lemma": "spree",
-        "pos": "noun"
-      },
-      "candidate": "adventure",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:repeat-match-fire",
-      "text": "The match was delayed because someone had dropped a match near the scorer's table.",
-      "target": {
-        "text": "match",
-        "from": 52,
-        "to": 57,
-        "pos": "noun"
-      },
-      "candidate": "game",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:0eeb22d6f8baa56781e0170d005ee7ef1461a2d9",
-      "text": "Now can you tell me what your master plan of attack will be before we go spinning counterclockwise into an Anne Rice novel?”\n            “My plan is that you shut up while we’re trying to conduct business with someone who might be able to tell us what we’re actually going up against. Okay?",
-      "target": {
-        "text": "plan",
-        "from": 141,
-        "to": 145,
-        "lemma": "plan",
-        "pos": "noun"
-      },
-      "candidate": "agenda",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:30412009ce179f8ae4ac138adab8c25039eb3950",
-      "text": "Reed is paying an interim dividend of 4.6 pence, up 15% from 4 pence a year earlier.  \n\nSales fell 20% to #722 million.  \n\nEarnings were hurt by disposal of operations in its restructuring, Reed said.",
-      "target": {
-        "text": "fell",
-        "from": 94,
-        "to": 98,
-        "lemma": "fall",
-        "pos": "verb"
-      },
-      "candidate": "decrease",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:critical-review",
-      "text": "The critical review was harsh without being theatrical, which made the praise in the last paragraph feel earned.",
-      "target": {
-        "text": "critical",
-        "from": 4,
-        "to": 12,
-        "pos": "adjective"
-      },
-      "candidate": "crucial",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:49a20d4a7976f7d90ab6a20b7289e6f9998e4eb7",
-      "text": "And the artist says no, only those which cause the most pain, for those\n                    would be the truest memories. \n                 So I shall soothe my quarreling selves with a compromise. I will not talk of the\n                    first time Tasha and I tried any act of sex or sport together.",
-      "target": {
-        "text": "soothe",
-        "from": 151,
-        "to": 157,
-        "lemma": "soothe",
-        "pos": "verb"
-      },
-      "candidate": "calm",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:light-touch",
-      "text": "The essay needs a light touch in the final paragraph, not another summary of the evidence.",
-      "target": {
-        "text": "light",
-        "from": 18,
-        "to": 23,
-        "pos": "adjective"
-      },
-      "candidate": "bright",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:4a13d7d2fc65bffd922701652168f686d6d82318",
-      "text": "This information used to be poorly documented and largely anecdotal, says Beth Gates-Warren of Sotheby's. \"There is finally some sort of sense in the market,\" she says.  \n\nCorporations and museums are among the serious buyers, giving greater market stability, says Robert Persky of the Photograph Collector.",
-      "target": {
-        "text": "sort",
-        "from": 129,
-        "to": 133,
-        "lemma": "sort",
-        "pos": "noun"
-      },
-      "candidate": "kind",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:minor-nuance",
-      "text": "A minor nuance is acceptable when the replacement still fits the writer's intent.",
-      "target": {
-        "text": "minor",
-        "from": 2,
-        "to": 7,
-        "pos": "adjective"
-      },
-      "candidate": "slight",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:0d69514b6c132d63b7f5cd293d49646f948a61fb",
-      "text": "First of America, which now has 45 banks and $12.5 billion in assets, announced an agreement to acquire the Peoria, Ill., bank holding company in January.  \n\nMidwest Financial has $2.3 billion in assets and eight banks. The Midwest Financial subsidiary banks will continue to operate under their current names until early 1990, when each will adopt the First of America name.",
-      "target": {
-        "text": "assets",
-        "from": 196,
-        "to": 202,
-        "lemma": "asset",
-        "pos": "noun"
-      },
-      "candidate": "property",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:eb45cc6560ecb33e96e75409a5287d9f948599c8",
-      "text": "“Thank you.” Nepthys bowed slightly and we walked behind the cart.\n            The latch opened under Nepthys’ left hand with a clack!",
-      "target": {
-        "text": "slightly",
-        "from": 27,
-        "to": 35,
-        "lemma": "slightly",
-        "pos": "adverb"
-      },
-      "candidate": "lightly",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:f0f99cac20c77d2d993d8bdb48e0c338f78bd63d",
-      "text": "We walked through his house in silence. It was as attractive and as impersonal\n                    as a decorator could arrange for tenants of unknown taste. A tall, narrow\n                    stopbox stood in the center of one room; sand trickled forever downward while\n                    beads of water splashed across the sand's path.",
-      "target": {
-        "text": "arrange",
-        "from": 120,
-        "to": 127,
-        "lemma": "arrange",
-        "pos": "verb"
-      },
-      "candidate": "organize",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:27a55d660bce7a4a8845aaa042e847d77d57081e",
-      "text": "Mine was The\n                    Sleeping Flamingo, and its outer walls were coral pink. Were they\n                    mood-sensitive, they would have changed as I first viewed them. The rental\n                    agent, an attractive N'apulcan named Tasha Cortez, was not mood-sensitive\n                    either.",
-      "target": {
-        "text": "first",
-        "from": 164,
-        "to": 169,
-        "lemma": "first",
-        "pos": "adverb"
-      },
-      "candidate": "originally",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:246295b44408abf4d2c1d343d3c6881798502bcb",
-      "text": "She said, \"It's beautiful, isn't it, Señor Flynn?\" \n                 My instinct was to gesture curtly with a cupped hand that she lift the wind boat\n                    and take me elsewhere. But she was young and attractive (as I have said and may\n                    say again) and eager and so happy to be assisting the infamous Bernardo Flynn\n                    that I merely raised an eyebrow in mild scepticism.",
-      "target": {
-        "text": "elsewhere",
-        "from": 182,
-        "to": 191,
-        "lemma": "elsewhere",
-        "pos": "adverb"
-      },
-      "candidate": "away",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:develop-plan",
-      "text": "The team will develop a migration plan before anyone touches the production replica.",
-      "target": {
-        "text": "develop",
-        "from": 14,
-        "to": 21,
-        "pos": "verb"
-      },
-      "candidate": "create",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:4056c59b49799cac4a2694ab4fd0610111f598c5",
-      "text": "To deal with the first: it hurts to remember. If I\n                    am capable of love, I loved Tasha Cortez. If I am not, I had the perfect mirror\n                    for my narcissism.",
-      "target": {
-        "text": "love",
-        "from": 85,
-        "to": 89,
-        "lemma": "love",
-        "pos": "noun"
-      },
-      "candidate": "affection",
+      "candidate": "clue",
       "stratum": "reference-positive"
     },
     {
@@ -925,6 +92,145 @@
       "stratum": "reference-positive"
     },
     {
+      "exampleId": "swords-v1.1:test:t:21970b2552c3db1943799e40703a0f1a973b5335",
+      "text": "Let me abuse the playwright and dismiss the penultimate scene in\n                    a few sentences: After giving Emil full rights to a sculpture of Tasha and me,\n                    we had a good dinner of curried clam chowder, lobsters boiled on Terra and\n                    unstopped still steaming on N'Apulco, and cinnamon custard for desert. Then we\n                    went out for a late swim. \n                 I had drunk too much, I confess, though we all had.",
+      "target": {
+        "text": "Then",
+        "from": 350,
+        "to": 354,
+        "lemma": "then",
+        "pos": "adverb"
+      },
+      "candidate": "next",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:everyday-errand",
+      "text": "The everyday errand of returning a library book became a two-hour detour after the bridge closed.",
+      "target": {
+        "text": "everyday",
+        "from": 4,
+        "to": 12,
+        "pos": "adjective"
+      },
+      "candidate": "ordinary",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:e712eedaf5311a2a43a9015b6df05fad99a5ef08",
+      "text": "Any crew member that would\njeopardize the project was meat. It would be a shame to lose that talent,\nthough.\n\nRakal, her first officer, was staring pensively at his panel.",
+      "target": {
+        "text": "talent",
+        "from": 93,
+        "to": 99,
+        "lemma": "talent",
+        "pos": "noun"
+      },
+      "candidate": "ability",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:499cb13007a334b0cd9593ee591c00849a6491e3",
+      "text": "It was the statement of a younger and crueler man than I. \n                 She screamed, \"I haven't socialized with Terra's elite for most of my life! I\n                    haven't socialized with hardly anyone for hardly any of my life!",
+      "target": {
+        "text": "screamed",
+        "from": 80,
+        "to": 88,
+        "lemma": "scream",
+        "pos": "verb"
+      },
+      "candidate": "yell",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:plain-language-extra",
+      "text": "Rewrite the notice in plain language so a first-time applicant can follow it without calling support.",
+      "target": {
+        "text": "plain",
+        "from": 22,
+        "to": 27,
+        "pos": "adjective"
+      },
+      "candidate": "ugly",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:072102da2ca78cf2ace4234bc7ceed2d0306ba6e",
+      "text": "That would\nput the B-29s about 1,500 miles from Japan -- a 13-hour round-trip\nflight. Karnes was deluged with orders for inoculations, equipment,\ntransfers and promotions.\n\n\n   Karnes arrived on Tinian on May 18, 1945, as part of an advance\nteam that flew in the five C-54 transport planes of the 509th.",
+      "target": {
+        "text": "orders",
+        "from": 110,
+        "to": 116,
+        "lemma": "order",
+        "pos": "noun"
+      },
+      "candidate": "request",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:6b13ab924741bb79f1938d872f35cbd73f1eebeb",
+      "text": "This year four states besides New Mexico -- Georgia, Hawaii,\nIllinois and Tennessee -- have pending legislation for psychologist\nprescription privileges. Over the past decade, 14 state\nlegislatures have considered such laws.\n \n    Between 1991 and 1997, a U.S. Department of Defense\npsychopharmacology demonstration project involving two to four\nyears' training produced 10 military psychologists who can write\nprescriptions.",
+      "target": {
+        "text": "state",
+        "from": 179,
+        "to": 184,
+        "lemma": "state",
+        "pos": "noun"
+      },
+      "candidate": "statewide",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:3bcc6b62f945c77128a156239eb75bbd633a1b81",
+      "text": "Another 15 percent to 18 percent are\n\"overexploited,\" and 9 percent to 10 percent have been \"depleted\nor are recovering from depletion.\"\n\n\n   The seafood industry is less than thrilled about this surge of\ninterest in ocean ecosystems from people who are not scientists.\n\n\n   Fisheries management is best left to the experts, said Thor\nLassen, president of Ocean Trust, a research and conservation\nfoundation partly financed by the fishing industry.",
+      "target": {
+        "text": "interest",
+        "from": 205,
+        "to": 213,
+        "lemma": "interest",
+        "pos": "noun"
+      },
+      "candidate": "attention",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:ambiguous-bank",
+      "text": "They waited by the bank until the light changed and the last of the commuters had crossed.",
+      "target": {
+        "text": "bank",
+        "from": 19,
+        "to": 23,
+        "pos": "noun"
+      },
+      "candidate": "shore",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:6a99764ea7e36a0ca5cdfd85a862f933eedaf8e2",
+      "text": "They both walked up to Emil's home while I watched the scarlet moonlight\n                    ripple on distant waves. Disgusted with Tasha but more disgusted with myself, I\n                    finally realized she would not return that night and went into The Sleeping\n                    Flamingo to drink myself to sleep. \n                 She had not come home when I woke in mid-morning.",
+      "target": {
+        "text": "sleep",
+        "from": 317,
+        "to": 322,
+        "lemma": "sleep",
+        "pos": "verb"
+      },
+      "candidate": "slumber",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:empty-result",
+      "text": "An empty result can be the right product decision when every candidate changes the meaning.",
+      "target": {
+        "text": "empty",
+        "from": 3,
+        "to": 8,
+        "pos": "adjective"
+      },
+      "candidate": "blank",
+      "stratum": "reference-positive"
+    },
+    {
       "exampleId": "swords-v1.1:dev:t:726367c90cdb8456b47ec1d7e0828246475c474b",
       "text": "Dvorov was somewhere behind me, too, negotiating delicately through his patrons. \n            Just in front of me, a massive thing slammed into the wall, sending up a cloud of granite dust. It slumped to the floor and I realized that it was a werewolf.",
       "target": {
@@ -938,282 +244,41 @@
       "stratum": "reference-positive"
     },
     {
-      "exampleId": "curated:issue-problem",
-      "text": "The remaining issue is whether cached judgments should be reused after a rubric change.",
+      "exampleId": "swords-v1.1:test:t:1371ac041fb70ab45a250e265c323e08d02ac400",
+      "text": "Elco Industries Inc. said it expects net income in the year ending June 30, 1990, to fall below a recent analyst's estimate of $1.65 a share.  \n\nThe Rockford, Ill., maker of fasteners also said it expects to post sales in the current fiscal year that are \"slightly above\" fiscal 1989 sales of $155 million.",
       "target": {
-        "text": "issue",
-        "from": 14,
-        "to": 19,
+        "text": "analyst",
+        "from": 105,
+        "to": 112,
+        "lemma": "analyst",
         "pos": "noun"
       },
-      "candidate": "problem",
+      "candidate": "researcher",
       "stratum": "reference-positive"
     },
     {
-      "exampleId": "swords-v1.1:test:t:5cb1c522b8067abec1137bef8932661e192d1270",
-      "text": "I could free Tasha. If I did, one of three\n                    things would happen. Most likely: she would be meat --there is a reason why\n                    stopboxes are most often used in kitchens.",
+      "exampleId": "curated:firm-deadline",
+      "text": "Legal asked for a firm deadline, not another range that slipped every time a vendor replied late.",
       "target": {
-        "text": "happen",
-        "from": 76,
-        "to": 82,
-        "lemma": "happen",
-        "pos": "verb"
-      },
-      "candidate": "arise",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:c7ba899b724e55bd7fb968e13bbc4e689bf49e72",
-      "text": "\"No. We lunched together. He's nice.\"",
-      "target": {
-        "text": "together",
-        "from": 16,
-        "to": 24,
-        "lemma": "together",
-        "pos": "adverb"
-      },
-      "candidate": "together",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:3127741d003845e56a723dcdba4273b5945adaf3",
-      "text": "Also spurring the move to cloth: diaper covers with Velcro fasteners that eliminate the need for safety pins.  \n\nBRIEFS: Only 57.6% of New Yorkers watch the local news, the lowest viewership in the country, says a new study by Impact Resources Inc., Columbus, Ohio. . . . FreudToy, a pillow bearing the likeness of Sigmund Freud, is marketed as a $24.95 tool for do-it-yourself analysis.",
-      "target": {
-        "text": "local",
-        "from": 157,
-        "to": 162,
-        "lemma": "local",
-        "pos": "adjective"
-      },
-      "candidate": "community",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:light-bag",
-      "text": "Pack a light bag; the last mile to the cabin is a steep trail with no carts.",
-      "target": {
-        "text": "light",
-        "from": 7,
-        "to": 12,
-        "pos": "adjective"
-      },
-      "candidate": "bright",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:6a1547a9a934239c137afc5d3a3b6d6691ea028c",
-      "text": "From the\n                    living room, the view of the beach struck me with such intensity that Tasha\n                    asked if I felt ill. All I could say was, \"No. I'm in love.\"",
-      "target": {
-        "text": "say",
-        "from": 158,
-        "to": 161,
-        "lemma": "say",
-        "pos": "verb"
-      },
-      "candidate": "declare",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:rather-formal",
-      "text": "The apology was rather formal, which made the later personal note feel more sincere.",
-      "target": {
-        "text": "rather",
-        "from": 16,
+        "text": "firm",
+        "from": 18,
         "to": 22,
-        "pos": "adverb"
-      },
-      "candidate": "somewhat",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:spring-water",
-      "text": "The trail guide warned that the spring ran dry by August and that the next water was six miles on.",
-      "target": {
-        "text": "spring",
-        "from": 32,
-        "to": 38,
-        "pos": "noun"
-      },
-      "candidate": "source",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:1a7888d9a922a172ae6cc0a575c237a01d33014c",
-      "text": "\"Hardly. He lives around here somewhere. I suppose he was attracted to the\n                    commotion up the hill.\"",
-      "target": {
-        "text": "somewhere",
-        "from": 30,
-        "to": 39,
-        "lemma": "somewhere",
-        "pos": "adverb"
-      },
-      "candidate": "someplace",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:0bba12fd26b727dfc1f7595553935742c91b164a",
-      "text": "Sunlight filled Malaquez's bedroom. Tasha lay\n                    sprawled nude on a rumpled bed. Her skin seemed as smooth and as polished as the\n                    bed's teak frame.",
-      "target": {
-        "text": "lay",
-        "from": 42,
-        "to": 45,
-        "lemma": "lie",
-        "pos": "verb"
-      },
-      "candidate": "lounge",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:8de93b67139e4746709606ac790871446d11ff60",
-      "text": "Perhaps they recognized a fellow ghost. So I\n                    returned, and slept, and now the mindwipe is thirteen hours away. \n            \n            \n                 The side of Malaquez's parcel gave way to reveal a greenmunk caught in a sheen\n                    of solid air.",
-      "target": {
-        "text": "away",
-        "from": 125,
-        "to": 129,
-        "lemma": "away",
-        "pos": "adverb"
-      },
-      "candidate": "away",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:strong-coffee-shop",
-      "text": "She ordered a strong coffee and sat by the window, hoping the bitterness would cut through the long night of edits.",
-      "target": {
-        "text": "strong",
-        "from": 14,
-        "to": 20,
         "pos": "adjective"
       },
-      "candidate": "powerful",
-      "stratum": "misleading"
+      "candidate": "fixed",
+      "stratum": "reference-positive"
     },
     {
-      "exampleId": "swords-v1.1:test:t:faa6a4bae1bc7e76aa83183aeb69bc2146d2be97",
-      "text": "Sales fell 20% to #722 million.  \n\nEarnings were hurt by disposal of operations in its restructuring, Reed said.",
+      "exampleId": "swords-v1.1:dev:t:60101bb41a134538a2f0eae1d8eaa82c12ced3cb",
+      "text": "She turned to me with tired sympathy. “I didn’t see a girl with him. Hurry, though, and you might find him before he leaves.”",
       "target": {
-        "text": "disposal",
-        "from": 57,
-        "to": 65,
-        "lemma": "disposal",
+        "text": "girl",
+        "from": 54,
+        "to": 58,
+        "lemma": "girl",
         "pos": "noun"
       },
-      "candidate": "elimination",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:best-available",
-      "text": "Use the best available timestamp, even if it comes from the client clock rather than the server.",
-      "target": {
-        "text": "best",
-        "from": 8,
-        "to": 12,
-        "lemma": "good",
-        "pos": "adjective",
-        "grammaticalForm": "superlative"
-      },
-      "candidate": "finest",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:0d3744de8d6913df9b1eef59f699fe596a6ec551",
-      "text": "He's got that\nreputation and that's important to us, especially a club like ours\nthat is an egoless club.\"\n\n\n   Ochoa will join the club today in Anaheim before tonight's game\nagainst the Yankees. He said he's fine with his role as a reserve\noutfielder and pinch hitter.",
-      "target": {
-        "text": "join",
-        "from": 123,
-        "to": 127,
-        "lemma": "join",
-        "pos": "verb"
-      },
-      "candidate": "accompany",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:815d7831728e7ac2c8255e2fa4750e850244bf52",
-      "text": "I only snarled at her and -- \n                 My story leaps ahead of itself. Let me retreat and retrench:",
-      "target": {
-        "text": "story",
-        "from": 50,
-        "to": 55,
-        "lemma": "story",
-        "pos": "noun"
-      },
-      "candidate": "tale",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:f54661b65a73c5d464efef0f25009a14cfb6e961",
-      "text": "A warm breeze came from silent vents above me. I heard\n                    no voices until Malaquez said, \"Enter.\" \n                 I blinked when I opened the door.",
-      "target": {
-        "text": "voices",
-        "from": 78,
-        "to": 84,
-        "lemma": "voice",
-        "pos": "noun"
-      },
-      "candidate": "sound",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:satisfied-customer",
-      "text": "A satisfied customer is more useful than a long survey, especially when the complaint queue is already public.",
-      "target": {
-        "text": "satisfied",
-        "from": 2,
-        "to": 11,
-        "pos": "adjective"
-      },
-      "candidate": "full",
-      "stratum": "misleading"
-    },
-    {
-      "exampleId": "curated:happy-child-curated",
-      "text": "She was a happy child who treated every cardboard box as a fort and every puddle as a dare.",
-      "target": {
-        "text": "happy",
-        "from": 10,
-        "to": 15,
-        "pos": "adjective"
-      },
-      "candidate": "cheerful",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:test:t:ac6dd28066c5f4295c924c0eca8e8d8db8ca4958",
-      "text": "Emil asked, \"You're all right?\" I muttered something he must have interpreted as\n                    assent. They both walked up to Emil's home while I watched the scarlet moonlight\n                    ripple on distant waves.",
-      "target": {
-        "text": "interpreted",
-        "from": 66,
-        "to": 77,
-        "lemma": "interpret",
-        "pos": "verb"
-      },
-      "candidate": "construe",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "swords-v1.1:dev:t:2d577d7dae6be7b53ef6cfc9233589e704318162",
-      "text": "\"I do it as somebody who has a conscience and is caring.\"\n\n\n   JL END COLE\n\n\n   (Michelle Cole is a staff writer for The Oregonian of Portland,\nOre. She can be contacted at michellecole(at)news.oregonian.com.)",
-      "target": {
-        "text": "staff",
-        "from": 100,
-        "to": 105,
-        "lemma": "staff",
-        "pos": "noun"
-      },
-      "candidate": "team",
-      "stratum": "reference-positive"
-    },
-    {
-      "exampleId": "curated:mean-unkind",
-      "text": "It was a mean remark, tossed off as a joke, and the room went quiet around it.",
-      "target": {
-        "text": "mean",
-        "from": 9,
-        "to": 13,
-        "pos": "adjective"
-      },
-      "candidate": "unkind",
+      "candidate": "female",
       "stratum": "reference-positive"
     },
     {
@@ -1230,29 +295,197 @@
       "stratum": "reference-positive"
     },
     {
-      "exampleId": "swords-v1.1:dev:t:060607172a02b2a86e189b33c9d881745eab2de4",
-      "text": "SEASON Bitter melons can be found in Asian and specialty\nproduce markets primarily from spring through late fall. Right\nnow, some particularly nice ones are in Bay Area farmers'\nmarkets.\n\n\n   HOW TO SELECT As the gourd ripens, its color changes from\nnear white-pale green to vivid green, often flecked with yellow,\nand eventually bright orange.",
+      "exampleId": "swords-v1.1:dev:t:64c95bb573b578a0a3c4189b62f9be2da1980bd7",
+      "text": "But at the movies, he had to remove the distributor cap\non his Jeep so the vehicle wouldn't be stolen, perhaps by jealous\nairmen who resented the 509th.\n\n\n   Not until the day before Tibbets and his crew flew to Hiroshima\nwas the 509th told what was happening. The word spread: \"This is\nit.",
       "target": {
-        "text": "nice",
-        "from": 143,
-        "to": 147,
-        "lemma": "nice",
-        "pos": "adjective"
+        "text": "day",
+        "from": 172,
+        "to": 175,
+        "lemma": "day",
+        "pos": "noun"
       },
-      "candidate": "good",
+      "candidate": "day",
       "stratum": "reference-positive"
     },
     {
-      "exampleId": "swords-v1.1:test:t:d2646a345eeb226974ace073241e40aadb7536d2",
-      "text": "Reuters Holdings PLC said Michael Reupke resigned as general manager to pursue unspecified interests, a move the news organization termed an \"amicable separation.\"  \n\nMr. Reupke, 52 years old and a 27-year Reuters veteran, had been the information-services company's general manager for only six months.",
+      "exampleId": "curated:brighter-future",
+      "text": "The scholarship was described as a path toward a brighter future, though the town still lacked reliable transit.",
       "target": {
-        "text": "interests",
-        "from": 91,
-        "to": 100,
-        "lemma": "interest",
+        "text": "brighter",
+        "from": 49,
+        "to": 57,
+        "lemma": "bright",
+        "pos": "adjective",
+        "grammaticalForm": "comparative"
+      },
+      "candidate": "better",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:still-waiting",
+      "text": "We are still waiting for the signed addendum, so the contractor cannot start.",
+      "target": {
+        "text": "still",
+        "from": 7,
+        "to": 12,
+        "pos": "adverb"
+      },
+      "candidate": "motionless",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "curated:right-answer",
+      "text": "The right answer depends on whether the statute is read as a floor or a ceiling.",
+      "target": {
+        "text": "right",
+        "from": 4,
+        "to": 9,
+        "pos": "adjective"
+      },
+      "candidate": "correct",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:walked-simple",
+      "text": "She walked the last six blocks because the bus had already pulled away from the shelter.",
+      "target": {
+        "text": "walked",
+        "from": 4,
+        "to": 10,
+        "lemma": "walk",
+        "pos": "verb",
+        "grammaticalForm": "past"
+      },
+      "candidate": "hiked",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:ce6860055200d4accfc574fcc61b46975b2588b4",
+      "text": "Bits of leaf mold flew from under his feet as he ran to greet a\n                    friend or a bringer of food. Tasha oohed in awe. I said, \"Frodo's been visiting\n                    you, eh?\"",
+      "target": {
+        "text": "awe",
+        "from": 128,
+        "to": 131,
+        "lemma": "awe",
         "pos": "noun"
       },
-      "candidate": "passion",
+      "candidate": "astonishment",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:a7a27b91ff65f65d019f02e8e56f22d99d961faa",
+      "text": "I stepped up behind him and raised my hands, which almost seemed to be glowing. Then the stake came down into his back and one, two, three strikes with the hammer drove it in. The vampire fell forward and blood began to flow from his mouth.",
+      "target": {
+        "text": "drove",
+        "from": 163,
+        "to": 168,
+        "lemma": "drive",
+        "pos": "verb"
+      },
+      "candidate": "force",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:4e08bade0d7404ce01d70b78577b5a42c4a96a48",
+      "text": "Well, if she didn't pan out, she'd be terminated. Any crew member that would\njeopardize the project was meat. It would be a shame to lose that talent,\nthough.",
+      "target": {
+        "text": "crew",
+        "from": 54,
+        "to": 58,
+        "lemma": "crew",
+        "pos": "noun"
+      },
+      "candidate": "team",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:substantial-improvement",
+      "text": "The committee recorded a substantial improvement in response times after the intake form was shortened.",
+      "target": {
+        "text": "substantial",
+        "from": 25,
+        "to": 36,
+        "pos": "adjective"
+      },
+      "candidate": "considerable",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:9e3f48a9e07fa3b944743e77e91e8022dd40bcde",
+      "text": "A gasp from the psychic broke her silent vigil, and she turned.\n\n\"Results, Harmon?\" she suppressed the surge of annoyance that ran through her as\nshe contemplated the psi's gift of getting all the hot news first.",
+      "target": {
+        "text": "Results",
+        "from": 66,
+        "to": 73,
+        "lemma": "result",
+        "pos": "noun"
+      },
+      "candidate": "conclusion",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:ambiguous-match",
+      "text": "The match lasted longer than anyone expected, and the last point was still being argued after the hall emptied.",
+      "target": {
+        "text": "match",
+        "from": 4,
+        "to": 9,
+        "pos": "noun"
+      },
+      "candidate": "equal",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:4fc9e4bfd128983951663f3902d47d780d2ef1b9",
+      "text": "“Baby, let’s go. It’s been over a week, and I want to dance. Let’s go together, you know you’ll have fun once you get into it.”",
+      "target": {
+        "text": "want",
+        "from": 46,
+        "to": 50,
+        "lemma": "want",
+        "pos": "verb"
+      },
+      "candidate": "wish",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:d85b8b04c3f59ba4b7ed3f733e85360949c84d49",
+      "text": "Karnes was Tibbets' adjutant, the man in charge of writing the\norders and cajoling the transfer to the unit of servicemen\nproficient in bombing, mechanics, ordnance, engineering and\ncommunications. Tibbets picked the names, and Karnes made it\nhappen.\n\n\n   Tibbets hated paperwork.",
+      "target": {
+        "text": "happen",
+        "from": 243,
+        "to": 249,
+        "lemma": "happen",
+        "pos": "verb"
+      },
+      "candidate": "occur",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:walked-past",
+      "text": "She walked the last block in silence, counting the darkened shop windows.",
+      "target": {
+        "text": "walked",
+        "from": 4,
+        "to": 10,
+        "lemma": "walk",
+        "pos": "verb",
+        "grammaticalForm": "past"
+      },
+      "candidate": "strolled",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:a0025f94b46152e1ba36408f35b17103cc7a438a",
+      "text": "Instead, I asked, \"Is he handsome?\" \n                 \"You're jealous.\" \n                 \"A tiny bit.",
+      "target": {
+        "text": "jealous",
+        "from": 62,
+        "to": 69,
+        "lemma": "jealous",
+        "pos": "adjective"
+      },
+      "candidate": "envious",
       "stratum": "reference-positive"
     },
     {
@@ -1269,16 +502,782 @@
       "stratum": "reference-positive"
     },
     {
-      "exampleId": "swords-v1.1:dev:t:7f1d26dea59df9f9cbf34e416ff89ede8e0f9aea",
-      "text": "Kim:\n\t\t\t\tI have completed the invoices for April, May and June and we owe\n\t\t\t\t\tPasadena each month for a total of $3,615,910.62. I am waiting to hear\n\t\t\t\t\tback from Patti on May and June to make sure they are okay with her.",
+      "exampleId": "regression:idiom-kicked",
+      "text": "He kicked the bucket last winter.",
       "target": {
-        "text": "total",
-        "from": 105,
-        "to": 110,
-        "lemma": "total",
+        "text": "kicked",
+        "from": 3,
+        "to": 9,
+        "pos": "verb"
+      },
+      "candidate": "hit",
+      "stratum": "idiom-or-abstain"
+    },
+    {
+      "exampleId": "curated:wasnt-happy",
+      "text": "She wasn't particularly happy with the rewrite, though she admitted the opening scene finally had a pulse.",
+      "target": {
+        "text": "happy",
+        "from": 24,
+        "to": 29,
+        "pos": "adjective"
+      },
+      "candidate": "cheerful",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:43f246ee20109671462eb80a66b92d1afc060d7d",
+      "text": "In return, Gailhaguet told the FBI on Feb. 23 as the Olympics\nwere taking place, Tokhtakhounov asked for Gailhaguet's help in\nrenewing his French visa, which was about to expire.\n\n\n   But when Gailhaguet sought guidance from a French government\nofficial, he was told that \" Tokhtakhounov's money is bad,\" the\naffidavit said.\n\n\n   The federal complaint offers many details of the alleged\nconspiracy, including excerpts from a transcript of the Italian\nwiretaps.",
+      "target": {
+        "text": "sought",
+        "from": 204,
+        "to": 210,
+        "lemma": "seek",
+        "pos": "verb"
+      },
+      "candidate": "pursue",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:flat-growth",
+      "text": "Flat growth is not a crisis if retention is healthy and support load is falling.",
+      "target": {
+        "text": "Flat",
+        "from": 0,
+        "to": 4,
+        "pos": "adjective"
+      },
+      "candidate": "even",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:6618344b2f38ec45038c102eda48ad06331c86e9",
+      "text": "\"Where!\" I demanded, squeezing his throat\n                    until he began jerking his head madly at the sculpture. \n                 I stared at the naked Tasha.",
+      "target": {
+        "text": "began",
+        "from": 71,
+        "to": 76,
+        "lemma": "begin",
+        "pos": "verb"
+      },
+      "candidate": "start",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:raised-concern",
+      "text": "Several nurses raised the same concern: the new form takes longer than the visit itself.",
+      "target": {
+        "text": "raised",
+        "from": 15,
+        "to": 21,
+        "lemma": "raise",
+        "pos": "verb",
+        "grammaticalForm": "past"
+      },
+      "candidate": "voiced",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:e0fb0fb21611e3f6eee1ec1ae2e4ed1294af207c",
+      "text": "From behind him, I could hear something that sounded like a remix of the Cure’s “A Forest”.\n            “I’m here to see Isis. Tell her that Nepthys is here to see her.”",
+      "target": {
+        "text": "see",
+        "from": 117,
+        "to": 120,
+        "lemma": "see",
+        "pos": "verb"
+      },
+      "candidate": "meet",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:7b9fa232418ccc7a93afed1597b7e11b0ca9aa4d",
+      "text": "\"Oh?\" I hoped no one would bring up my last three plays. \n                 \"I must change my subject matter.",
+      "target": {
+        "text": "plays",
+        "from": 50,
+        "to": 55,
+        "lemma": "play",
         "pos": "noun"
       },
-      "candidate": "amount",
+      "candidate": "composition",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:5f46161bf98460c0679879b95ce46c64af05dd92",
+      "text": "I've been thinking about the mindwipe, now two days away. Who said that those\n                    who forget the past are doomed to repeat it? I fear that may be true for me.",
+      "target": {
+        "text": "past",
+        "from": 113,
+        "to": 117,
+        "lemma": "past",
+        "pos": "adjective"
+      },
+      "candidate": "history",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:b24785af77685cc2f44835b20103d520d6ce5120",
+      "text": "“Thanks. It’s very reassuring that I’ll not only be an outsider but a curiosity.”\n            “Nathan, you told me five minutes ago that you would do anything to help Rachel.",
+      "target": {
+        "text": "very",
+        "from": 14,
+        "to": 18,
+        "lemma": "very",
+        "pos": "adverb"
+      },
+      "candidate": "incredibly",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:f82f6203f3879f6dd14c9f678b386372f0aab52c",
+      "text": "I cannot decide what's important. But I\n                    have learned something: writing trivializes. The Tasha who was is not the Tasha\n                    in this file.",
+      "target": {
+        "text": "learned",
+        "from": 65,
+        "to": 72,
+        "lemma": "learn",
+        "pos": "verb"
+      },
+      "candidate": "discover",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:4840e0c76f6c13c0b34dfeae5c64966b8e2bf359",
+      "text": "Tasha and I walked through The Sleeping Flamingo together, and I decided\n                    to buy it. Then -- \n            \n            \n                 This is not easy.",
+      "target": {
+        "text": "Then",
+        "from": 104,
+        "to": 108,
+        "lemma": "then",
+        "pos": "adverb"
+      },
+      "candidate": "suddenly",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:children-plural",
+      "text": "The children waited under the awning until the rain thinned to a mist.",
+      "target": {
+        "text": "children",
+        "from": 4,
+        "to": 12,
+        "lemma": "child",
+        "pos": "noun",
+        "grammaticalForm": "plural"
+      },
+      "candidate": "child",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:eb201055ab373723dea39762c24accd36a373051",
+      "text": "Lilienfeld feels that many clinical psychologists already\nreceive inadequate training in fundamentals such as research design\nand evaluation.\n \n    RxP opponents charge the APA with pushing its\nprescription-privileges agenda without adequately assessing support\nfor it in the field. The 300-member SSCP is the only group within\nthe APA to have taken a formal stance against prescription\nprivileges.",
+      "target": {
+        "text": "adequately",
+        "from": 233,
+        "to": 243,
+        "lemma": "adequately",
+        "pos": "adverb"
+      },
+      "candidate": "satisfactorily",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:9ae17c1a55151f4301ddf6ed76ab0d93ae112a3c",
+      "text": "A confessional too beaten-up to have been sold was shaking in a way that suggested activity inside, and where the pews had been taken out, a couple hundred people were testifying to the DJ’s moving sermon.\n            Rachel stepped forward into the crowd while I took a moment to drink in the ceiling’s blue-lit, shadowed vault and the light-catching haze from who-knows-what rising between the DJ and the crowd. There was a terrific echo, each beat reverberating inside of the next, and the old stained-glass windows rattled in their frames.",
+      "target": {
+        "text": "forward",
+        "from": 233,
+        "to": 240,
+        "lemma": "forward",
+        "pos": "adverb"
+      },
+      "candidate": "forth",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:last-week",
+      "text": "Last week the same query returned in under a second; today it times out.",
+      "target": {
+        "text": "Last",
+        "from": 0,
+        "to": 4,
+        "pos": "adjective"
+      },
+      "candidate": "Final",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:8a7dfbf4f1a0511102997155edee304d409f10a5",
+      "text": "He accents the illusion of reality --I paraphrase his entry in La\n                    Enciclopedia Humanica --by doing life-size scenes in \"the full round,\" never the\n                    easier frontal or three-quarters view. Moreover, he never did portraits of\n                    famous people; his works were therefore the reality and could never be compared\n                    to it. As is typical of his school, his pieces are sealed in stopboxes.",
+      "target": {
+        "text": "therefore",
+        "from": 312,
+        "to": 321,
+        "lemma": "therefore",
+        "pos": "adverb"
+      },
+      "candidate": "consequently",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:88a0d6d8c2b3232c5a5fc9161ae4c219150d30c4",
+      "text": "“Roll up your sleeves,” she told me. She opened the bowl and carefully, gingerly brought out a fat, dripping leech. It must have been larger than my finger.",
+      "target": {
+        "text": "leech",
+        "from": 109,
+        "to": 114,
+        "lemma": "leech",
+        "pos": "noun"
+      },
+      "candidate": "bloodsucker",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:2e04687c17536fac23a01821f16328f611bd1709",
+      "text": "New York-based POP Radio provides, through a national, in-store network, a customized music, information and advertising service which simulates live radio. Heritage owns and operates television and radio stations and in-store advertising and promotion programs.",
+      "target": {
+        "text": "radio",
+        "from": 199,
+        "to": 204,
+        "lemma": "radio",
+        "pos": "noun"
+      },
+      "candidate": "broadcasting",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:873f5cd3528e97190b6e66a16e99cf9a3477a2d0",
+      "text": "Her wrist, when I grabbed it, was smooth and strong and warm\n                    in my fingers. \"I'll take it. Exactly as it is.\"",
+      "target": {
+        "text": "take",
+        "from": 102,
+        "to": 106,
+        "lemma": "take",
+        "pos": "verb"
+      },
+      "candidate": "accept",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:light-bag",
+      "text": "Pack a light bag; the last mile to the cabin is a steep trail with no carts.",
+      "target": {
+        "text": "light",
+        "from": 7,
+        "to": 12,
+        "pos": "adjective"
+      },
+      "candidate": "lightweight",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:9af811baaefe7ffadf9f55beedc2e5e9728a5494",
+      "text": "I\n                    once had a neighbor who played it constantly, loudly, and badly, so I thought I\n                    knew it better. Malaquez tried to mediate, but I saw him as siding with Tasha.\n                    So, I think, did she.",
+      "target": {
+        "text": "tried",
+        "from": 147,
+        "to": 152,
+        "lemma": "try",
+        "pos": "verb"
+      },
+      "candidate": "attempt",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:e3d37e873250b881d5330dc2b8a3377dffb3d202",
+      "text": "Ballot questions range from a Maine initiative on banning Cruise missiles to a referendum on increasing the North Dakota income tax.  \n\nBallot watchers say attention already is focused on the 1990 elections. In California, two petition drives for next year's election are \"essentially finished,\" says David Schmidt, author of \"Citizen Lawmakers.\"",
+      "target": {
+        "text": "attention",
+        "from": 156,
+        "to": 165,
+        "lemma": "attention",
+        "pos": "noun"
+      },
+      "candidate": "awareness",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:836fbefdd9c066a05f78086f8910fc96cc9e454c",
+      "text": "Her voice had grown quiet, and I began to feel some guilt.\n                    I had, it is true, told her that we needed other company than our own. I said\n                    this from years of learning that romances consume themselves without other fuel.",
+      "target": {
+        "text": "other",
+        "from": 122,
+        "to": 127,
+        "lemma": "other",
+        "pos": "adjective"
+      },
+      "candidate": "separate",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:ac6dd28066c5f4295c924c0eca8e8d8db8ca4958",
+      "text": "Emil asked, \"You're all right?\" I muttered something he must have interpreted as\n                    assent. They both walked up to Emil's home while I watched the scarlet moonlight\n                    ripple on distant waves.",
+      "target": {
+        "text": "interpreted",
+        "from": 66,
+        "to": 77,
+        "lemma": "interpret",
+        "pos": "verb"
+      },
+      "candidate": "construe",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:7f83d3328eb35225d14fc1b24b03c364d21d8cf8",
+      "text": "Ralston attributed its fourth-quarter slump partly to higher costs of ingredients in the pet food business as well as competitive pressures, which required higher advertising spending. For the year, pet food volume was flat, the company said.  \n\nIts cereal division realized higher operating profit on volume increases, but also spent more on promotion.",
+      "target": {
+        "text": "flat",
+        "from": 219,
+        "to": 223,
+        "lemma": "flat",
+        "pos": "adjective"
+      },
+      "candidate": "stagnant",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:fair-hearing",
+      "text": "A fair hearing requires the same packet for both sides, not a summary written after the fact.",
+      "target": {
+        "text": "fair",
+        "from": 2,
+        "to": 6,
+        "pos": "adjective"
+      },
+      "candidate": "impartial",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:interest-loan",
+      "text": "The interest on the bridge loan would erase the savings from shipping a month earlier.",
+      "target": {
+        "text": "interest",
+        "from": 4,
+        "to": 12,
+        "pos": "noun"
+      },
+      "candidate": "curiosity",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "curated:early-draft",
+      "text": "An early draft treated the human labels as exhaustive, which made recall look worse than the product experience.",
+      "target": {
+        "text": "early",
+        "from": 3,
+        "to": 8,
+        "pos": "adjective"
+      },
+      "candidate": "initial",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:b2ef6fc9298d58a77bd5823673c8553be0186e6b",
+      "text": "If that was Malaquez's work, it\n                    was a very minor effort. But then, I was in no mood to consider art. I only\n                    wanted to despise the man who had slept with my lover.",
+      "target": {
+        "text": "art",
+        "from": 116,
+        "to": 119,
+        "lemma": "art",
+        "pos": "noun"
+      },
+      "candidate": "artwork",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:7019271b02818ee39462f889554c411abc651259",
+      "text": "In national over-the-counter trading yesterday, POP plunged $4 to $14.75.  \n\nThe preferred stock, which would have a dividend rate of $1.76 a year, would be convertible into Heritage common at a rate of four common shares for each preferred. New York-based POP Radio provides, through a national, in-store network, a customized music, information and advertising service which simulates live radio.",
+      "target": {
+        "text": "convertible",
+        "from": 157,
+        "to": 168,
+        "lemma": "convertible",
+        "pos": "adjective"
+      },
+      "candidate": "adjustable",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:4993fd5248b7d9ac839eba895fb4f881d7f0d237",
+      "text": "He didn’t look very surprised. “Anyway, this is the dance floor, man. Good luck.”",
+      "target": {
+        "text": "dance",
+        "from": 52,
+        "to": 57,
+        "lemma": "dance",
+        "pos": "noun"
+      },
+      "candidate": "dancing",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:0b7a2575d14a7bb2f72f478d4604bd881d2eee41",
+      "text": "In the year-ago quarter, the company reported net income of $1.9 million, or 29 cents a share. The company also adopted an anti-takeover plan.",
+      "target": {
+        "text": "also",
+        "from": 107,
+        "to": 111,
+        "lemma": "also",
+        "pos": "adverb"
+      },
+      "candidate": "additionally",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:academic-caution",
+      "text": "The authors urge academic caution: the correlation is interesting, but the causal claim is not yet earned.",
+      "target": {
+        "text": "caution",
+        "from": 26,
+        "to": 33,
+        "pos": "noun"
+      },
+      "candidate": "warning-sign",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:75066cd9c79fdb61463212eca392171031b4b4a1",
+      "text": "“I’ve looked into it a little, and I do think we might be dealing with one of them. Have you seen anyone like that in your club?”\n            “Not that I can remember, man.",
+      "target": {
+        "text": "seen",
+        "from": 93,
+        "to": 97,
+        "lemma": "see",
+        "pos": "verb"
+      },
+      "candidate": "notice",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:e6db4dc37a84e26e9b43592d80f609a1ca23bd6e",
+      "text": "A Russian accused of being in organized crime was arrested in\nItaly on Wednesday on an American complaint that he conspired to\nfix the pairs figure skating and ice dancing competitions at the\nrecent Salt Lake Winter Olympics, which were dominated by the\nsport's judging scandals.\n\n\n   The Russian, Alimzhan Tokhtakhounov, who was arrested by the\nItalian authorities at his resort home in Forte dei Marmi, appeared\nto have a singular motivation for rigging the competitions: getting\na visa to return to France, where he once lived.\n\n\n   The federal prosecutor in Manhattan alleged in a criminal\ncomplaint that Tokhtakhounov had conceived and directed a scheme\nwith a second man alleged to be in the Russian mob and a member of\nthe Russian Skating Federation to secure a gold medal for the top\nRussian pairs skaters and for the top French ice dancers, one of\nwhom is a Russian.",
+      "target": {
+        "text": "getting",
+        "from": 474,
+        "to": 481,
+        "lemma": "get",
+        "pos": "verb"
+      },
+      "candidate": "secure",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:b8056d6481572e011d50242f84fe2489cb9c45ce",
+      "text": "And the tiniest chance of\n                    all: she would blink as if I had just materialized in Emil's bedroom, and then\n                    she would laugh and tell me that she was going to be immortal. \n                 As I put my hand on the impervious surface of Tasha's stopbox, I heard Malaquez\n                    run for the door. \n                 It is strange to know that we can do acts of unrepayable kindness to those we\n                    should hate.",
+      "target": {
+        "text": "run",
+        "from": 326,
+        "to": 329,
+        "lemma": "run",
+        "pos": "verb"
+      },
+      "candidate": "bolt",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:draft-window",
+      "text": "A cold draft from the window made the candles lean toward the manuscript.",
+      "target": {
+        "text": "draft",
+        "from": 7,
+        "to": 12,
+        "pos": "noun"
+      },
+      "candidate": "breeze",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:a26a8cc80b996b1ba19ff6afbad7a91bdec1d152",
+      "text": "\"I should go in first. To prepare her.\" \n                 I smiled.",
+      "target": {
+        "text": "prepare",
+        "from": 26,
+        "to": 33,
+        "lemma": "prepare",
+        "pos": "verb"
+      },
+      "candidate": "prep",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:dev:t:40a99f0b439ae3973360edb6765571ed7e34ef17",
+      "text": "Iraq has been under economic sanctions since the war ended, which some\n\t\t\t\tsay have thwarted the country's ability to recover from the devastation\n\t\t\t\tof the bombing campaign.\n\t\t\tThe Persian Gulf War destroyed much of the country's medical\n\t\t\t\tinfrastructure, according to a report by the World Health Organization.\n\t\t\t\tIn 1996 the WHO found that much of the population existed in a state of\n\t\t\t\t``semi starvation.''",
+      "target": {
+        "text": "destroyed",
+        "from": 200,
+        "to": 209,
+        "lemma": "destroy",
+        "pos": "verb"
+      },
+      "candidate": "damage",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:almost-finished",
+      "text": "The migration is almost finished, but the last replica is still catching up.",
+      "target": {
+        "text": "almost",
+        "from": 17,
+        "to": 23,
+        "pos": "adverb"
+      },
+      "candidate": "nearly",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:same-lemma",
+      "text": "The same lemma can demand opposite replacements once the surrounding construction changes.",
+      "target": {
+        "text": "same",
+        "from": 4,
+        "to": 8,
+        "pos": "adjective"
+      },
+      "candidate": "identical",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:9a5e286322ad20d11e4e74c765967cf5e5c5a98a",
+      "text": "\"I\n                    did not expect you --\" \n                 \"So early?\" \n                 \" --on time.",
+      "target": {
+        "text": "early",
+        "from": 68,
+        "to": 73,
+        "lemma": "early",
+        "pos": "adjective"
+      },
+      "candidate": "soon",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:free-time",
+      "text": "She kept one evening free in case the interview ran long.",
+      "target": {
+        "text": "free",
+        "from": 21,
+        "to": 25,
+        "pos": "adjective"
+      },
+      "candidate": "open",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:3abdc1da5e33dcd3dd4dd3e58ff4c4af4172e99e",
+      "text": "Previously, it offered $13.65 a share in cash, or $29 million.  \n\nThe El Paso, Texas, maker of Western boots and leather accessories said the preferred stock would accrue dividends at a 12% rate, but wouldn't be paid for the first two years. The stock would be redeemed in five years, subject to terms of the surviving company's debt.",
+      "target": {
+        "text": "first",
+        "from": 225,
+        "to": 230,
+        "lemma": "first",
+        "pos": "adjective"
+      },
+      "candidate": "initial",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:strongest-argument",
+      "text": "Her strongest argument was not the chart, but the quiet testimony from the night-shift nurses.",
+      "target": {
+        "text": "strongest",
+        "from": 4,
+        "to": 13,
+        "lemma": "strong",
+        "pos": "adjective",
+        "grammaticalForm": "superlative"
+      },
+      "candidate": "best",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:17a3322073dc60f1d186dfe1d53fcd9abd8c4a9d",
+      "text": "The\n                    following events may indicate otherwise. \n                 In fine tourist tradition, most homes on Vega IV are named. Mine was The\n                    Sleeping Flamingo, and its outer walls were coral pink.",
+      "target": {
+        "text": "most",
+        "from": 110,
+        "to": 114,
+        "lemma": "most",
+        "pos": "adjective"
+      },
+      "candidate": "many",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:mean-unkind",
+      "text": "It was a mean remark, tossed off as a joke, and the room went quiet around it.",
+      "target": {
+        "text": "mean",
+        "from": 9,
+        "to": 13,
+        "pos": "adjective"
+      },
+      "candidate": "unkind",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:match-game",
+      "text": "They watched the match from the kitchen, turning the volume down whenever the baby stirred.",
+      "target": {
+        "text": "match",
+        "from": 17,
+        "to": 22,
+        "pos": "noun"
+      },
+      "candidate": "game",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:ed7487d74b9ff33db428e6cadb71ac3946bf1b02",
+      "text": "The part of my mind that remembered four months in NorAm during the Great\n                    Cleaning sent me rolling across the floor. Malaquez was not prepared for me to\n                    react so quickly, or perhaps he waited too long for an expression I would not\n                    have, a gesture I would not make, a poignant moment of repentence, wonder,\n                    despair, or love. Had he been faster, he could have had rage.",
+      "target": {
+        "text": "too",
+        "from": 232,
+        "to": 235,
+        "lemma": "too",
+        "pos": "adverb"
+      },
+      "candidate": "inordinately",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:ceb80fcbd5574b4bf5e3eacd11c70de37425eeb5",
+      "text": "Her brows drew\n                    together, creasing the lovely, caramel-colored skin around her eyes and showing\n                    the pattern for an old woman's wrinkles on her forehead. Her lower lip (a trifle\n                    too narrow for her face, perhaps her only physical flaw) thrust forward slightly\n                    as she started to speak. She caught herself, slid her jaw infinitesimally back\n                    into place, and said, \"You don't like it?\"",
+      "target": {
+        "text": "flaw",
+        "from": 287,
+        "to": 291,
+        "lemma": "flaw",
+        "pos": "noun"
+      },
+      "candidate": "weakness",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:d49ff43ea3777307c2f5dbc9c35759fe519ef7d2",
+      "text": "\"If the cartel succeeds in blackmailing the Colombian authorities into negotiations, the cartel will be in control and Fidel can exploit his past relationships with them,\" he told the Journal's David Asman recently.\n\nThe struggle against the drug lords in Colombia will be a near thing.\nThis week, the government arrested Jose Abello Silva, said to be the fourth-ranking cartel leader.",
+      "target": {
+        "text": "struggle",
+        "from": 221,
+        "to": 229,
+        "lemma": "struggle",
+        "pos": "noun"
+      },
+      "candidate": "fight",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:288b94f02f153614ee0dc6474368f2e15ddff00c",
+      "text": "\"Noriega has closed every independent newspaper, radio and television station and arrested, tortured or forced into exile a long list of reporters,\" the statement declared.\n\nIt added: \"In Cuba, public enemy No. 1 of press freedoms in the hemisphere, repression of journalists both Cuban and foreign is worse than ever.\"\nAnd in Nicaragua, promises of press freedom by the Sandinistas \"have not materialized.\"",
+      "target": {
+        "text": "press",
+        "from": 216,
+        "to": 221,
+        "lemma": "press",
+        "pos": "noun"
+      },
+      "candidate": "journalist",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:light-pack-extra",
+      "text": "Pack a light bag; the last mile to the cabin is a steep unmarked trail.",
+      "target": {
+        "text": "light",
+        "from": 7,
+        "to": 12,
+        "pos": "adjective"
+      },
+      "candidate": "small",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:74c737504674670ffe053a972a93173a4f44cca6",
+      "text": "Tiny Tots Inc., Campbell, Calif., says business is up 35% in the past year. \"We're gaining 1,200 new customers each week,\" says Jack Mogavero of General Health Care Corp., Piscataway, N.J. In Syracuse, N.Y., DyDee Service's new marketing push stresses environmental awareness. Among its new customers: day-care centers that previously spurned the service.",
+      "target": {
+        "text": "push",
+        "from": 238,
+        "to": 242,
+        "lemma": "push",
+        "pos": "noun"
+      },
+      "candidate": "effort",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:e9a94e8b0afeef2a18cea4b44a4bb26782dbc24a",
+      "text": "In composite trading on the New York Stock Exchange, Telerate shares closed at $19.50, up 12.5 cents.  \n\nTelerate provides an electronic financial information network. Dow Jones publishes The Wall Street Journal, Barron's magazine, and community newspapers and operates financial news services and computer data bases.",
+      "target": {
+        "text": "provides",
+        "from": 114,
+        "to": 122,
+        "lemma": "provide",
+        "pos": "verb"
+      },
+      "candidate": "supply",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:0af4cba1613a3166b3a93d57756ff9b254aee0ce",
+      "text": "Telerate's two independent directors have rejected the offer as inadequate. In composite trading on the New York Stock Exchange, Telerate shares closed at $19.50, up 12.5 cents.  \n\nTelerate provides an electronic financial information network.",
+      "target": {
+        "text": "composite",
+        "from": 79,
+        "to": 88,
+        "lemma": "composite",
+        "pos": "adjective"
+      },
+      "candidate": "total",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:patient-noun",
+      "text": "The patient asked for the imaging report in writing, not another verbal summary in the hallway.",
+      "target": {
+        "text": "patient",
+        "from": 4,
+        "to": 11,
+        "pos": "noun"
+      },
+      "candidate": "calm",
+      "stratum": "misleading"
+    },
+    {
+      "exampleId": "curated:creative-solution",
+      "text": "The creative solution was to print the missing figure as a foldout rather than shrink the surrounding text.",
+      "target": {
+        "text": "creative",
+        "from": 4,
+        "to": 12,
+        "pos": "adjective"
+      },
+      "candidate": "inventive",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "swords-v1.1:test:t:1596e26dc79e465ad398818ed2099460e1e86a4e",
+      "text": "Under the plan, unsecured creditors, who are owed about $430 million, would receive about $92 million, or 21 cents for each dollar they are owed. In addition, they will receive stock in the reorganized company, which will be named Ranger Industries Inc. After these payments, about $225,000 will be available for the 20 million common shares outstanding.",
+      "target": {
+        "text": "addition",
+        "from": 149,
+        "to": 157,
+        "lemma": "addition",
+        "pos": "noun"
+      },
+      "candidate": "conjunction",
+      "stratum": "reference-positive"
+    },
+    {
+      "exampleId": "curated:ran-business",
+      "text": "For nine years she ran a neighborhood clinic that stayed open late for warehouse workers coming off the second shift.",
+      "target": {
+        "text": "ran",
+        "from": 19,
+        "to": 22,
+        "lemma": "run",
+        "pos": "verb",
+        "grammaticalForm": "past"
+      },
+      "candidate": "operated",
       "stratum": "reference-positive"
     }
   ],

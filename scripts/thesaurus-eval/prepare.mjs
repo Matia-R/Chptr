@@ -1,4 +1,8 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+
+function awaitImport(path) {
+  return readFileSync(path, "utf8");
+}
 
 import { parseArgs, flagNumber, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
 import { readJsonl, writeJson, writeJsonl } from "../../src/lib/thesaurus/eval/io.ts";
@@ -14,29 +18,61 @@ import {
 const { flags } = parseArgs(process.argv.slice(2));
 const version = flagString(flags, "version", "v1");
 const seed = flagNumber(flags, "seed", 20261223) ?? 20261223;
-const outDir = flagString(flags, "out", `data/thesaurus-eval/${version}`);
+const organicPath = flagString(flags, "organic");
+const explicitOut = flagString(flags, "out");
+const outDir =
+  explicitOut ??
+  (organicPath
+    ? ".cache/thesaurus-eval/datasets/organic-v1"
+    : `data/thesaurus-eval/${version}`);
 
-const swords = existsSync(".cache/thesaurus-eval/imported/swords.jsonl")
-  ? readJsonl(".cache/thesaurus-eval/imported/swords.jsonl")
-  : [];
+const swordsPath = ".cache/thesaurus-eval/imported/swords.jsonl";
+const snapshotPath = `${outDir}/examples.jsonl`;
+const swords = existsSync(swordsPath) ? readJsonl(swordsPath) : [];
 const generated = existsSync(".cache/thesaurus-eval/generated/examples.jsonl")
   ? readJsonl(".cache/thesaurus-eval/generated/examples.jsonl")
   : [];
-const organic = flagString(flags, "organic")
-  ? readJsonl(flagString(flags, "organic"))
-  : existsSync("data/thesaurus-eval/organic.jsonl")
-    ? readJsonl("data/thesaurus-eval/organic.jsonl")
-    : [];
+const organic = organicPath ? readJsonl(organicPath) : [];
 
-const curated = curatedExamples();
-const examples = [...swords, ...generated, ...curated, ...organic];
+let examples;
+if (organicPath && !swords.length && existsSync(snapshotPath)) {
+  const baseline = readJsonl(snapshotPath);
+  const byId = new Map(baseline.map((example) => [example.id, example]));
+  for (const example of organic) {
+    const previous = byId.get(example.id);
+    if (previous && JSON.stringify(previous) !== JSON.stringify(example)) {
+      throw new Error(`Conflicting organic example ${example.id}`);
+    }
+    byId.set(example.id, example);
+  }
+  examples = [...byId.values()];
+} else {
+  if (!swords.length && existsSync(`data/thesaurus-eval/${version}/examples.jsonl`)) {
+    throw new Error(
+      "Refusing to rebuild the frozen snapshot without .cache/thesaurus-eval/imported/swords.jsonl.",
+    );
+  }
+  examples = [...swords, ...generated, ...curatedExamples(), ...organic];
+}
+
 const validation = validateDataset(examples);
 if (validation.issues.length) {
   console.error(validation.issues.slice(0, 20));
   throw new Error(`Dataset validation failed with ${validation.issues.length} issues`);
 }
 
-const partitions = partitionExamples(examples, { version, seed });
+const partitions =
+  organicPath && existsSync(`${outDir}/partitions.json`) && !swords.length
+    ? JSON.parse(readFileSync(`${outDir}/partitions.json`, "utf8"))
+    : partitionExamples(examples, { version, seed });
+if (organicPath && !swords.length) {
+  for (const example of examples) {
+    if (!partitions.assignments[example.id]) {
+      partitions.assignments[example.id] = "train";
+      partitions.groups[example.id] = [example.id];
+    }
+  }
+}
 const regression = regressionExamples();
 for (const example of regression) partitions.assignments[example.id] = "regression";
 
@@ -58,7 +94,7 @@ writeJson(`${outDir}/manifest.json`, {
   sources: {
     swords: swords.length,
     generated: generated.length,
-    curated: curated.length,
+    curated: curatedExamples().length,
     organic: organic.length,
     regression: regression.length,
   },
@@ -76,8 +112,9 @@ writeJson(`${outDir}/manifest.json`, {
     "Held-out test examples must not be used to tune ranking or filtering.",
     "SemEval-2007 LS is importable locally but omitted from the committed snapshot because redistribution terms are unclear.",
     "CoInCo can be imported as an optional subset; SWORDS already reannotates a CoInCo sample with denser judgments.",
-    "Organic examples are added incrementally from the development inspector export.",
+    "Organic examples stay in a private cache directory unless --out names another destination. Do not commit unpublished document sentences.",
     "Curated coverage examples fill linguistic categories that SWORDS does not label, and remain until LLM generation is available.",
+    "Sparse SWORDS reference lists are not treated as contextual ambiguity.",
   ],
 });
 writeJson(`${outDir}/coverage.json`, {
@@ -90,5 +127,10 @@ console.log("wrote", outDir, {
   examples: examples.length,
   regression: regression.length,
   partitions: counts,
-  sources: { swords: swords.length, generated: generated.length, curated: curated.length, organic: organic.length },
+  sources: {
+    swords: swords.length,
+    generated: generated.length,
+    curated: curatedExamples().length,
+    organic: organic.length,
+  },
 });

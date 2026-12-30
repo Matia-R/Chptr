@@ -13,6 +13,7 @@ for (const file of files) {
   const batchId = file.replace(".judgments.jsonl", "");
   const batch = JSON.parse(readFileSync(join(dir, `${batchId}.json`), "utf8"));
   const expected = new Set(batch.items.map((item) => item.itemId));
+  const candidates = new Map(batch.items.map((item) => [item.itemId, item.candidate]));
   const seen = new Set();
   const lines = readFileSync(join(dir, file), "utf8")
     .split("\n")
@@ -28,6 +29,9 @@ for (const file of files) {
       continue;
     }
     if (!expected.has(row.itemId)) errors.push(`${file}: unexpected ${row.itemId}`);
+    else if (row.candidate !== candidates.get(row.itemId)) {
+      errors.push(`${file}: candidate mismatch ${row.itemId}`);
+    }
     if (seen.has(row.itemId)) errors.push(`${file}: duplicate ${row.itemId}`);
     seen.add(row.itemId);
     const scores = row.scores ?? {};

@@ -2,18 +2,19 @@ import { existsSync, writeFileSync } from "node:fs";
 
 import {
   parseArgs,
-  flagNumber,
+  flagInteger,
   flagString,
 } from "../../src/lib/thesaurus/eval/cli.ts";
 import {
+  assertTuningSelection,
   parseExampleIds,
   selectExamples,
 } from "../../src/lib/thesaurus/eval/dataset.ts";
 import {
   buildDiagnosticReport,
-  loadCachedJudgments,
   renderDiagnosticMarkdown,
 } from "../../src/lib/thesaurus/eval/diagnose.ts";
+import { judgmentsForExamples } from "../../src/lib/thesaurus/eval/report.ts";
 import {
   readJson,
   readJsonl,
@@ -26,27 +27,33 @@ const runDir = flagString(flags, "run");
 if (!runDir) throw new Error("--run is required");
 const datasetDir = flagString(flags, "dataset", "data/thesaurus-eval/v1");
 const partition = flagString(flags, "partition", "validation");
-if (partition === "test") {
-  throw new Error("Refusing to diagnose the held-out test partition.");
-}
 const exampleIds = parseExampleIds(flagString(flags, "example-ids"));
 const dataset = selectExamples({ dir: datasetDir, partition, exampleIds });
+assertTuningSelection({
+  partition,
+  selected: dataset.selected,
+  assignments: dataset.partitions.assignments,
+});
 const results = readJsonl(`${runDir}/results.jsonl`);
 const cachePath = flagString(
   flags,
   "judgments",
   ".cache/thesaurus-eval/judgments/cache.jsonl",
 );
-const judgments = existsSync(cachePath)
-  ? loadCachedJudgments(readJsonl(cachePath))
+const usingCache = existsSync(cachePath);
+const judgmentRows = usingCache
+  ? readJsonl(cachePath)
   : existsSync(`${runDir}/judgments.jsonl`)
     ? readJsonl(`${runDir}/judgments.jsonl`)
     : [];
+const judgments = judgmentsForExamples(dataset.selected, judgmentRows, {
+  requireKey: true,
+});
 const manifest = existsSync(`${runDir}/manifest.json`)
   ? readJson(`${runDir}/manifest.json`)
   : null;
 const suggestionLimit =
-  flagNumber(flags, "suggestion-limit") ??
+  flagInteger(flags, "suggestion-limit") ??
   (typeof manifest?.config?.suggestionLimit === "number"
     ? manifest.config.suggestionLimit
     : 8);
@@ -64,8 +71,11 @@ report.completeness.inferenceCache = {
   rows: inferenceRows.length,
   uniqueKeys: inferenceKeys.size,
   duplicateKeys: inferenceRows.length - inferenceKeys.size,
-  modelStrategyResults: results.filter((row) => row.strategy !== "baseline")
-    .length,
+  modelStrategyResults: results.filter(
+    (row) =>
+      row.strategy !== "baseline" &&
+      dataset.selected.some((example) => example.id === row.exampleId),
+  ).length,
   note: "Inference cache rows are reusable masked-model scores. Duplicate keys can appear when a lookup was recomputed and appended.",
 };
 const { examples, ...summary } = report;

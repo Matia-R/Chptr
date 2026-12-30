@@ -1,6 +1,6 @@
 import { parseArgs, flagString, flagNumber } from "../../src/lib/thesaurus/eval/cli.ts";
-import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
-import { readJsonl, writeJson } from "../../src/lib/thesaurus/eval/io.ts";
+import { assertTuningSelection, selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
+import { readJsonl, readOptionalJsonl, writeJson } from "../../src/lib/thesaurus/eval/io.ts";
 import {
   judgmentsFromCache,
   prepareSemanticPools,
@@ -11,8 +11,14 @@ import { loadDictionary } from "../../src/lib/thesaurus/eval/runner.ts";
 import { loadSemanticAssets } from "../../src/lib/thesaurus/mlm/semantic-assets.ts";
 
 const { flags } = parseArgs(process.argv.slice(2));
-if (flagString(flags, "partition", "validation") === "test") {
-  throw new Error("Refusing to report the held-out test partition.");
+{
+  const partition = flagString(flags, "partition", "validation");
+  const requested = selectExamples({ partition });
+  assertTuningSelection({
+    partition,
+    selected: requested.selected,
+    assignments: requested.partitions.assignments,
+  });
 }
 
 const assets = await loadSemanticAssets();
@@ -22,6 +28,11 @@ if (!assets.vocab || !assets.embeddings || !assets.antonyms) {
 
 function loadPartition(partition, runDir) {
   const dataset = selectExamples({ partition });
+  assertTuningSelection({
+    partition,
+    selected: dataset.selected,
+    assignments: dataset.partitions.assignments,
+  });
   const results = readJsonl(`${runDir}/results.jsonl`);
   const candidatesByExample = new Map(
     results.map((row) => [
@@ -65,14 +76,14 @@ const report = evaluateContextualExperiment({
       ".cache/thesaurus-eval/contextual/validation.jsonl",
     ),
   ),
-  trainNli: readJsonl(
+  trainNli: readOptionalJsonl(
     flagString(
       flags,
       "train-nli",
       ".cache/thesaurus-eval/contextual/train-top20-nli.jsonl",
     ),
   ),
-  validationNli: readJsonl(
+  validationNli: readOptionalJsonl(
     flagString(
       flags,
       "validation-nli",

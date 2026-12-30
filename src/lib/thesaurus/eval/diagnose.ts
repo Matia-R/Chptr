@@ -1,4 +1,5 @@
 import { isSevereSemanticError, isUseful } from "./classify.ts";
+import { evaluationReferences } from "./references.ts";
 import {
   indexJudgments,
   pairedBinaryDifference,
@@ -125,17 +126,26 @@ function evaluateLists(options: {
   for (const example of options.examples) {
     const row = options.lists.get(example.id) ?? {
       suggestions: [],
-      incomplete: false,
+      incomplete: true,
     };
     if (row.incomplete) incompleteExamples += 1;
+    else if (
+      row.suggestions.some(
+        (candidate) =>
+          judgedUseful(options.judgments, example.id, candidate) == null,
+      )
+    ) {
+      incompleteExamples += 1;
+    }
     const suggestions = row.suggestions;
     suggestionCounts.push(suggestions.length);
-    if (!suggestions.length) abstained += 1;
-    else returned += 1;
+    if (!row.incomplete && !suggestions.length) abstained += 1;
+    else if (suggestions.length) returned += 1;
 
     const flags = suggestions.map((candidate) =>
       judgedUseful(options.judgments, example.id, candidate),
     );
+    const unresolved = flags.some((flag) => flag == null);
     const usefulFlags = flags.map((flag) => flag === true);
     const usefulCount = usefulFlags.filter(Boolean).length;
     usefulCounts.push(usefulCount);
@@ -149,7 +159,7 @@ function evaluateLists(options: {
       top3Uncond += 1;
       if (suggestions.length) top3Cond += 1;
     }
-    if (suggestions.length) {
+    if (suggestions.length && !unresolved) {
       precision.push(usefulCount / suggestions.length);
       const top3 = suggestions.slice(0, 3);
       precision3.push(
@@ -201,7 +211,7 @@ function currentLists(
       example.id,
       {
         suggestions: byId.get(example.id)?.suggestions ?? [],
-        incomplete: false,
+        incomplete: !byId.has(example.id),
       },
     ]),
   );
@@ -265,10 +275,10 @@ function referenceRecall(
   example: EvaluationExample,
   surfaces: string[],
 ): number | null {
-  const refs = example.references?.replacements ?? [];
+  const refs = evaluationReferences(example);
   if (!refs.length) return null;
-  const pool = new Set(surfaces.map((item) => item.toLowerCase()));
-  return refs.filter((item) => pool.has(item.toLowerCase())).length / refs.length;
+  const pool = new Set(surfaces);
+  return refs.filter((item) => pool.has(item)).length / refs.length;
 }
 
 export function attributeFailures(options: {
@@ -332,7 +342,13 @@ export function attributeFailures(options: {
     if (unsuitableAbove) tags.push("ranking");
   }
   if (unsuitableInList > 0) tags.push("filtering");
-  if (suggestions.length > 0 && usefulInList === 0) tags.push("abstention");
+  const listFullyJudged = suggestions.every(
+    (candidate) =>
+      judgedUseful(options.judgments, options.example.id, candidate) != null,
+  );
+  if (suggestions.length > 0 && usefulInList === 0 && listFullyJudged) {
+    tags.push("abstention");
+  }
   if (
     suggestions.length === 0 &&
     ((complete && pool.useful > 0) || (!complete && pool.useful > 0))
@@ -529,13 +545,17 @@ export function buildDiagnosticReport(options: {
 }) {
   const suggestionLimit = options.suggestionLimit ?? 8;
   const judgments = indexJudgments(options.judgments);
+  const selectedIds = new Set(options.examples.map((example) => example.id));
+  const selectedResults = options.results.filter((row) =>
+    selectedIds.has(row.exampleId),
+  );
   const strategies =
     options.strategies ??
-    [...new Set(options.results.map((row) => row.strategy))];
+    [...new Set(selectedResults.map((row) => row.strategy))];
   const resultsByStrategy = new Map(
     strategies.map((strategy) => [
       strategy,
-      options.results.filter((row) => row.strategy === strategy),
+      selectedResults.filter((row) => row.strategy === strategy),
     ]),
   );
 
@@ -629,7 +649,7 @@ export function buildDiagnosticReport(options: {
     unjudged: uniqueEligible.size - uniqueEligibleJudged.size,
   };
   for (const example of options.examples) {
-    for (const replacement of example.references?.replacements ?? []) {
+    for (const replacement of evaluationReferences(example)) {
       if (replacement === example.target.text) {
         completeness.references.skippedOriginal += 1;
         continue;
@@ -720,7 +740,7 @@ export function buildDiagnosticReport(options: {
       lists: oracleLists({
         kind,
         examples: options.examples,
-        results: options.results,
+        results: selectedResults,
         unionByExample,
         judgments,
         suggestionLimit,
@@ -1185,7 +1205,7 @@ export function buildDiagnosticReport(options: {
       target: example.target,
       categories: example.categories,
       expectedBehavior: example.expectedBehavior ?? "suggest",
-      references: example.references?.replacements ?? [],
+      references: evaluationReferences(example),
       unionOracle: buildOracleSuggestions({
         kind: "union-pool-rank-filter",
         exampleId: example.id,
@@ -1341,12 +1361,25 @@ function recommendNextInvestment(input: {
       `Oracle ceilings are incomplete: ${input.completeness.uniqueEligible.unjudged} eligible candidates are still unjudged and are excluded from usefulness counts.`,
     );
   }
-  priorities.push(
-    `Coverage is limited by retrieval. Perfect ranking and filtering of the baseline eligible pool raise useful coverage only from ${pct(currentUseful)} to ${pct(filterCeiling)}. ${zeroUseful ?? "Some"} validation examples have no useful eligible candidate.`,
-  );
-  priorities.push(
-    `Ranking and filtering remain large quality bottlenecks inside retrieved lists. Baseline top-1 usefulness is ${pct(currentTop1)} now and ${pct(finalListTop1)} after perfectly reordering the current list; precision is ${pct(currentPrecision)} now and 100% only under oracle filtering.`,
-  );
+  if (
+    currentUseful != null &&
+    filterCeiling != null &&
+    filterCeiling - currentUseful >= 0.05
+  ) {
+    priorities.push(
+      `Coverage is limited by retrieval. Perfect ranking and filtering of the baseline eligible pool raise useful coverage from ${pct(currentUseful)} to ${pct(filterCeiling)}. ${zeroUseful ?? "Some"} validation examples have no useful eligible candidate.`,
+    );
+  }
+  if (
+    currentTop1 != null &&
+    finalListTop1 != null &&
+    (finalListTop1 - currentTop1 >= 0.05 ||
+      (currentPrecision != null && currentPrecision < 0.95))
+  ) {
+    priorities.push(
+      `Ranking and filtering remain quality bottlenecks inside retrieved lists. Baseline top-1 usefulness is ${pct(currentTop1)} now and ${pct(finalListTop1)} after perfectly reordering the current list; measured precision is ${pct(currentPrecision)}.`,
+    );
+  }
   if (
     unionCeiling != null &&
     retrievalCeiling != null &&
@@ -1364,16 +1397,28 @@ function recommendNextInvestment(input: {
       `The existing model-only pool ceiling is ${pct(modelOnlyCeiling)}, so the current masked-model generator is not a stronger standalone replacement for WordNet retrieval.`,
     );
   }
-  priorities.push(
-    `DistilBERT hybrid currently leads WordNet-backed strategies on top-1 usefulness (${pct(distilTop1)}) and useful coverage (${pct(distilCurrentCoverage)}), but its filtered pool ceiling is still ${pct(distilFilter)}. Contextual log-probability is the strongest existing ranking signal${
+  if (
+    distilTop1 != null &&
+    currentTop1 != null &&
+    distilTop1 > currentTop1
+  ) {
+    priorities.push(
+    `DistilBERT hybrid currently leads WordNet-backed strategies on top-1 usefulness (${pct(distilTop1)}) and useful coverage (${pct(distilCurrentCoverage)}), but its filtered pool ceiling is still ${pct(distilFilter)}.${
       bestDistilAp == null
         ? ""
-        : ` (average precision ${bestDistilAp.toFixed(3)})`
-    }, yet even high-scoring candidates are often unusable. Current signals can support experiments with a lightweight ranker or cautious filtering, but they are not reliable enough for production confidence thresholds.`,
-  );
-  priorities.push(
-    "The next investment should prioritize better candidate generation or semantic modeling for coverage, while treating ranking and filtering of the current architecture as a secondary quality improvement. Ranking-only optimization cannot close the retrieval gap.",
-  );
+        : ` Contextual log-probability average precision is ${bestDistilAp.toFixed(3)}.`
+    } Even high-scoring candidates are often unusable. Current signals can support experiments with a lightweight ranker or cautious filtering, but they are not reliable enough for production confidence thresholds.`,
+    );
+  }
+  if (
+    currentUseful != null &&
+    filterCeiling != null &&
+    filterCeiling - currentUseful >= 0.05
+  ) {
+    priorities.push(
+      "The next investment should prioritize better candidate generation or semantic modeling for coverage, while treating ranking and filtering of the current architecture as a secondary quality improvement. Ranking-only optimization cannot close the retrieval gap.",
+    );
+  }
 
   return {
     incompleteJudgments: input.completeness.uniqueEligible.unjudged,
@@ -1481,6 +1526,14 @@ export function renderDiagnosticMarkdown(report: ReturnType<typeof buildDiagnost
   lines.push(
     "Conditional metrics are computed only on examples that returned at least one suggestion. Oracle variants use offline judgments and are not deployable.",
   );
+  const incompleteLists = Object.values(report.performance).some((variants) =>
+    Object.values(variants).some((metrics) => metrics.incompleteExamples > 0),
+  );
+  if (incompleteLists) {
+    lines.push(
+      "Lists with a missing result or an unjudged suggestion are incomplete. Top-1, top-3, and coverage rates are lower bounds: an unjudged suggestion is not counted as useful. Precision excludes incomplete lists.",
+    );
+  }
   lines.push("");
   lines.push(
     "| Strategy | Variant | Top-1 uncond. | Top-1 cond. | Top-3 uncond. | Top-3 cond. | Coverage uncond. | Coverage cond. | Precision | Severe semantic | Abstention | Avg suggestions | Avg useful |",
