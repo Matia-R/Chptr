@@ -60,7 +60,7 @@ function decorationsFor(
 export function createThesaurusPlugin(handlers: {
   onKeyDown: (view: EditorView, event: KeyboardEvent) => boolean;
   onTextInput: (view: EditorView) => boolean;
-  onBlur: (view: EditorView) => void;
+  onBlur: (view: EditorView, event: FocusEvent) => void;
   onViewUpdate?: (view: EditorView, prevState: EditorView["state"]) => void;
 }) {
   return new Plugin<ThesaurusPluginState>({
@@ -124,8 +124,8 @@ export function createThesaurusPlugin(handlers: {
         return handlers.onTextInput(view);
       },
       handleDOMEvents: {
-        blur(view) {
-          handlers.onBlur(view);
+        blur(view, event) {
+          handlers.onBlur(view, event);
           return false;
         },
       },
