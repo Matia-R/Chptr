@@ -591,7 +591,11 @@ export function evaluateFeasibilityExperiment(options: {
       config: "both",
       shortlist,
     });
-    const fitted = fitStage2(train.rows, stage2Names("both", true), seed);
+    const fitted = fitStage2(
+      train.rows.filter((row) => row.judged !== false),
+      stage2Names("both", true),
+      seed,
+    );
     const featureIndex = new Map(
       validation.rows.map((row) => [`${row.exampleId}\t${row.surface}`, row]),
     );
@@ -653,7 +657,11 @@ export function evaluateFeasibilityExperiment(options: {
         config,
         shortlist,
       });
-      const fitted = fitStage2(train.rows, stage2Names(config, true), seed);
+      const fitted = fitStage2(
+        train.rows.filter((row) => row.judged !== false),
+        stage2Names(config, true),
+        seed,
+      );
       const featureIndex = new Map(
         validation.rows.map((row) => [`${row.exampleId}\t${row.surface}`, row]),
       );

@@ -91,7 +91,6 @@ const cost = existsSync(`${runDir}/judge-cost.json`)
     : null;
 
 const lookupMs = {};
-const selectedIds = new Set(dataset.selected.map((example) => example.id));
 for (const strategy of strategies) {
   const values = results
     .filter((row) => row.strategy === strategy && selectedIds.has(row.exampleId))

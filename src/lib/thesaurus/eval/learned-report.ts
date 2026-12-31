@@ -36,7 +36,7 @@ import type { ThesaurusDictionary } from "../types.ts";
 import { isSevereSemanticError, isUseful } from "./classify.ts";
 import { loadDataset } from "./dataset.ts";
 import { judgmentKey } from "./metrics.ts";
-import { eligibleCandidates } from "./pool.ts";
+import { isEligibleCandidate } from "./pool.ts";
 import {
   auroc,
   averagePrecision,
@@ -209,7 +209,7 @@ export function prepareSemanticPools(options: {
   return options.examples.map((example) => {
     const result = byId.get(example.id);
     const sense = senseForExample(options.dictionary, example);
-    const allTraces = (result?.candidates ?? []).map((candidate) => {
+    const allTraces = (result?.candidates ?? []).map((candidate, candidateIndex) => {
       const trace = traceFromRecord(candidate);
       const similarity = surfaceSimilarity(
         example.target.text,
@@ -227,6 +227,7 @@ export function prepareSemanticPools(options: {
       });
       return {
         ...trace,
+        candidateIndex,
         originalSenseId: trace.originalSenseId ?? sense.senseId,
         embeddingCosine: similarity.cosine,
         embeddingTargetTokens: similarity.target.tokenCount,
@@ -237,13 +238,16 @@ export function prepareSemanticPools(options: {
       };
     });
     const percentiles = contextualPercentiles(allTraces);
-    const percentileBySurface = new Map(
-      allTraces.map((trace, index) => [trace.surface, percentiles[index] ?? null]),
+    const percentileByIndex = new Map(
+      allTraces.map((trace, index) => [
+        trace.candidateIndex ?? index,
+        percentiles[index] ?? null,
+      ]),
     );
-    const eligible = new Set(
-      (result ? eligibleCandidates(result) : []).map((candidate) => candidate.surface),
-    );
-    const traces = allTraces.filter((trace) => eligible.has(trace.surface));
+    const traces = allTraces.filter((trace) => {
+      const candidate = result?.candidates[trace.candidateIndex ?? -1];
+      return Boolean(result && candidate && isEligibleCandidate(result, candidate));
+    });
     const rows = traces.flatMap((trace) => {
       const judgment = lookupJudgment(
         options.judgments,
@@ -267,7 +271,7 @@ export function prepareSemanticPools(options: {
           wrongSense: judgment.errorCategories.includes("wrong-word-sense"),
           features: candidateFeatures(
             trace,
-            percentileBySurface.get(trace.surface) ?? null,
+            percentileByIndex.get(trace.candidateIndex ?? -1) ?? null,
           ),
           trace,
         } satisfies FeatureRow,
@@ -807,7 +811,9 @@ export function trainAndEvaluate(options: {
         ...pool,
         traces: scoreTraces(scoringTraces(pool), models[config], config).filter(
           (trace) =>
-            pool.traces.some((eligible) => eligible.surface === trace.surface),
+            pool.traces.some(
+              (eligible) => eligible.candidateIndex === trace.candidateIndex,
+            ),
         ),
       })),
     ]),

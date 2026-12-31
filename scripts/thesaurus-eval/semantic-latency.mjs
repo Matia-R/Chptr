@@ -44,33 +44,6 @@ const fp32 = floatTableFromBuffer(
   readFileSync(".cache/thesaurus-eval/embeddings/distilbert-fp32.f32").buffer,
   "fp32",
 );
-const shared = assets.embeddings;
-const q8Pools = prepareSemanticPools({
-  examples,
-  results,
-  judgments,
-  dictionary,
-  vocab: assets.vocab,
-  embeddings: shared,
-  antonyms: assets.antonyms,
-});
-let abs = 0;
-let n = 0;
-let max = 0;
-for (let i = 0; i < pools.length; i += 1) {
-  const left = pools[i].traces;
-  const right = q8Pools[i].traces;
-  for (let j = 0; j < left.length; j += 1) {
-    const a = left[j].embeddingCosine;
-    const b = right[j].embeddingCosine;
-    if (a == null || b == null) continue;
-    const diff = Math.abs(a - b);
-    abs += diff;
-    max = Math.max(max, diff);
-    n += 1;
-  }
-}
-
 console.log(
   JSON.stringify(
     {
@@ -78,15 +51,11 @@ console.log(
       candidates,
       featurePrepMs: Math.round(elapsed * 100) / 100,
       meanFeatureMsPerLookup: Math.round((elapsed / examples.length) * 100) / 100,
-      q8VsFp32: {
-        compared: n,
-        meanAbsCosineDiff: n ? abs / n : null,
-        maxAbsCosineDiff: max,
-      },
       embeddingBytes: {
         fp32: fp32.values.byteLength,
-        shared: shared.values.byteLength,
+        shared: assets.embeddings.values.byteLength,
       },
+      note: "Quantized-backend embedding parity is omitted until embeddings extracted from the validator graph can be compared with this fp32 table.",
     },
     null,
     2,

@@ -27,9 +27,7 @@ function groupKeys(example: EvaluationExample): string[] {
   return keys;
 }
 
-function nearDuplicateText(left: EvaluationExample, right: EvaluationExample): boolean {
-  const a = new Set(tokens(left.text));
-  const b = new Set(tokens(right.text));
+function nearDuplicateSets(a: Set<string>, b: Set<string>): boolean {
   if (!a.size || !b.size) return false;
   let overlap = 0;
   for (const token of a) if (b.has(token)) overlap += 1;
@@ -70,9 +68,10 @@ export function buildGroups(
   for (const ids of byGroup.values()) {
     for (let i = 1; i < ids.length; i += 1) union(ids[0]!, ids[i]!);
   }
+  const tokenSets = examples.map((example) => new Set(tokens(example.text)));
   for (let i = 0; i < examples.length; i += 1) {
     for (let j = i + 1; j < examples.length; j += 1) {
-      if (nearDuplicateText(examples[i]!, examples[j]!)) {
+      if (nearDuplicateSets(tokenSets[i]!, tokenSets[j]!)) {
         union(examples[i]!.id, examples[j]!.id);
       }
     }

@@ -1,13 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
-
-function awaitImport(path) {
-  return readFileSync(path, "utf8");
-}
+import { resolve } from "node:path";
 
 import { parseArgs, flagNumber, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
 import { readJsonl, writeJson, writeJsonl } from "../../src/lib/thesaurus/eval/io.ts";
 import { curatedExamples } from "../../src/lib/thesaurus/eval/curated.ts";
-import { partitionExamples } from "../../src/lib/thesaurus/eval/partition.ts";
+import {
+  buildGroups,
+  partitionExamples,
+} from "../../src/lib/thesaurus/eval/partition.ts";
 import { regressionExamples } from "../../src/lib/thesaurus/eval/regression.ts";
 import {
   categoryCoverage,
@@ -20,39 +20,120 @@ const version = flagString(flags, "version", "v1");
 const seed = flagNumber(flags, "seed", 20261223) ?? 20261223;
 const organicPath = flagString(flags, "organic");
 const explicitOut = flagString(flags, "out");
+const frozenDir = `data/thesaurus-eval/${version}`;
 const outDir =
   explicitOut ??
   (organicPath
     ? ".cache/thesaurus-eval/datasets/organic-v1"
-    : `data/thesaurus-eval/${version}`);
+    : frozenDir);
+const writingFrozen = resolve(outDir) === resolve(frozenDir);
 
 const swordsPath = ".cache/thesaurus-eval/imported/swords.jsonl";
 const snapshotPath = `${outDir}/examples.jsonl`;
+const frozenSnapshotPath = `${frozenDir}/examples.jsonl`;
 const swords = existsSync(swordsPath) ? readJsonl(swordsPath) : [];
 const generated = existsSync(".cache/thesaurus-eval/generated/examples.jsonl")
   ? readJsonl(".cache/thesaurus-eval/generated/examples.jsonl")
   : [];
 const organic = organicPath ? readJsonl(organicPath) : [];
 
-let examples;
-if (organicPath && !swords.length && existsSync(snapshotPath)) {
-  const baseline = readJsonl(snapshotPath);
+function mergeById(baseline, additions) {
   const byId = new Map(baseline.map((example) => [example.id, example]));
-  for (const example of organic) {
+  for (const example of additions) {
     const previous = byId.get(example.id);
     if (previous && JSON.stringify(previous) !== JSON.stringify(example)) {
-      throw new Error(`Conflicting organic example ${example.id}`);
+      throw new Error(`Conflicting example ${example.id}`);
     }
     byId.set(example.id, example);
   }
-  examples = [...byId.values()];
+  return [...byId.values()];
+}
+
+function sourceCounts(examples) {
+  const counts = { swords: 0, generated: 0, curated: 0, organic: 0 };
+  for (const example of examples) {
+    if (example.source?.type === "benchmark") counts.swords += 1;
+    else if (example.source?.type === "generated") counts.generated += 1;
+    else if (example.source?.type === "curated") counts.curated += 1;
+    else if (example.source?.type === "organic") counts.organic += 1;
+  }
+  return counts;
+}
+
+function extendPartitions(examples, existing) {
+  const groups = buildGroups(examples);
+  const assignments = {};
+  for (const example of examples) {
+    const prior = existing.assignments?.[example.id];
+    if (prior && prior !== "regression") assignments[example.id] = prior;
+  }
+  const groupIds = Object.values(groups);
+  for (const ids of groupIds) {
+    const known = [
+      ...new Set(ids.map((id) => assignments[id]).filter(Boolean)),
+    ];
+    if (known.length > 1) {
+      throw new Error(
+        `Refusing to add examples that join partitions ${known.join(", ")}.`,
+      );
+    }
+    if (known[0]) {
+      for (const id of ids) assignments[id] = known[0];
+    }
+  }
+  const ratios = existing.ratios ?? { train: 0.6, validation: 0.2, test: 0.2 };
+  const counts = { train: 0, validation: 0, test: 0 };
+  for (const partition of Object.values(assignments)) {
+    if (counts[partition] != null) counts[partition] += 1;
+  }
+  for (const ids of groupIds) {
+    if (ids.every((id) => assignments[id])) continue;
+    const chosen = ["train", "validation", "test"].sort((left, right) => {
+      const leftDeficit = examples.length * ratios[left] - counts[left];
+      const rightDeficit = examples.length * ratios[right] - counts[right];
+      return rightDeficit - leftDeficit || left.localeCompare(right);
+    })[0];
+    for (const id of ids) assignments[id] = chosen;
+    counts[chosen] += ids.length;
+  }
+  return {
+    schema: existing.schema ?? "chptr.thesaurus.eval.dataset.v1",
+    version,
+    seed: existing.seed ?? seed,
+    ratios,
+    assignments,
+    groups,
+  };
+}
+
+let examples;
+let baselinePartitions = null;
+if (existsSync(snapshotPath) && !swords.length) {
+  examples = mergeById(readJsonl(snapshotPath), organic);
+  if (existsSync(`${outDir}/partitions.json`)) {
+    baselinePartitions = JSON.parse(
+      readFileSync(`${outDir}/partitions.json`, "utf8"),
+    );
+  }
+} else if (!swords.length && !writingFrozen && existsSync(frozenSnapshotPath)) {
+  examples = mergeById(readJsonl(frozenSnapshotPath), organic);
+  if (existsSync(`${frozenDir}/partitions.json`)) {
+    baselinePartitions = JSON.parse(
+      readFileSync(`${frozenDir}/partitions.json`, "utf8"),
+    );
+  }
 } else {
-  if (!swords.length && existsSync(`data/thesaurus-eval/${version}/examples.jsonl`)) {
+  if (!swords.length && existsSync(frozenSnapshotPath) && writingFrozen) {
     throw new Error(
       "Refusing to rebuild the frozen snapshot without .cache/thesaurus-eval/imported/swords.jsonl.",
     );
   }
   examples = [...swords, ...generated, ...curatedExamples(), ...organic];
+  if (existsSync(`${outDir}/partitions.json`)) {
+    baselinePartitions = JSON.parse(
+      readFileSync(`${outDir}/partitions.json`, "utf8"),
+    );
+  }
 }
 
 const validation = validateDataset(examples);
@@ -61,18 +142,9 @@ if (validation.issues.length) {
   throw new Error(`Dataset validation failed with ${validation.issues.length} issues`);
 }
 
-const partitions =
-  organicPath && existsSync(`${outDir}/partitions.json`) && !swords.length
-    ? JSON.parse(readFileSync(`${outDir}/partitions.json`, "utf8"))
-    : partitionExamples(examples, { version, seed });
-if (organicPath && !swords.length) {
-  for (const example of examples) {
-    if (!partitions.assignments[example.id]) {
-      partitions.assignments[example.id] = "train";
-      partitions.groups[example.id] = [example.id];
-    }
-  }
-}
+const partitions = baselinePartitions
+  ? extendPartitions(examples, baselinePartitions)
+  : partitionExamples(examples, { version, seed });
 const regression = regressionExamples();
 for (const example of regression) partitions.assignments[example.id] = "regression";
 
@@ -81,6 +153,7 @@ for (const example of examples) {
   counts[partitions.assignments[example.id]] += 1;
 }
 
+const sources = sourceCounts(examples);
 writeJsonl(`${outDir}/examples.jsonl`, examples);
 writeJsonl(`${outDir}/regression.jsonl`, regression);
 writeJson(`${outDir}/partitions.json`, partitions);
@@ -92,10 +165,7 @@ writeJson(`${outDir}/manifest.json`, {
   offsetConvention: "utf16-js-half-open",
   exampleCount: examples.length,
   sources: {
-    swords: swords.length,
-    generated: generated.length,
-    curated: curatedExamples().length,
-    organic: organic.length,
+    ...sources,
     regression: regression.length,
   },
   partitions: counts,
@@ -115,6 +185,7 @@ writeJson(`${outDir}/manifest.json`, {
     "Organic examples stay in a private cache directory unless --out names another destination. Do not commit unpublished document sentences.",
     "Curated coverage examples fill linguistic categories that SWORDS does not label, and remain until LLM generation is available.",
     "Sparse SWORDS reference lists are not treated as contextual ambiguity.",
+    "The current v1 membership keeps overlapping-context groups together. 233 examples moved into test from the previous train and validation membership (158 from train, 75 from validation). Historical v1 validation results describe the earlier membership. Refit rankers on the current train partition and reselect on the current validation partition before any held-out test run.",
   ],
 });
 writeJson(`${outDir}/coverage.json`, {
@@ -128,9 +199,7 @@ console.log("wrote", outDir, {
   regression: regression.length,
   partitions: counts,
   sources: {
-    swords: swords.length,
-    generated: generated.length,
-    curated: curatedExamples().length,
-    organic: organic.length,
+    ...sources,
+    regression: regression.length,
   },
 });

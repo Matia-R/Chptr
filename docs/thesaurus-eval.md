@@ -18,6 +18,8 @@ The default `v1` snapshot combines:
 
 Held-out `test` examples must not be used to tune ranking weights or filtering thresholds.
 
+The current `v1` membership keeps overlapping-context groups in one partition. Relative to the earlier `v1` split, 233 examples moved into `test`: 158 from `train` and 75 from `validation`. Partition counts stayed 862 / 287 / 288, but membership changed, so previously documented `v1` validation results describe the earlier split. Keep the regrouped assignments. Refit rankers on the current `train` partition and reselect on the current `validation` partition before any held-out test run.
+
 ## Commands
 
 ```bash
@@ -150,19 +152,21 @@ Use `thesaurus:eval:rerank` to try alternative weights, suggestion limits, or th
    ```bash
    npm run thesaurus:eval:learned -- --partition validation
    ```
-6. Generate backend-specific contextual scores, then write Stage-2 contextual validation ranking (`public/thesaurus/contextual-ranker.json` and `src/lib/thesaurus/mlm/rankers/contextual-ranker.json`):
+6. Generate fp32 contextual scores and evaluate Stage-2 ranking:
    ```bash
    node --experimental-strip-types scripts/thesaurus-eval/contextual-jobs.mjs --partition train
    node --experimental-strip-types scripts/thesaurus-eval/contextual-jobs.mjs --partition validation
-   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/train-jobs.jsonl --out .cache/thesaurus-eval/contextual/train-v2pc-mixed.jsonl
-   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/validation-jobs.jsonl --out .cache/thesaurus-eval/contextual/validation-v2pc-mixed.jsonl
-   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/train-jobs.jsonl --out .cache/thesaurus-eval/contextual/train-q4fp16-mixed.jsonl
-   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/validation-jobs.jsonl --out .cache/thesaurus-eval/contextual/validation-q4fp16-mixed.jsonl
-   npm run thesaurus:eval:contextual -- --partition validation
+   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/train-jobs.jsonl --out .cache/thesaurus-eval/contextual/train.jsonl
+   python3 scripts/extract-distilbert-contextual.py --jobs .cache/thesaurus-eval/contextual/validation-jobs.jsonl --out .cache/thesaurus-eval/contextual/validation.jsonl
+   npm run thesaurus:eval:contextual -- --partition validation --train-scores .cache/thesaurus-eval/contextual/train.jsonl --validation-scores .cache/thesaurus-eval/contextual/validation.jsonl
+   ```
+   `extract-distilbert-contextual.py` scores the fp32 DistilBERT checkpoint. Write those rows to the fp32 defaults `train.jsonl` and `validation.jsonl`. Do not copy them to `train-v2pc-mixed.jsonl`, `validation-v2pc-mixed.jsonl`, `train-q4fp16-mixed.jsonl`, or `validation-q4fp16-mixed.jsonl`.
+7. Save production contextual rankers only after genuine backend scores exist. Write `public/thesaurus/contextual-ranker.json` and `src/lib/thesaurus/mlm/rankers/contextual-ranker.json`:
+   ```bash
    node --experimental-strip-types scripts/thesaurus-eval/save-contextual-ranker.mjs
    ```
-   The Python extractor currently scores the fp32 DistilBERT checkpoint. Keep the v2pc and q4fp16 filenames expected by `save-contextual-ranker.mjs`; supply quantized score files when those runs are available. `save-contextual-ranker.mjs` writes both ranker copies together and refuses to replace them if scores, results, or judgments are missing.
-7. Freeze configuration before touching the held-out `test` partition (`data/thesaurus-eval/v1/examples.jsonl`, `partition === "test"`). Never tune weights or thresholds on `test`. `thesaurus:eval:run --partition test` requires `--allow-held-out`.
+   `save-contextual-ranker.mjs` reads `train-v2pc-mixed.jsonl` and `validation-v2pc-mixed.jsonl` for q8, and `train-q4fp16-mixed.jsonl` plus `validation-q4fp16-mixed.jsonl` when both q4fp16 files exist. Those files must come from the matching Validator v2 backend, not from the fp32 extractor. If the q8 backend files are absent, the script falls back to the fp32 defaults and records `quantizedSource` as `python-fp32`. It writes both ranker copies together and refuses to replace them if scores, results, or judgments are missing.
+8. Freeze configuration before touching the held-out `test` partition (`data/thesaurus-eval/v1/examples.jsonl`, `partition === "test"`). Never tune weights or thresholds on `test`. `thesaurus:eval:run --partition test` requires `--allow-held-out`.
 
 ## Historical experiment reports
 

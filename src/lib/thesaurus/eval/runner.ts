@@ -319,12 +319,37 @@ export async function runEvaluation(options: RunnerOptions) {
       );
     }
   }
-  const done = new Set(
-    existing.map((row) => `${row.exampleId}::${row.strategy}`),
-  );
   const examples = options.examples.slice(
     0,
     options.maxExamples ?? options.examples.length,
+  );
+  const manifest: RunManifest = {
+    schema: RUN_SCHEMA,
+    runId: options.outDir.split("/").pop() ?? "run",
+    capturedAt: new Date().toISOString(),
+    gitCommit: gitCommit(),
+    dictionaryVersion: options.dictionary.version,
+    dictionaryGeneratedAt: options.dictionary.generatedAt ?? null,
+    datasetVersion: options.datasetVersion,
+    partition: options.partition,
+    exampleCount: examples.length,
+    strategies: options.strategies.map((item) => item.id),
+    environment: {
+      runtime: "node",
+      platform: `${platform()} ${cpus()[0]?.model ?? ""}`.trim(),
+      node: process.version,
+      note: "Node inference latency is not representative of browser latency.",
+    },
+    config: {
+      contextWindowTokens: options.contextWindowTokens ?? null,
+      weights: options.weights ?? null,
+      suggestionLimit: options.suggestionLimit ?? 8,
+      runIdentity: requestedIdentity,
+    },
+  };
+  writeJson(manifestPath, manifest);
+  const done = new Set(
+    existing.map((row) => `${row.exampleId}::${row.strategy}`),
   );
   const inner = createNodeInferenceAdapter();
   const results: ExampleRunResult[] = [...existing];
@@ -399,31 +424,8 @@ export async function runEvaluation(options: RunnerOptions) {
       a.exampleId.localeCompare(b.exampleId) ||
       a.strategy.localeCompare(b.strategy),
   );
-  const manifest: RunManifest = {
-    schema: RUN_SCHEMA,
-    runId: options.outDir.split("/").pop() ?? "run",
-    capturedAt: new Date().toISOString(),
-    gitCommit: gitCommit(),
-    dictionaryVersion: options.dictionary.version,
-    dictionaryGeneratedAt: options.dictionary.generatedAt ?? null,
-    datasetVersion: options.datasetVersion,
-    partition: options.partition,
-    exampleCount: examples.length,
-    strategies: options.strategies.map((item) => item.id),
-    environment: {
-      runtime: "node",
-      platform: `${platform()} ${cpus()[0]?.model ?? ""}`.trim(),
-      node: process.version,
-      note: "Node inference latency is not representative of browser latency.",
-    },
-    config: {
-      contextWindowTokens: options.contextWindowTokens ?? null,
-      weights: options.weights ?? null,
-      suggestionLimit: options.suggestionLimit ?? 8,
-      runIdentity: requestedIdentity,
-    },
-  };
-  writeJson(`${options.outDir}/manifest.json`, manifest);
+  manifest.capturedAt = new Date().toISOString();
+  writeJson(manifestPath, manifest);
   return { manifest, results };
 }
 

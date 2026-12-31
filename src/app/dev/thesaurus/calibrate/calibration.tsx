@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { SaveFeedbackLabel } from "~/app/_components/save-feedback-label";
 import {
@@ -81,7 +81,9 @@ export function ThesaurusCalibration() {
     useState<Classification | null>(null);
   const restoreFeedback = useSaveFeedback();
   const recordFeedback = useSaveFeedback();
-  const current = items[judgments.length] ?? null;
+  const loadGeneration = useRef(0);
+  const [cursor, setCursor] = useState(0);
+  const current = items[cursor] ?? null;
   const derived = deriveClassification(scores);
   const replaced = useMemo(() => {
     if (!current) return "";
@@ -101,41 +103,47 @@ export function ThesaurusCalibration() {
   }, [items, judgments, notes, reviewer]);
 
   const loadCalibration = (parsed: CalibrationFile) => {
+    loadGeneration.current += 1;
     setItems(parsed.items ?? []);
     setJudgments(parsed.humanJudgments ?? []);
+    setCursor((parsed.humanJudgments ?? []).length);
     setNotes(parsed.notes ?? null);
     setExplanation("");
     setErrorCategories([]);
     setScores(DEFAULT_SCORES);
-  };
-
-  const appendJudgment = (classification: Classification) => {
-    if (!current) return;
-    setJudgments((prev) => [
-      ...prev,
-      {
-        exampleId: current.exampleId,
-        candidate: current.candidate,
-        scores,
-        classification,
-        errorCategories,
-        explanation: explanation.trim(),
-        reviewer: reviewer.trim() || "local-dev",
-        judgedAt: new Date().toISOString(),
-      },
-    ]);
-    setExplanation("");
-    setErrorCategories([]);
-    setScores(DEFAULT_SCORES);
+    setPendingClassification(null);
   };
 
   const record = async (classification: Classification) => {
     if (!current || recordFeedback.inFlight) return;
+    const generation = loadGeneration.current;
+    const item = current;
+    const recorded = {
+      exampleId: item.exampleId,
+      candidate: item.candidate,
+      scores,
+      classification,
+      errorCategories,
+      explanation: explanation.trim(),
+      reviewer: reviewer.trim() || "local-dev",
+      judgedAt: new Date().toISOString(),
+    };
     setPendingClassification(classification);
     recordFeedback.start();
+    if (generation !== loadGeneration.current) {
+      await recordFeedback.settle("failed");
+      setPendingClassification(null);
+      return;
+    }
+    setJudgments((prev) => [...prev, recorded]);
+    setExplanation("");
+    setErrorCategories([]);
+    setScores(DEFAULT_SCORES);
     await recordFeedback.settle("saved");
     recordFeedback.runAfterResult(() => {
-      appendJudgment(classification);
+      if (generation === loadGeneration.current) {
+        setCursor((value) => value + 1);
+      }
       setPendingClassification(null);
     }, SAVE_FEEDBACK_SETTLE_MS);
   };
@@ -143,6 +151,7 @@ export function ThesaurusCalibration() {
   const restoreDraft = async () => {
     if (restoreFeedback.inFlight) return;
     restoreFeedback.start();
+    loadGeneration.current += 1;
     try {
       const raw = window.localStorage.getItem(DRAFT_KEY);
       if (!raw) {
@@ -157,6 +166,7 @@ export function ThesaurusCalibration() {
       };
       setItems(draft.items ?? []);
       setJudgments(draft.judgments ?? []);
+      setCursor((draft.judgments ?? []).length);
       setNotes(draft.notes ?? null);
       if (draft.reviewer) setReviewer(draft.reviewer);
       await restoreFeedback.settle("saved");
@@ -179,6 +189,7 @@ export function ThesaurusCalibration() {
     const previous = judgments.at(-1);
     if (!previous || recordFeedback.inFlight) return;
     setJudgments((prev) => prev.slice(0, -1));
+    setCursor((value) => Math.max(0, value - 1));
     setScores(previous.scores);
     setExplanation(previous.explanation);
     setErrorCategories(previous.errorCategories);
@@ -236,7 +247,7 @@ export function ThesaurusCalibration() {
       {current ? (
         <section className={`${formSpacing.stack} rounded-lg border p-4 text-sm`}>
           <p className="text-muted-foreground">
-            {judgments.length + 1} / {items.length} · {current.stratum}
+            {cursor + 1} / {items.length} · {current.stratum}
           </p>
           <p>{current.text}</p>
           <p>

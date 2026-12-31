@@ -1,6 +1,7 @@
 import { parseArgs, flagNumber, flagString } from "../../src/lib/thesaurus/eval/cli.ts";
 import { selectExamples } from "../../src/lib/thesaurus/eval/dataset.ts";
 import { writeJson } from "../../src/lib/thesaurus/eval/io.ts";
+import { evaluationReferences } from "../../src/lib/thesaurus/eval/references.ts";
 import { mulberry32, shuffleInPlace } from "../../src/lib/thesaurus/eval/rng.ts";
 
 const { flags } = parseArgs(process.argv.slice(2));
@@ -17,7 +18,7 @@ const random = mulberry32(20261223);
 const items = [];
 
 for (const example of calibrationExamples) {
-  const goods = example.references?.replacements ?? [];
+  const goods = evaluationReferences(example);
   const bads = example.misleadingReplacements ?? [];
   if (goods[0]) {
     items.push({
@@ -43,7 +44,7 @@ const regression = dataset.examples.filter((example) =>
   example.id.startsWith("regression:"),
 );
 for (const example of regression) {
-  for (const candidate of example.references?.replacements.slice(0, 1) ?? []) {
+  for (const candidate of evaluationReferences(example).slice(0, 1)) {
     items.push({
       exampleId: example.id,
       text: example.text,

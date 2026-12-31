@@ -167,6 +167,7 @@ export type HybridCandidateTrace = {
   finalRank: number | null;
   survived: boolean;
   exclusion: string | null;
+  candidateIndex?: number;
   originalSenseId?: string | null;
   destinationSenseId?: string | null;
   embeddingCosine?: number | null;

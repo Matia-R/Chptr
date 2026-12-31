@@ -33,6 +33,7 @@
     "Organic examples stay in a private cache directory unless --out names another destination. Do not commit unpublished document sentences.",
     "Curated coverage examples fill linguistic categories that SWORDS does not label, and remain until LLM generation is available.",
     "Sparse SWORDS reference lists are not treated as contextual ambiguity.",
-    "Evaluation inflects stored benchmark lemmas into the target form and drops identity or same-lemma references."
+    "Evaluation inflects stored benchmark lemmas into the target form and drops identity or same-lemma references.",
+    "The current v1 membership keeps overlapping-context groups together. 233 examples moved into test from the previous train and validation membership (158 from train, 75 from validation). Historical v1 validation results describe the earlier membership. Refit rankers on the current train partition and reselect on the current validation partition before any held-out test run."
   ]
 }

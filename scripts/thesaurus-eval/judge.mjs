@@ -152,10 +152,11 @@ async function judgeJob(job) {
     let parsed = null;
     try {
       for (let attempt = 1; attempt <= 3; attempt += 1) {
+        if (attempt > 1 && spent + reserved > maxBudget) {
+          console.log("budget reached; stopping safely");
+          return false;
+        }
         try {
-          if (attempt > 1 && spent + reserved > maxBudget) {
-            throw new Error("budget reached before retry");
-          }
           const response = await provider.completeJson(prompt);
           addUsage(response);
           parsed = parseJudgeResponse(response.text);
@@ -200,7 +201,7 @@ async function judgeJob(job) {
       });
       cache.set(key, judgment);
       appendJsonl(cachePath, { key, judgment });
-      appendJsonl(outPath, judgment);
+      appendJsonl(outPath, { key, judgment });
     }
   }
   return true;

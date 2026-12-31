@@ -193,7 +193,14 @@ export function ThesaurusEvalResults() {
                   .split("\n")
                   .map((line) => line.trim())
                   .filter(Boolean)
-                  .map((line) => JSON.parse(line) as Judgment),
+                  .map((line) => {
+                    const row = JSON.parse(line) as
+                      | Judgment
+                      | { judgment?: Judgment };
+                    return "judgment" in row && row.judgment
+                      ? row.judgment
+                      : (row as Judgment);
+                  }),
               );
               setError(null);
             } catch (err) {
@@ -239,7 +246,18 @@ export function ThesaurusEvalResults() {
                 .filter(Boolean)
                 .map((line) => JSON.parse(line) as DiagnosticExample);
               setDiagnosticExamples(rows);
-              setSelectedId((current) => current ?? rows[0]?.exampleId ?? null);
+              setSelectedId((current) => {
+                const options = report?.examples?.length
+                  ? report.examples
+                  : rows;
+                if (
+                  current &&
+                  options.some((example) => example.exampleId === current)
+                ) {
+                  return current;
+                }
+                return options[0]?.exampleId ?? null;
+              });
               setError(null);
             } catch (err) {
               setError(err instanceof Error ? err.message : String(err));

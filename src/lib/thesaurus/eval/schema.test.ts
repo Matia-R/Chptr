@@ -70,6 +70,18 @@ describe("thesaurus evaluation schema", () => {
       target: { text: "eager", from: 17, to: 22, pos: "adjective" },
     });
     assert.equal(contextReadyReplacement(eager, "keen"), "keen");
+    const walked = example({
+      id: "had-walked",
+      text: "They had walked home.",
+      target: {
+        text: "walked",
+        from: 9,
+        to: 15,
+        pos: "verb",
+        grammaticalForm: "past-participle",
+      },
+    });
+    assert.equal(contextReadyReplacement(walked, "go"), "gone");
   });
 
   test("rejects mismatched offsets", () => {

@@ -5,6 +5,17 @@ import { inflectLemma, lemmaFor } from "../inflect.ts";
 import type { PartOfSpeech, WordAnalysis, WordForm } from "../types.ts";
 import type { EvaluationExample } from "./schema.ts";
 
+const WORD_FORMS = new Set<WordForm>([
+  "base",
+  "past",
+  "third-person",
+  "gerund",
+  "past-participle",
+  "plural",
+  "comparative",
+  "superlative",
+]);
+
 const POS = new Set<PartOfSpeech>(["noun", "verb", "adjective", "adverb"]);
 
 const FORMS: Record<PartOfSpeech, WordForm[]> = {
@@ -31,7 +42,23 @@ function adjectiveDegreeTag(
   return tags.includes(form === "comparative" ? "Comparative" : "Superlative");
 }
 
-function analysisFor(surface: string, pos: PartOfSpeech): WordAnalysis {
+function asForm(value: string | undefined): WordForm | null {
+  return value && WORD_FORMS.has(value as WordForm) ? (value as WordForm) : null;
+}
+
+function analysisFor(
+  surface: string,
+  pos: PartOfSpeech,
+  preferredForm?: WordForm | null,
+): WordAnalysis {
+  if (preferredForm) {
+    return {
+      original: surface,
+      lemma: lemmaFor(surface, pos, preferredForm),
+      pos,
+      form: preferredForm,
+    };
+  }
   const lower = surface.toLowerCase();
   // Base lemmatization is the identity, so it always "reconstructs". Accept an
   // inflected form only when lemmatization changes the surface and rebuilds it.
@@ -66,7 +93,11 @@ export function contextReadyReplacement(
 ): string {
   const pos = asPos(example.target.pos);
   if (!pos) return preserveCase(example.target.text, replacement);
-  const target = analysisFor(example.target.text, pos);
+  const target = analysisFor(
+    example.target.text,
+    pos,
+    asForm(example.target.grammaticalForm),
+  );
   const reference = analysisFor(replacement, pos);
   const inflected =
     inflectLemma(reference.lemma, target) ?? replacement.toLowerCase();

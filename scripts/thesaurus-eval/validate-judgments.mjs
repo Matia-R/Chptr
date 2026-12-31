@@ -52,6 +52,15 @@ for (const file of files) {
     ) {
       errors.push(`${file}: bad classification on ${row.itemId}`);
     }
+    if (typeof row.explanation !== "string" || !row.explanation.trim()) {
+      errors.push(`${file}: missing explanation on ${row.itemId}`);
+    }
+    if (!Array.isArray(row.errorCategories)) {
+      errors.push(`${file}: bad errorCategories on ${row.itemId}`);
+    }
+    if (typeof row.uncertain !== "boolean") {
+      errors.push(`${file}: bad uncertain on ${row.itemId}`);
+    }
   }
   for (const itemId of expected) {
     if (!seen.has(itemId)) errors.push(`${file}: missing ${itemId}`);

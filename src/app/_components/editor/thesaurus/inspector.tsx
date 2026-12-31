@@ -684,12 +684,17 @@ function CompareTab() {
         disabled={!comparisonInput || running}
         onClick={async () => {
           if (!comparisonInput) return;
+          const requested = comparisonInput;
           setRunning(true);
           setError(null);
           try {
             const dictionary = await loadThesaurusDictionary();
-            const result = await compareStrategies(dictionary, comparisonInput);
-            setComparison(result);
+            const result = await compareStrategies(dictionary, requested);
+            if (
+              useThesaurusInspectorStore.getState().comparisonInput === requested
+            ) {
+              setComparison(result);
+            }
           } catch (err) {
             setError(err instanceof Error ? err.message : String(err));
           } finally {

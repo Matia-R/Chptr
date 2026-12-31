@@ -546,7 +546,7 @@ function sliceMetrics(
   predicate: (row: Stage2Row) => boolean,
   getter: (row: Stage2Row) => number | null,
 ) {
-  const subset = rows.filter(predicate);
+  const subset = rows.filter((row) => row.judged !== false && predicate(row));
   const available = subset.filter((row) => getter(row) != null);
   return {
     n: subset.length,
@@ -1253,6 +1253,7 @@ export function evaluateContextualExperiment(options: {
     scoreOf: (row: Stage2Row) => number | null,
   ) => {
     const scored = calibrationRows
+      .filter((row) => row.judged !== false)
       .map((row) => ({ score: scoreOf(row), useful: row.useful ? 1 : 0 }))
       .filter((row) => row.score != null) as Array<{ score: number; useful: number }>;
     return {
@@ -1276,21 +1277,28 @@ export function evaluateContextualExperiment(options: {
     shortlist,
     train: {
       shortlistRows: trainShort.rows.length,
-      usefulRate: trainShort.rows.length
-        ? trainShort.rows.filter((row) => row.useful).length / trainShort.rows.length
+      usefulRate: trainShort.rows.some((row) => row.judged !== false)
+        ? trainShort.rows.filter((row) => row.judged !== false && row.useful)
+            .length /
+          trainShort.rows.filter((row) => row.judged !== false).length
         : null,
       signalAuroc: trainSignalAuroc,
     },
     validation: {
       fullRows: validationFull.rows.length,
       shortlistRows: validationShort.rows.length,
-      usefulRateFull: validationFull.rows.length
-        ? validationFull.rows.filter((row) => row.useful).length /
-          validationFull.rows.length
+      usefulRateFull: validationFull.rows.some((row) => row.judged !== false)
+        ? validationFull.rows.filter((row) => row.judged !== false && row.useful)
+            .length /
+          validationFull.rows.filter((row) => row.judged !== false).length
         : null,
-      usefulRateShortlist: validationShort.rows.length
-        ? validationShort.rows.filter((row) => row.useful).length /
-          validationShort.rows.length
+      usefulRateShortlist: validationShort.rows.some(
+        (row) => row.judged !== false,
+      )
+        ? validationShort.rows.filter(
+            (row) => row.judged !== false && row.useful,
+          ).length /
+          validationShort.rows.filter((row) => row.judged !== false).length
         : null,
       contextualAvailability: validationFull.rows.length
         ? validationFull.rows.filter((row) => row.contextual).length /
