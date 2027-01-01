@@ -6,6 +6,7 @@ import {
   type FormattingToolbarProps,
 } from "@blocknote/react";
 import { EditorFormattingToolbarController } from "./formatting-toolbar-controller";
+import { ThesaurusToolbarButton } from "./thesaurus/toolbar-button";
 
 /** Keys of BlockNote's default items that open a new functional group. */
 const GROUP_STARTS = new Set([
@@ -34,7 +35,13 @@ function GroupedFormattingToolbar(props: FormattingToolbarProps) {
         : [item],
   );
 
-  return <FormattingToolbar {...props}>{items}</FormattingToolbar>;
+  return (
+    <FormattingToolbar {...props}>
+      {items}
+      <ToolbarSeparator key="thesaurus-separator" />
+      <ThesaurusToolbarButton key="thesaurusButton" />
+    </FormattingToolbar>
+  );
 }
 
 export function EditorFormattingToolbar() {

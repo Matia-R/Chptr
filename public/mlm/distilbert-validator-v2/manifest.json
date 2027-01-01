@@ -1,0 +1,17 @@
+{
+  "model": "distilbert-base-uncased",
+  "revision": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+  "license": "Apache-2.0",
+  "version": "validator-v2",
+  "cacheVersion": "chptr-thesaurus-mlm-v2",
+  "perChannel": true,
+  "q4Fp16Bytes": 73045877,
+  "q4Fp16Sha256": "b0fde68588c278183c55fb505de29ce9d0668fca7c4d14dac660721bf017fd42",
+  "q8Bytes": 67648164,
+  "q8Sha256": "f5d1ec41bfe6e4a31cdbb9b88ac656b6469756cd7aaaed1b1a9f61d8babd6b52",
+  "tokenizer": {
+    "path": "distilbert/tokenizer.json",
+    "bytes": 711396,
+    "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+  }
+}

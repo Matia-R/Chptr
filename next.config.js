@@ -18,6 +18,28 @@ const posthogAssetHost = posthogIngestHost.replace(
 const config = {
   reactStrictMode: false,
   skipTrailingSlashRedirect: true,
+  serverExternalPackages: [
+    "onnxruntime-node",
+    "onnxruntime-web",
+    "@huggingface/transformers",
+    "sharp",
+  ],
+  experimental: {
+    turbo: {
+      resolveAlias: {
+        "@huggingface/transformers":
+          "@huggingface/transformers/dist/transformers.web.js",
+      },
+    },
+  },
+  webpack: (webpackConfig) => {
+    webpackConfig.resolve.alias = {
+      ...webpackConfig.resolve.alias,
+      sharp$: false,
+      "onnxruntime-node$": false,
+    };
+    return webpackConfig;
+  },
   async rewrites() {
     return [
       {
