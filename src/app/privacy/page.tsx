@@ -13,12 +13,12 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "Privacy — Chptr",
-  description: "What Chptr stores when you join the early-access waitlist.",
+  description: "What Chptr stores for the waitlist and when you use the app.",
 };
 
 export default function PrivacyPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-sidebar px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:px-10 lg:px-12">
+    <div className="flex min-h-dvh flex-col bg-sidebar px-6 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] sm:px-10 lg:px-12">
       <SidebarSurfaceChrome />
       <header className="mx-auto w-full max-w-7xl shrink-0 pt-6 lg:pt-8">
         <Link
@@ -49,8 +49,14 @@ export default function PrivacyPage() {
               share it with advertisers.
             </p>
             <p>
-              You can leave the list at any time. Reply to any email from us
-              and we&apos;ll remove your address.
+              You can leave the list at any time. Reply to any email from us and
+              we&apos;ll remove your address.
+            </p>
+            <p>
+              When you use the Chptr app, we use PostHog to understand product
+              usage, page traffic, errors, and in-editor AI prompts. Signed-in
+              events are tied to your account id. Session recordings mask form
+              inputs.
             </p>
           </div>
           <p className="mt-10 text-sm">

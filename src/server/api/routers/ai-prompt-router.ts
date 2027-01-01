@@ -7,8 +7,10 @@ import {
 import { z } from "zod";
 import { streamText, smoothStream } from "ai";
 import { google } from "@ai-sdk/google";
+import { withTracing } from "@posthog/ai";
 import { AtAction, atActionsConfig } from "~/app/ai/prompt/at-actions";
 import { MAX_PROMPT_LENGTH } from "~/app/ai/prompt/constants";
+import { getPostHogClient, readPostHogRequestIds } from "~/lib/posthog-server";
 
 const DEFAULT_MODEL = "gemini-flash-latest";
 
@@ -52,27 +54,54 @@ export const aiPromptRouter = createTRPCRouter({
   quickGenerateAction: onboardedProcedure
     .use(aiRateLimit)
     .input(quickGenerateInputSchema)
-    .mutation(async function* ({ input }: { input: QuickGenerateInput }) {
+    .mutation(async function* ({
+      ctx,
+      input,
+    }: {
+      ctx: { user: { id: string }; headers: Headers };
+      input: QuickGenerateInput;
+    }) {
       const config = atActionsConfig[input.action];
-      const { textStream } = streamText({
-        model: google(DEFAULT_MODEL),
-        system: buildSystemPrompt(undefined),
-        prompt: `${config.prompt} ${input.content}`,
-        experimental_transform: smoothStream({
-          delayInMs: 20,
-          chunking: "word",
-        }),
-      });
+      const posthog = getPostHogClient();
+      const { sessionId } = readPostHogRequestIds(ctx.headers);
+      const model = posthog
+        ? withTracing(google(DEFAULT_MODEL), posthog, {
+            posthogDistinctId: ctx.user.id,
+            posthogProperties: {
+              $ai_session_id: sessionId,
+              action: input.action,
+            },
+          })
+        : google(DEFAULT_MODEL);
+      try {
+        const { textStream } = streamText({
+          model,
+          system: buildSystemPrompt(undefined),
+          prompt: `${config.prompt} ${input.content}`,
+          experimental_transform: smoothStream({
+            delayInMs: 20,
+            chunking: "word",
+          }),
+        });
 
-      for await (const text of textStream) {
-        yield text;
+        for await (const text of textStream) {
+          yield text;
+        }
+      } finally {
+        await posthog?.flush().catch(() => undefined);
       }
     }),
 
   generateForPrompt: onboardedProcedure
     .use(aiRateLimit)
     .input(generateForPromptInputSchema)
-    .mutation(async function* ({ input }: { input: GenerateForPromptInput }) {
+    .mutation(async function* ({
+      ctx,
+      input,
+    }: {
+      ctx: { user: { id: string }; headers: Headers };
+      input: GenerateForPromptInput;
+    }) {
       const isFollowUp =
         input.followUp != null &&
         input.followUp !== "" &&
@@ -80,30 +109,45 @@ export const aiPromptRouter = createTRPCRouter({
         input.previousResponse !== "";
 
       const systemPromptWithContext = buildSystemPrompt(input.documentContext);
+      const posthog = getPostHogClient();
+      const { sessionId } = readPostHogRequestIds(ctx.headers);
+      const model = posthog
+        ? withTracing(google(DEFAULT_MODEL), posthog, {
+            posthogDistinctId: ctx.user.id,
+            posthogProperties: {
+              $ai_session_id: sessionId,
+              follow_up: isFollowUp,
+            },
+          })
+        : google(DEFAULT_MODEL);
 
-      const { textStream } = streamText({
-        model: google(DEFAULT_MODEL),
-        system: systemPromptWithContext,
-        ...(isFollowUp
-          ? {
-              messages: [
-                { role: "user" as const, content: input.prompt },
-                {
-                  role: "assistant" as const,
-                  content: input.previousResponse!,
-                },
-                { role: "user" as const, content: input.followUp! },
-              ],
-            }
-          : { prompt: input.prompt }),
-        experimental_transform: smoothStream({
-          delayInMs: 20,
-          chunking: "word",
-        }),
-      });
+      try {
+        const { textStream } = streamText({
+          model,
+          system: systemPromptWithContext,
+          ...(isFollowUp
+            ? {
+                messages: [
+                  { role: "user" as const, content: input.prompt },
+                  {
+                    role: "assistant" as const,
+                    content: input.previousResponse!,
+                  },
+                  { role: "user" as const, content: input.followUp! },
+                ],
+              }
+            : { prompt: input.prompt }),
+          experimental_transform: smoothStream({
+            delayInMs: 20,
+            chunking: "word",
+          }),
+        });
 
-      for await (const text of textStream) {
-        yield text;
+        for await (const text of textStream) {
+          yield text;
+        }
+      } finally {
+        await posthog?.flush().catch(() => undefined);
       }
     }),
 });

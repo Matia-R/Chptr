@@ -128,6 +128,10 @@ You need Node.js 22 or newer (this repo uses npm 10) and a Supabase project you 
    | `PARTYKIT_SECRET`               | Shared secret. The Next.js app and the worker must use the same value |
    | `APP_URL`                       | URL the worker calls back to. Local: `http://localhost:3000`          |
    | `GOOGLE_GENERATIVE_AI_API_KEY`  | Google AI key for in-editor prompts. Optional for everything else     |
+  | `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | PostHog project token. Optional; analytics stay off until it is set |
+  | `NEXT_PUBLIC_POSTHOG_HOST`      | PostHog ingestion host. Use `https://us.i.posthog.com` on US Cloud    |
+  | `POSTHOG_PROJECT_ID`            | PostHog project id, used when uploading source maps                   |
+  | `POSTHOG_API_KEY`               | Personal API key for source map uploads. Server/build only            |
 
 3. Apply the SQL in `[migrations/](./migrations/)`. `npm run dev` does not migrate the database. Follow [migrations/README.md](./migrations/README.md): most files go through Supabase `apply_migration`; two index files cannot run inside a transaction.
 
